@@ -3367,6 +3367,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}\'s data is ready to hand over.'**
   String memberDataReady(String name);
+
+  /// No description provided for @cashMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get cashMenu;
+
+  /// No description provided for @cashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get cashTitle;
+
+  /// No description provided for @cashCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close my cash'**
+  String get cashCloseTitle;
+
+  /// No description provided for @cashCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the cash you took at each branch since your last count. Telebirr, CBE Birr and bank transfers aren\'t counted.'**
+  String get cashCloseBody;
+
+  /// No description provided for @cashShouldHave.
+  ///
+  /// In en, this message translates to:
+  /// **'You should have {amount}'**
+  String cashShouldHave(String amount);
+
+  /// No description provided for @cashCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get cashCounted;
+
+  /// No description provided for @cashMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches'**
+  String get cashMatches;
+
+  /// No description provided for @cashShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} short'**
+  String cashShort(String amount);
+
+  /// No description provided for @cashOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over'**
+  String cashOver(String amount);
+
+  /// No description provided for @cashNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get cashNote;
+
+  /// No description provided for @cashNoteNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it\'s off (needed)'**
+  String get cashNoteNeeded;
+
+  /// No description provided for @cashClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close my cash'**
+  String get cashClose;
+
+  /// No description provided for @cashClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed: {counted} counted · {difference}'**
+  String cashClosed(String counted, String difference);
+
+  /// No description provided for @cashCountsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts'**
+  String get cashCountsTitle;
+
+  /// No description provided for @cashAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get cashAll;
+
+  /// No description provided for @cashToCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'To check'**
+  String get cashToCheck;
+
+  /// No description provided for @cashNoCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No counts yet.'**
+  String get cashNoCounts;
+
+  /// No description provided for @cashCountedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{counted} counted of {expected}'**
+  String cashCountedOf(String counted, String expected);
+
+  /// No description provided for @cashChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked'**
+  String get cashChecked;
+
+  /// No description provided for @cashCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check {name}\'s count?'**
+  String cashCheckTitle(String name);
+
+  /// No description provided for @cashCheckNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get cashCheckNote;
+
+  /// No description provided for @cashCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark checked'**
+  String get cashCheck;
 }
 
 class _AppLocalizationsDelegate
