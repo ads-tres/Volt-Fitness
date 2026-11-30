@@ -118,6 +118,15 @@ void main() {
       for (final route in [StaffRoutes.today, StaffRoutes.numbers, StaffRoutes.inbox, StaffRoutes.notificationSettings]) {
         await visit(tester, errors, route);
       }
+      await visit(tester, errors, StaffRoutes.cash);
+      errors.screen = 'cash: a short count';
+      router(tester).go(StaffRoutes.cash);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('counted-1')), '1950');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('close-cash-1')));
+      await tester.pumpAndSettle();
+      await scrollToEnd(tester);
       await visit(tester, errors, StaffRoutes.insights);
       for (final tab in [am.insightsTabRenewals, am.insightsTabBusyHours, am.insightsTabMembers]) {
         errors.screen = 'insights: $tab';

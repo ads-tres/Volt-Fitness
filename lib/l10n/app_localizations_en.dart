@@ -2032,4 +2032,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String memberDataReady(String name) {
     return '$name\'s data is ready to hand over.';
   }
+
+  @override
+  String get cashMenu => 'Cash';
+
+  @override
+  String get cashTitle => 'Cash';
+
+  @override
+  String get cashCloseTitle => 'Close my cash';
+
+  @override
+  String get cashCloseBody =>
+      'Count the cash you took at each branch since your last count. Telebirr, CBE Birr and bank transfers aren\'t counted.';
+
+  @override
+  String cashShouldHave(String amount) {
+    return 'You should have $amount';
+  }
+
+  @override
+  String get cashCounted => 'Counted';
+
+  @override
+  String get cashMatches => 'Matches';
+
+  @override
+  String cashShort(String amount) {
+    return '$amount short';
+  }
+
+  @override
+  String cashOver(String amount) {
+    return '$amount over';
+  }
+
+  @override
+  String get cashNote => 'Note';
+
+  @override
+  String get cashNoteNeeded => 'Why it\'s off (needed)';
+
+  @override
+  String get cashClose => 'Close my cash';
+
+  @override
+  String cashClosed(String counted, String difference) {
+    return 'Closed: $counted counted · $difference';
+  }
+
+  @override
+  String get cashCountsTitle => 'Counts';
+
+  @override
+  String get cashAll => 'All';
+
+  @override
+  String get cashToCheck => 'To check';
+
+  @override
+  String get cashNoCounts => 'No counts yet.';
+
+  @override
+  String cashCountedOf(String counted, String expected) {
+    return '$counted counted of $expected';
+  }
+
+  @override
+  String get cashChecked => 'Checked';
+
+  @override
+  String cashCheckTitle(String name) {
+    return 'Check $name\'s count?';
+  }
+
+  @override
+  String get cashCheckNote => 'Note (optional)';
+
+  @override
+  String get cashCheck => 'Mark checked';
 }

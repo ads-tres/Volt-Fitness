@@ -170,6 +170,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('GET', '/branches') => _json(200, {'data': _branches(phone, gym)}),
       ('GET', '/plans') => _planList(phone, gym),
       ('GET', '/payments') => _payments(options),
+      ('GET', '/cash-counts/expected') => _expectedCash(phone, gym),
+      ('GET', '/cash-counts') => _cashCounts(options, phone),
+      ('POST', '/cash-counts') => _closeCash(options, phone, gym),
+      ('POST', final path) when RegExp(r'^/cash-counts/\d+/check$').hasMatch(path) => _checkCash(options, phone, int.parse(path.split('/')[2])),
       ('GET', final path) when RegExp(r'^/members/\d+$').hasMatch(path) => _member(int.parse(path.split('/')[2])),
       ('GET', final path) when RegExp(r'^/members/\d+/data$').hasMatch(path) => phone == staffPhone
           ? ResponseBody.fromBytes([0x50, 0x4B, 0x05, 0x06, ...List<int>.filled(18, 0)], 200, headers: {
@@ -584,6 +588,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       branch: _branches(phone, gym).firstWhere((branch) => branch['id'] == body['branch_id']),
     );
     _paid.add(payment);
+    if (method == 'cash') _addCash(phone, body['branch_id']! as int, amount);
     return _json(201, {'data': payment});
   }
 
@@ -857,6 +862,133 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _json(200, {
       'data': {'list': list, 'signature': base64.encode(signature.bytes), 'key_id': await _keyId()},
     });
+  }
+
+  // Cash counts
+
+  /// Cash each staff member took at each branch since their last count, in
+  /// santim: the owner starts with 2,000 ETB at Main Branch.
+  final _uncountedCash = <String, int>{'$staffPhone|1': 200000};
+
+  void _addCash(String phone, int branchId, int amountMinor) =>
+      _uncountedCash.update('$phone|$branchId', (cash) => cash + amountMinor, ifAbsent: () => amountMinor);
+
+  String _staffName(String phone) => '${_user(phone)['name']}';
+  int _staffId(String phone) => _user(phone)['id']! as int;
+
+  /// Two counts from yesterday: the receptionist's 50 ETB short, not
+  /// checked; the owner's, checked.
+  late final _counts = <Map<String, Object?>>[
+    _countJson(
+      id: 1,
+      phone: twoGymsPhone,
+      branch: _branch(1, 'MAIN', 'Main Branch'),
+      expectedMinor: 300000,
+      countedMinor: 295000,
+      note: 'Gave too much change to one member.',
+      closedAt: _now().subtract(const Duration(hours: 20)),
+    ),
+    _countJson(
+      id: 2,
+      phone: staffPhone,
+      branch: _branch(1, 'MAIN', 'Main Branch'),
+      expectedMinor: 450000,
+      countedMinor: 450000,
+      closedAt: _now().subtract(const Duration(hours: 19)),
+    )..addAll({'checked': true, 'checked_at': _now().subtract(const Duration(hours: 18)).toUtc().toIso8601String()}),
+  ];
+
+  Map<String, Object?> _countJson({
+    required int id,
+    required String phone,
+    required Map<String, Object?> branch,
+    required int expectedMinor,
+    required int countedMinor,
+    required DateTime closedAt,
+    String? note,
+  }) => {
+    'id': id,
+    'branch': {'id': branch['id'], 'name': branch['name']},
+    'staff': {'id': _staffId(phone), 'name': _staffName(phone)},
+    'expected': _money(expectedMinor),
+    'counted': _money(countedMinor),
+    'difference': _signedMoney(countedMinor - expectedMinor),
+    'note': note,
+    'closed_at': closedAt.toUtc().toIso8601String(),
+    'checked': false,
+    'checked_at': null,
+    'check_note': null,
+  };
+
+  /// `_money` for any sign, as differences can be short.
+  static Map<String, Object?> _signedMoney(int minor) {
+    final plain = _money(minor.abs());
+    return {...plain, 'amount_minor': minor, 'formatted': minor < 0 ? '-${plain['formatted']}' : plain['formatted']};
+  }
+
+  ResponseBody _expectedCash(String phone, String gym) {
+    if (phone == twoGymsPhone && gym != 'demo-gym') return _json(200, {'data': <Object?>[]});
+    return _json(200, {
+      'data': [
+        for (final branch in _branches(phone, gym))
+          {
+            'branch': {'id': branch['id'], 'name': branch['name']},
+            'expected': _money(_uncountedCash['$phone|${branch['id']}'] ?? 0),
+          },
+      ],
+    });
+  }
+
+  ResponseBody _cashCounts(RequestOptions options, String phone) {
+    final everyone = phone == staffPhone || phone == accountantPhone;
+    final checked = '${options.queryParameters['checked'] ?? ''}';
+    return _json(200, {
+      'data': [
+        for (final count in _counts.reversed)
+          if (everyone || (count['staff']! as Map)['id'] == _staffId(phone))
+            if (checked.isEmpty || (count['checked'] == true) == (checked == '1')) count,
+      ],
+    });
+  }
+
+  ResponseBody _closeCash(RequestOptions options, String phone, String gym) {
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final branch = _branches(phone, gym).where((branch) => branch['id'] == body['branch_id']).firstOrNull;
+    if (branch == null) return _refuse('branch_id', 'Choose a branch you work at.');
+    final counted = _minorOf(body['counted']);
+    if (counted == null) return _refuse('counted', 'The counted must be an amount written as text, like "2,500" or "2500.50".');
+    final expected = _uncountedCash['$phone|${branch['id']}'] ?? 0;
+    if (expected == 0) return _refuse('counted', 'There is no cash to count: none was taken at this branch since your last count.');
+    final note = '${body['note'] ?? ''}'.trim();
+    if (counted != expected && note.isEmpty) {
+      return _refuse('note', 'The cash counted is ${_signedMoney(counted - expected)['formatted']} off. Say why in a note.');
+    }
+    final count = _countJson(
+      id: _counts.length + 1,
+      phone: phone,
+      branch: branch,
+      expectedMinor: expected,
+      countedMinor: counted,
+      note: note.isEmpty ? null : note,
+      closedAt: _now(),
+    );
+    _counts.add(count);
+    _uncountedCash.remove('$phone|${branch['id']}');
+    return _json(201, {'data': count});
+  }
+
+  ResponseBody _checkCash(RequestOptions options, String phone, int id) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final count = _counts.where((count) => count['id'] == id).firstOrNull;
+    if (count == null) return _json(404, {'message': 'Not found.'});
+    if (count['checked'] == true) return _refuse('count', 'This count is already checked.');
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final note = '${body['note'] ?? ''}'.trim();
+    count
+      ..['checked'] = true
+      ..['checked_at'] = _now().toUtc().toIso8601String()
+      ..['check_note'] = note.isEmpty ? null : note;
+    return _json(200, {'data': count});
   }
 
   // Insights

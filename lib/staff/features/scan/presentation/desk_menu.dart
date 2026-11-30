@@ -13,6 +13,7 @@ import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
 import '../../../fake_front_desk.dart';
 import '../../auth/data/desk_auth_repository.dart';
+import '../../desk/data/new_member_repository.dart';
 import '../../today/data/today_check_ins.dart';
 
 /// The branch this desk is at, and the menu to change it or sign out.
@@ -38,6 +39,8 @@ class DeskMenu extends ConsumerWidget {
             }
           case 'numbers':
             unawaited(context.push(StaffRoutes.numbers));
+          case 'cash':
+            unawaited(context.push(StaffRoutes.cash));
           case 'notifications':
             unawaited(context.push(StaffRoutes.notificationSettings));
           case 'sign-out':
@@ -55,6 +58,7 @@ class DeskMenu extends ConsumerWidget {
       itemBuilder: (context) => [
         PopupMenuItem(value: 'branch', child: Text(l10n.deskChangeBranch)),
         PopupMenuItem(value: 'numbers', child: Text(l10n.numbersTitle)),
+        if (ref.read(deskRolesProvider).mayCloseCash) PopupMenuItem(value: 'cash', child: Text(l10n.cashMenu)),
         // Dev builds only: try the door list without turning the Wi-Fi off.
         if (ref.read(fakeBackendProvider) case final FakeFrontDesk fake when ref.read(envProvider).usesFakeBackend)
           CheckedPopupMenuItem(value: 'no-internet', checked: fake.noInternet, child: Text(l10n.deskNoInternetDemo)),

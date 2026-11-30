@@ -1996,4 +1996,83 @@ class AppLocalizationsAm extends AppLocalizations {
   String memberDataReady(String name) {
     return 'የ$name መረጃ ለመስጠት ዝግጁ ነው።';
   }
+
+  @override
+  String get cashMenu => 'ጥሬ ገንዘብ';
+
+  @override
+  String get cashTitle => 'ጥሬ ገንዘብ';
+
+  @override
+  String get cashCloseTitle => 'ጥሬ ገንዘቤን ዝጋ';
+
+  @override
+  String get cashCloseBody =>
+      'ከመጨረሻው ቆጠራዎ ጀምሮ በእያንዳንዱ ቅርንጫፍ የተቀበሉትን ጥሬ ገንዘብ ይቁጠሩ። ቴሌብር፣ ሲቢኢ ብር እና የባንክ ዝውውሮች አይቆጠሩም።';
+
+  @override
+  String cashShouldHave(String amount) {
+    return 'ሊኖርዎ የሚገባ $amount';
+  }
+
+  @override
+  String get cashCounted => 'የተቆጠረ';
+
+  @override
+  String get cashMatches => 'ይዛመዳል';
+
+  @override
+  String cashShort(String amount) {
+    return '$amount ጎድሏል';
+  }
+
+  @override
+  String cashOver(String amount) {
+    return '$amount በልጧል';
+  }
+
+  @override
+  String get cashNote => 'ማስታወሻ';
+
+  @override
+  String get cashNoteNeeded => 'ለምን እንደተለየ (ያስፈልጋል)';
+
+  @override
+  String get cashClose => 'ጥሬ ገንዘቤን ዝጋ';
+
+  @override
+  String cashClosed(String counted, String difference) {
+    return 'ተዘግቷል፦ $counted ተቆጥሯል · $difference';
+  }
+
+  @override
+  String get cashCountsTitle => 'ቆጠራዎች';
+
+  @override
+  String get cashAll => 'ሁሉም';
+
+  @override
+  String get cashToCheck => 'የሚመረመሩ';
+
+  @override
+  String get cashNoCounts => 'ገና ቆጠራ የለም።';
+
+  @override
+  String cashCountedOf(String counted, String expected) {
+    return 'ከ$expected $counted ተቆጥሯል';
+  }
+
+  @override
+  String get cashChecked => 'ተመርምሯል';
+
+  @override
+  String cashCheckTitle(String name) {
+    return 'የ$name ቆጠራ ይመርመር?';
+  }
+
+  @override
+  String get cashCheckNote => 'ማስታወሻ (አማራጭ)';
+
+  @override
+  String get cashCheck => 'እንደተመረመረ ምልክት አድርግ';
 }
