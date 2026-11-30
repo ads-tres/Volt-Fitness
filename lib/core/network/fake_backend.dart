@@ -43,6 +43,10 @@ final class FakeBackend implements HttpClientAdapter {
   /// `403 GYM_PAUSED` (the API's ADR 0043).
   static const pausedGymPhone = '+251988888888';
 
+  /// A member of a gym that left the platform for good: its routes answer
+  /// `403 GYM_CLOSED` (ADR 0048).
+  static const closedGymPhone = '+251999999999';
+
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
   /// is one the member has used; any other code doesn't exist.
   static const promoCode = 'NEWYEAR';
@@ -121,7 +125,7 @@ final class FakeBackend implements HttpClientAdapter {
       ('GET', '/check-ins') => _inGym(request, (phone, gym) => _attendance(request, phone, gym)),
       ('POST', '/access-credential') => _inGym(request, (phone, gym) => _issueCredential(request, phone, gym)),
       ('GET', '/access-credential') => _inGym(request, (phone, gym) => _currentCredential(request, phone, gym)),
-      ('GET', '/devices') => _signedIn(request, (phone) => _listDevices(request, phone)),
+      ('GET', '/me/devices') => _signedIn(request, (phone) => _listDevices(request, phone)),
       ('GET', '/branches') => _inGym(request, (phone, gym) => _json(200, {'data': _branchesWithHours(gym)})),
       ('GET', '/memberships') => _inGym(request, (phone, gym) => _json(200, {'data': _allMemberships(phone, gym)})),
       ('GET', '/plans') => _inGym(request, (phone, gym) {
@@ -157,6 +161,7 @@ final class FakeBackend implements HttpClientAdapter {
         request,
         (phone, gym) => _checkWithChapa(request, phone, gym, _checkLink.firstMatch(path)!.group(1)!),
       ),
+      ('GET', '/my-data') => _inGym(request, (phone, gym) => _myData(request, phone, gym)),
       ('GET', '/payments') => _inGym(request, (phone, gym) => _json(200, {
         'data': _receiptsFor(phone, gym),
         'links': {'next': null, 'prev': null},
@@ -205,9 +210,9 @@ final class FakeBackend implements HttpClientAdapter {
         return _noContent();
       }),
       ('POST', '/dev/fake-push') => _inGym(request, _fakePush),
-      ('DELETE', final path) when path.startsWith('/devices/') => _signedIn(
+      ('DELETE', final path) when path.startsWith('/me/devices/') => _signedIn(
         request,
-        (phone) => _removeDevice(request, phone, path.substring('/devices/'.length)),
+        (phone) => _removeDevice(request, phone, path.substring('/me/devices/'.length)),
       ),
       _ => _error(404, 'NOT_FOUND', 'Not found.', request),
     };
@@ -256,7 +261,8 @@ final class FakeBackend implements HttpClientAdapter {
       {
         'slug': gym['id'],
         'name': gym['name'],
-        'paused': phone == pausedGymPhone,
+        'paused': phone == pausedGymPhone || phone == closedGymPhone,
+        'closed': phone == closedGymPhone,
         'member': {'id': 7, 'full_name': 'Abebe Kebede', 'photo_url': _photos[phone], 'home_branch': null},
         'membership': null,
         'balance_due': _money(0),
@@ -1037,6 +1043,14 @@ final class FakeBackend implements HttpClientAdapter {
           appVersion: '1.0.0',
           lastSeenAt: _now().subtract(const Duration(days: 3)),
         ),
+        // The same person works at the desk too (ADR 0046 lists both apps).
+        _Device(
+          id: 'desk-tablet',
+          name: 'Front desk tablet',
+          platform: 'staff',
+          appVersion: '1.0.0',
+          lastSeenAt: _now().subtract(const Duration(days: 1)),
+        ),
       ],
     );
     final id = device['device_id'];
@@ -1060,11 +1074,11 @@ final class FakeBackend implements HttpClientAdapter {
       for (final device in _devices[phone] ?? const <_Device>[])
         {
           'id': device.id,
-          'device_name': device.name,
-          'platform': device.platform,
-          'app_version': device.appVersion,
-          'last_seen_at': device.lastSeenAt.toUtc().toIso8601String(),
-          'is_current': device.id == request.deviceId,
+          'name': device.name,
+          'app': device.platform == 'staff' ? 'staff' : 'members',
+          'last_used_at': device.lastSeenAt.toUtc().toIso8601String(),
+          'signed_in_at': device.lastSeenAt.subtract(const Duration(days: 20)).toUtc().toIso8601String(),
+          'current': device.id == request.deviceId,
         },
     ],
   });
@@ -1141,6 +1155,9 @@ final class FakeBackend implements HttpClientAdapter {
       if (phone == pausedGymPhone) {
         return _error(403, 'GYM_PAUSED', 'Bole Iron is paused for now. Ask at the gym.', request);
       }
+      if (phone == closedGymPhone) {
+        return _error(403, 'GYM_CLOSED', 'Bole Iron has left the platform.', request);
+      }
       return respond(phone, gym);
     },
   );
@@ -1181,6 +1198,26 @@ final class FakeBackend implements HttpClientAdapter {
           ...headers,
         },
       );
+
+  /// How many times each member downloaded their data at each gym.
+  final _dataDownloads = <String, int>{};
+
+  /// A small ZIP of the member's data, at most 3 an hour, as the API allows
+  /// (ADR 0049).
+  ResponseBody _myData(_Request request, String phone, String gym) {
+    final count = _dataDownloads.update(_key(phone, gym), (count) => count + 1, ifAbsent: () => 1);
+    if (count > 3) {
+      return _error(429, 'TOO_MANY_REQUESTS', 'You can download your data 3 times an hour. Try again later.', request);
+    }
+    // An empty ZIP: the end-of-archive record alone.
+    return ResponseBody.fromBytes(
+      [0x50, 0x4B, 0x05, 0x06, ...List<int>.filled(18, 0)],
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['application/zip'],
+      },
+    );
+  }
 
   ResponseBody _noContent() => ResponseBody.fromString('', 204, headers: {
     'date': [HttpDate.format(_now().toUtc())],

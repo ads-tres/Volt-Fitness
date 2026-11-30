@@ -1947,4 +1947,24 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get errorGymClosed => 'ይህ ጂም ከመተግበሪያው ወጥቷል።';
+
+  @override
+  String get deviceStaffApp => 'የሰራተኞች መተግበሪያ';
+
+  @override
+  String get gymClosedMember =>
+      'ይህ ጂም ከመተግበሪያው ወጥቷል። በዚያ ያለዎት ታሪክ በጂሙ ዘንድ ይቀመጣል።';
+
+  @override
+  String get gymClosedTag => 'የተዘጋ';
+
+  @override
+  String get myData => 'መረጃዬን አውርድ';
+
+  @override
+  String get myDataHint =>
+      'ይህ ጂም ስለእርስዎ የያዘው ሁሉ፣ ለማስቀመጥ ወይም ለማጋራት እንደ ZIP ፋይል።';
+
+  @override
+  String get myDataReady => 'መረጃዎ ለማስቀመጥ ወይም ለማጋራት ዝግጁ ነው።';
 }

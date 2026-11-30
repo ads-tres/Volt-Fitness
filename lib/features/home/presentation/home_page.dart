@@ -63,12 +63,17 @@ class HomePage extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
               Text(firstName == null ? l10n.greetingNoName : l10n.greeting(firstName), style: textTheme.headlineSmall),
-              if (loaded.failure != null && dashboard != null && !isGymPaused(loaded.failure!)) ...[
+              if (loaded.failure != null &&
+                  dashboard != null &&
+                  !isGymPaused(loaded.failure!) &&
+                  !isGymClosed(loaded.failure!)) ...[
                 const SizedBox(height: 12),
                 const OfflineNotice(),
               ],
               const SizedBox(height: 12),
-              if (loaded.failure case final failure? when isGymPaused(failure))
+              if (loaded.failure case final failure? when isGymClosed(failure))
+                const _GymPausedCard(closed: true)
+              else if (loaded.failure case final failure? when isGymPaused(failure))
                 const _GymPausedCard()
               else if (dashboard == null && loaded.failure != null)
                 LoadFailedCard(failure: loaded.failure!, onRetry: () => ref.read(dashboardProvider.notifier).refresh())
@@ -299,18 +304,27 @@ class _PillButton extends StatelessWidget {
 /// The platform paused the gym: nothing here works until it is back, so the
 /// member is told to ask at the gym.
 class _GymPausedCard extends StatelessWidget {
-  const _GymPausedCard();
+  const _GymPausedCard({this.closed = false});
+
+  /// Left the platform for good, rather than paused for a while.
+  final bool closed;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return AppCard(
-      key: const Key('gym-paused'),
+      key: Key(closed ? 'gym-closed' : 'gym-paused'),
       child: Row(
         children: [
-          const Icon(Icons.pause_circle_outline_rounded, color: AppColors.danger, size: 32),
+          Icon(
+            closed ? Icons.door_front_door_outlined : Icons.pause_circle_outline_rounded,
+            color: AppColors.danger,
+            size: 32,
+          ),
           const SizedBox(width: 14),
-          Expanded(child: Text(context.l10n.gymPausedMember, style: textTheme.titleMedium)),
+          Expanded(
+            child: Text(closed ? context.l10n.gymClosedMember : context.l10n.gymPausedMember, style: textTheme.titleMedium),
+          ),
         ],
       ),
     );

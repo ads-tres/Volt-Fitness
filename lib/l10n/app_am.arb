@@ -544,5 +544,11 @@
   "insightsPacksLeft": "ጉብኝት ቀርቶ ያለቁ",
   "insightsNone": "በእነዚህ ወራት ገና ምንም የለም።",
   "insightsCsvInPanel": "እነዚህን አሃዞች ለማውረድ በሰራተኞች ፓነል ሪፖርቶች › ግንዛቤዎች ይክፈቱ።",
-  "errorGymClosed": "ይህ ጂም ከመተግበሪያው ወጥቷል።"
+  "errorGymClosed": "ይህ ጂም ከመተግበሪያው ወጥቷል።",
+  "deviceStaffApp": "የሰራተኞች መተግበሪያ",
+  "gymClosedMember": "ይህ ጂም ከመተግበሪያው ወጥቷል። በዚያ ያለዎት ታሪክ በጂሙ ዘንድ ይቀመጣል።",
+  "gymClosedTag": "የተዘጋ",
+  "myData": "መረጃዬን አውርድ",
+  "myDataHint": "ይህ ጂም ስለእርስዎ የያዘው ሁሉ፣ ለማስቀመጥ ወይም ለማጋራት እንደ ZIP ፋይል።",
+  "myDataReady": "መረጃዎ ለማስቀመጥ ወይም ለማጋራት ዝግጁ ነው።"
 }

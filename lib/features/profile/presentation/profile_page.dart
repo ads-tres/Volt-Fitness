@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
-import '../../../core/config/env.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/design/brand.dart';
@@ -12,11 +11,14 @@ import '../../../core/design/widgets/controls.dart';
 import '../../../core/design/widgets/member_photo.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/device/app_info.dart';
+import '../../../core/errors/failure.dart';
+import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_menu.dart';
 import '../../../core/utils/ethiopian_phone.dart';
 import '../../../core/time/date_text.dart';
 import '../../auth/presentation/sign_out.dart';
+import '../data/my_data.dart';
 import '../data/my_photo.dart';
 import 'calendar_sheet.dart';
 import 'my_photo_sheet.dart';
@@ -148,16 +150,19 @@ class ProfilePage extends ConsumerWidget {
                     label: l10n.notificationsTitle,
                     onTap: () => context.go(AppRoutes.notificationSettings),
                   ),
-                  // The gym platform's API has no list of signed-in phones yet,
-                  // so only the offline fake offers it.
-                  if (ref.watch(envProvider).usesFakeBackend) ...[
-                    const Divider(height: 1, indent: 60, color: AppColors.line),
-                    _SettingRow(
-                      icon: Icons.devices_rounded,
-                      label: l10n.devices,
-                      onTap: () => context.go(AppRoutes.devices),
-                    ),
-                  ],
+                  const Divider(height: 1, indent: 60, color: AppColors.line),
+                  _SettingRow(
+                    icon: Icons.devices_rounded,
+                    label: l10n.devices,
+                    onTap: () => context.go(AppRoutes.devices),
+                  ),
+                  const Divider(height: 1, indent: 60, color: AppColors.line),
+                  _SettingRow(
+                    key: const Key('my-data'),
+                    icon: Icons.download_rounded,
+                    label: l10n.myData,
+                    onTap: () => _downloadMyData(context, ref),
+                  ),
                 ],
               ),
             ),
@@ -181,7 +186,7 @@ class ProfilePage extends ConsumerWidget {
 }
 
 class _SettingRow extends StatelessWidget {
-  const _SettingRow({required this.icon, required this.label, required this.onTap, this.value});
+  const _SettingRow({super.key, required this.icon, required this.label, required this.onTap, this.value});
 
   final IconData icon;
   final String label;
@@ -213,5 +218,25 @@ class _SettingRow extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Fetches the member's data and opens the share sheet for it; a refusal
+/// (3 an hour) shows the API's words.
+Future<void> _downloadMyData(BuildContext context, WidgetRef ref) async {
+  final l10n = context.l10n;
+  // Each message replaces the last at once, so taps in a row don't queue.
+  final messenger = ScaffoldMessenger.of(context)
+    ..removeCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(l10n.myDataHint)));
+  try {
+    await ref.read(myDataSharerProvider)();
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.myDataReady)));
+  } on Failure catch (failure) {
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(failure.message ?? failureMessage(l10n, failure))));
   }
 }

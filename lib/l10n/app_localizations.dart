@@ -3283,6 +3283,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This gym has left the app.'**
   String get errorGymClosed;
+
+  /// No description provided for @deviceStaffApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff app'**
+  String get deviceStaffApp;
+
+  /// No description provided for @gymClosedMember.
+  ///
+  /// In en, this message translates to:
+  /// **'This gym has left the app. Your history there is kept by the gym.'**
+  String get gymClosedMember;
+
+  /// No description provided for @gymClosedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get gymClosedTag;
+
+  /// No description provided for @myData.
+  ///
+  /// In en, this message translates to:
+  /// **'Download my data'**
+  String get myData;
+
+  /// No description provided for @myDataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything this gym holds about you, as a ZIP file to save or share.'**
+  String get myDataHint;
+
+  /// No description provided for @myDataReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data is ready to save or share.'**
+  String get myDataReady;
 }
 
 class _AppLocalizationsDelegate

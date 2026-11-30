@@ -9,6 +9,7 @@ final class Organization {
     this.branding = const Branding(),
     this.features = const {},
     this.paused = false,
+    this.closed = false,
   });
 
   final String id;
@@ -25,6 +26,10 @@ final class Organization {
   /// The platform paused the gym: its routes answer `403 GYM_PAUSED` until
   /// it is back (the API's ADR 0043).
   final bool paused;
+
+  /// The gym left the platform for good: its routes answer `403
+  /// GYM_CLOSED` (the API's ADR 0048).
+  final bool closed;
 }
 
 /// What a gym may customise: its logo, colours and contact. Nothing else is

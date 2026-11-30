@@ -1983,4 +1983,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorGymClosed => 'This gym has left the app.';
+
+  @override
+  String get deviceStaffApp => 'Staff app';
+
+  @override
+  String get gymClosedMember =>
+      'This gym has left the app. Your history there is kept by the gym.';
+
+  @override
+  String get gymClosedTag => 'Closed';
+
+  @override
+  String get myData => 'Download my data';
+
+  @override
+  String get myDataHint =>
+      'Everything this gym holds about you, as a ZIP file to save or share.';
+
+  @override
+  String get myDataReady => 'Your data is ready to save or share.';
 }

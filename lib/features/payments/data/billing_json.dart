@@ -21,14 +21,22 @@ Plan planFromJson(Map<String, dynamic> json) => Plan(
 Money? _money(Map<String, dynamic>? json) => json == null ? null : Money.fromJson(json);
 
 /// A receipt (`GET /me/gyms/{gym}/payments`), shown as a paid invoice for the
-/// plan of its membership. A voided receipt shows as void.
+/// plan of its membership, or the training it paid for. A voided receipt
+/// shows as void.
 Invoice invoiceFromJson(Map<String, dynamic> json) {
   final amount = Money.fromJson(json.field<Map<String, dynamic>>('amount'));
   final planName = json.optional<Map<String, dynamic>>('membership')?.optional<Map<String, dynamic>>('plan')?.optional<String>('name');
-  final description = switch ((planName, json.optional<String>('type'))) {
-    (final name?, 'refund') => '$name refund',
-    (final name?, _) => '$name plan',
-    (null, _) => json.field<String>('receipt_number'),
+  // A payment is for a membership or for training (the API's ADR 0052).
+  final trainingName = json
+      .optional<Map<String, dynamic>>('training_pack')
+      ?.optional<Map<String, dynamic>>('package')
+      ?.optional<String>('name');
+  final description = switch ((planName, trainingName, json.optional<String>('type'))) {
+    (final name?, _, 'refund') => '$name refund',
+    (final name?, _, _) => '$name plan',
+    (null, final training?, 'refund') => '$training refund',
+    (null, final training?, _) => training,
+    (null, null, _) => json.field<String>('receipt_number'),
   };
   final paidOn = LocalDate.parse(json.field<String>('paid_on'));
   return Invoice(

@@ -21,6 +21,7 @@ Profile profileFromApi({required Map<String, dynamic> user, required List<Map<St
         name: gym.field<String>('name'),
         role: 'member',
         paused: gym.optional<bool>('paused') ?? false,
+        closed: gym.optional<bool>('closed') ?? false,
       ),
   ],
 );
@@ -52,6 +53,7 @@ Map<String, Object?> profileToJson(Profile profile) => {
         },
         'features': organization.features.toList(),
         'paused': organization.paused,
+        'closed': organization.closed,
       },
   ],
 };
@@ -79,6 +81,7 @@ Organization _organization(Map<String, dynamic> json) {
         if (feature is String) feature,
     },
     paused: json.optional<bool>('paused') ?? false,
+    closed: json.optional<bool>('closed') ?? false,
   );
 }
 
