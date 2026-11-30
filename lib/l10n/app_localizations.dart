@@ -3319,6 +3319,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your data is ready to save or share.'**
   String get myDataReady;
+
+  /// No description provided for @gymClosedStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'This gym has left the platform. Its owners can download its data from the staff panel. Scans made now aren\'t kept.'**
+  String get gymClosedStaff;
+
+  /// No description provided for @numbersInsideNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside now'**
+  String get numbersInsideNow;
+
+  /// No description provided for @numbersInsideNowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'let in during the last 90 minutes'**
+  String get numbersInsideNowHint;
+
+  /// No description provided for @numbersAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {count}'**
+  String numbersAbout(int count);
+
+  /// No description provided for @deskTopicTurnedAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Members turned away at the door'**
+  String get deskTopicTurnedAway;
+
+  /// No description provided for @memberData.
+  ///
+  /// In en, this message translates to:
+  /// **'Member\'s data'**
+  String get memberData;
+
+  /// No description provided for @memberDataPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the member\'s data…'**
+  String get memberDataPreparing;
+
+  /// No description provided for @memberDataReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s data is ready to hand over.'**
+  String memberDataReady(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -684,5 +684,15 @@
   "gymClosedTag": "Closed",
   "myData": "Download my data",
   "myDataHint": "Everything this gym holds about you, as a ZIP file to save or share.",
-  "myDataReady": "Your data is ready to save or share."
+  "myDataReady": "Your data is ready to save or share.",
+  "gymClosedStaff": "This gym has left the platform. Its owners can download its data from the staff panel. Scans made now aren't kept.",
+  "numbersInsideNow": "Inside now",
+  "numbersInsideNowHint": "let in during the last 90 minutes",
+  "numbersAbout": "About {count}",
+  "@numbersAbout": {"placeholders": {"count": {"type": "int"}}},
+  "deskTopicTurnedAway": "Members turned away at the door",
+  "memberData": "Member's data",
+  "memberDataPreparing": "Getting the member's data…",
+  "memberDataReady": "{name}'s data is ready to hand over.",
+  "@memberDataReady": {"placeholders": {"name": {"type": "String"}}}
 }

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/network/json.dart';
 import '../../../../core/storage/preferences_store.dart';
 import '../../../../core/time/clock.dart' show clockProvider;
@@ -162,7 +163,13 @@ final class ScanOutbox extends Notifier<OutboxState> {
         final List<OfflineScanAnswer> answers;
         try {
           answers = await ref.read(checkInRepositoryProvider).sendOffline(gym, batch);
-        } on Failure {
+        } on Failure catch (failure) {
+          // A gym gone for good won't take them; the API says they can go
+          // (ADR 0048). A paused one keeps them for when it is back.
+          if (isGymClosed(failure)) {
+            await _save(state.pending.where((scan) => scan.gymSlug != gym).toList());
+            continue;
+          }
           break;
         }
         final answered = <String>{};

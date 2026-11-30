@@ -46,6 +46,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// Dev builds' "Pause the gym" switch: every gym route answers
   /// `403 GYM_PAUSED`, as when the platform pauses a gym (ADR 0043).
   bool paused = false;
+
+  /// Tests' "the gym left the platform": every gym route answers `403
+  /// GYM_CLOSED` (ADR 0048).
+  bool closed = false;
   final DateTime Function() _now;
   final _scanned = <String>{};
   var _checkIns = 0;
@@ -92,6 +96,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('GET', '/me') => _signedIn(options, (phone) => _json(200, {'data': _me(phone)})),
       ('DELETE', '/auth/tokens/current') => _signedIn(options, (_) => _empty()),
       ('PUT' || 'DELETE', '/me/push-token') => _signedIn(options, (_) => _empty()),
+      _ when gymPath != null && closed => _signedIn(
+        options,
+        (_) => _json(403, {'message': 'This gym has left the platform.', 'code': 'GYM_CLOSED'}),
+      ),
       _ when gymPath != null && paused => _signedIn(
         options,
         (_) => _json(403, {
@@ -138,7 +146,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     'user': _user(phone),
     'staff': [
       {
-        'organization': {'slug': 'demo-gym', 'name': 'Demo Gym', 'paused': paused},
+        'organization': {'slug': 'demo-gym', 'name': 'Demo Gym', 'paused': paused || closed, 'closed': closed},
         'role': switch (phone) {
           staffPhone => 'owner',
           twoGymsPhone => 'receptionist',
@@ -163,6 +171,11 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('GET', '/plans') => _planList(phone, gym),
       ('GET', '/payments') => _payments(options),
       ('GET', final path) when RegExp(r'^/members/\d+$').hasMatch(path) => _member(int.parse(path.split('/')[2])),
+      ('GET', final path) when RegExp(r'^/members/\d+/data$').hasMatch(path) => phone == staffPhone
+          ? ResponseBody.fromBytes([0x50, 0x4B, 0x05, 0x06, ...List<int>.filled(18, 0)], 200, headers: {
+              Headers.contentTypeHeader: ['application/zip'],
+            })
+          : _json(403, {'message': 'This action is unauthorized.'}),
       ('PUT', final path) when RegExp(r'^/members/\d+$').hasMatch(path) => _updateMember(
         options,
         phone,
@@ -1011,6 +1024,23 @@ final class FakeFrontDesk implements HttpClientAdapter {
             if (seesMoney) 'balance_due': _money(0),
           },
         ],
+        // About who came in during the last 90 minutes (ADR 0050).
+        'inside_now': () {
+          final since = _now().subtract(const Duration(minutes: 90));
+          final branches = [
+            for (final branch in _branches(phone, 'demo-gym'))
+              if (branchId == null || branch['id'] == branchId)
+                {
+                  'branch_id': branch['id'],
+                  'name': branch['name'],
+                  'inside': _history.where((checkIn) {
+                    final at = DateTime.parse(checkIn['checked_in_at']! as String);
+                    return checkIn['decision'] == 'allow' && (checkIn['branch']! as Map)['id'] == branch['id'] && at.isAfter(since);
+                  }).length,
+                },
+          ];
+          return {'total': branches.fold<int>(0, (sum, branch) => sum + (branch['inside']! as int)), 'branches': branches};
+        }(),
         'trends': {
           'check_ins_by_hour': [for (var hour = 0; hour < 24; hour++) {'hour': hour, 'allowed': byHour[hour]}],
         },
@@ -1042,6 +1072,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
           'Chapa took 1,500.00 ETB from Tigist Haile that wasn\'t due. Refund it.', {'payment_link_id': 7, 'member_id': 2}, 90),
       message('9b1d4c6e-0000-4000-8000-000000000004', 'staff_members_to_call', 'Members to call today',
           '3 members have a plan ending soon or money owed.', <String, Object?>{}, 120),
+      message('9b1d4c6e-0000-4000-8000-000000000005', 'staff_turned_away', 'Turned away at the door',
+          'Tigist Haile was turned away at Main Branch: the membership has ended.', {'member_id': 2}, 150),
     ];
   });
 
@@ -1068,7 +1100,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _empty();
   }
 
-  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call'];
+  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away'];
 
   Map<String, Map<String, bool>> _choices(String phone, String gym) => _preferences.putIfAbsent(
     '$phone|$gym',

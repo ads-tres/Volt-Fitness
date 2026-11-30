@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,6 +10,7 @@ import '../../../../core/config/env.dart';
 import '../../../../core/design/tokens.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/localization/l10n.dart';
+import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
 import '../data/staff_inbox.dart';
 import '../domain/staff_message.dart';
@@ -151,6 +153,19 @@ class _MessageSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(message.body, style: textTheme.bodyLarge),
+            if ((message.type, message.data['member_id']) case (StaffMessage.turnedAway, final int memberId)) ...[
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                key: const Key('message-open-member'),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  unawaited(GoRouter.of(context).push(StaffRoutes.member(memberId)));
+                },
+                icon: const Icon(Icons.person_rounded),
+                label: Text(l10n.memberOpenPage),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              ),
+            ],
             if (panel != null) ...[
               const SizedBox(height: 20),
               OutlinedButton.icon(

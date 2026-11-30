@@ -1967,4 +1967,33 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get myDataReady => 'መረጃዎ ለማስቀመጥ ወይም ለማጋራት ዝግጁ ነው።';
+
+  @override
+  String get gymClosedStaff =>
+      'ይህ ጂም ከመድረኩ ወጥቷል። ባለቤቶቹ መረጃውን ከሰራተኞች ፓነል ማውረድ ይችላሉ። አሁን የሚደረጉ ስካኖች አይቀመጡም።';
+
+  @override
+  String get numbersInsideNow => 'አሁን ውስጥ ያሉ';
+
+  @override
+  String get numbersInsideNowHint => 'ባለፉት 90 ደቂቃዎች የገቡ';
+
+  @override
+  String numbersAbout(int count) {
+    return 'ወደ $count ገደማ';
+  }
+
+  @override
+  String get deskTopicTurnedAway => 'በበሩ የተመለሱ አባላት';
+
+  @override
+  String get memberData => 'የአባሉ መረጃ';
+
+  @override
+  String get memberDataPreparing => 'የአባሉን መረጃ በማምጣት ላይ…';
+
+  @override
+  String memberDataReady(String name) {
+    return 'የ$name መረጃ ለመስጠት ዝግጁ ነው።';
+  }
 }

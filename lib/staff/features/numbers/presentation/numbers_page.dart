@@ -8,6 +8,7 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/money/money.dart';
+import '../../../../core/money/payment_methods.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../app/staff_routes.dart';
 import '../../desk/data/new_member_repository.dart';
@@ -109,6 +110,16 @@ class _Figures extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (numbers.insideNow case final inside?)
+          _Card(
+            key: const Key('inside-now'),
+            title: l10n.numbersInsideNow,
+            figures: [(l10n.numbersInsideNowHint, l10n.numbersAbout(inside.total))],
+            details: [
+              if (inside.branches.length > 1)
+                for (final (name, count) in inside.branches) (name, '$count'),
+            ],
+          ),
         _Card(
           title: l10n.numbersCheckIns,
           figures: [
@@ -124,7 +135,7 @@ class _Figures extends ConsumerWidget {
             details: [
               (l10n.numbersReceived, format(money.received)),
               (l10n.numbersRefunded, format(money.refunded)),
-              for (final MapEntry(:key, :value) in money.byMethod.entries) ('· $key', format(value)),
+              for (final MapEntry(:key, :value) in money.byMethod.entries) ('· ${paymentMethodName(l10n, key)}', format(value)),
               (l10n.numbersOpenLinks(money.openLinks), format(money.openLinksAmount)),
               (l10n.numbersRefundsNeeded(money.refundsNeeded), format(money.refundsNeededAmount)),
             ],
@@ -154,7 +165,7 @@ class _Figures extends ConsumerWidget {
 
 /// A titled card: big figures side by side, then label and value lines.
 class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.figures, this.details = const []});
+  const _Card({super.key, required this.title, required this.figures, this.details = const []});
 
   final String title;
   final List<(String, String)> figures;

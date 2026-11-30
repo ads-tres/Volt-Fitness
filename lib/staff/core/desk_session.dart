@@ -15,6 +15,7 @@ final class DeskGym {
     required this.role,
     required this.worksAtAllBranches,
     this.paused = false,
+    this.closed = false,
   });
 
   final String slug;
@@ -27,6 +28,10 @@ final class DeskGym {
   /// The platform paused the gym: its routes answer `403 GYM_PAUSED` until
   /// it is back (the API's ADR 0043).
   final bool paused;
+
+  /// The gym left the platform for good: its routes answer `403
+  /// GYM_CLOSED` (the API's ADR 0048).
+  final bool closed;
 }
 
 /// The branch whose door this phone is at.
@@ -127,7 +132,7 @@ final class DeskSessionController extends Notifier<DeskSession> {
   };
 
   static Map<String, Object?> _gymToJson(DeskGym gym) => {
-    'organization': {'slug': gym.slug, 'name': gym.name, 'paused': gym.paused},
+    'organization': {'slug': gym.slug, 'name': gym.name, 'paused': gym.paused, 'closed': gym.closed},
     'role': gym.role,
     'works_at_all_branches': gym.worksAtAllBranches,
   };
@@ -156,6 +161,7 @@ DeskGym deskGymFromJson(Map<String, dynamic> json) {
     role: json.optional<String>('role') ?? 'receptionist',
     worksAtAllBranches: json.optional<bool>('works_at_all_branches') ?? false,
     paused: organization.optional<bool>('paused') ?? false,
+    closed: organization.optional<bool>('closed') ?? false,
   );
 }
 

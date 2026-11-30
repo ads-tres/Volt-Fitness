@@ -135,7 +135,8 @@ class _DeskShellState extends ConsumerState<DeskShell> {
       // Keeps the door list loaded and fresh while the desk is open.
       ..listen(doorListProvider, (_, _) {});
     final l10n = context.l10n;
-    final paused = ref.watch(deskGymPausedProvider);
+    final standing = ref.watch(deskGymPausedProvider);
+    final paused = standing != DeskGymStanding.open;
     return Scaffold(
       body: paused
           ? Column(
@@ -145,7 +146,7 @@ class _DeskShellState extends ConsumerState<DeskShell> {
                   child: MaterialBanner(
                     key: const Key('gym-paused'),
                     leading: const Icon(Icons.pause_circle_outline_rounded),
-                    content: Text(l10n.gymPausedStaff),
+                    content: Text(standing == DeskGymStanding.closed ? l10n.gymClosedStaff : l10n.gymPausedStaff),
                     actions: const [SizedBox.shrink()],
                   ),
                 ),

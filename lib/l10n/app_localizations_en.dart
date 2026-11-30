@@ -2003,4 +2003,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myDataReady => 'Your data is ready to save or share.';
+
+  @override
+  String get gymClosedStaff =>
+      'This gym has left the platform. Its owners can download its data from the staff panel. Scans made now aren\'t kept.';
+
+  @override
+  String get numbersInsideNow => 'Inside now';
+
+  @override
+  String get numbersInsideNowHint => 'let in during the last 90 minutes';
+
+  @override
+  String numbersAbout(int count) {
+    return 'About $count';
+  }
+
+  @override
+  String get deskTopicTurnedAway => 'Members turned away at the door';
+
+  @override
+  String get memberData => 'Member\'s data';
+
+  @override
+  String get memberDataPreparing => 'Getting the member\'s data…';
+
+  @override
+  String memberDataReady(String name) {
+    return '$name\'s data is ready to hand over.';
+  }
 }

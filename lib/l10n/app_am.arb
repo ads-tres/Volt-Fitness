@@ -550,5 +550,13 @@
   "gymClosedTag": "የተዘጋ",
   "myData": "መረጃዬን አውርድ",
   "myDataHint": "ይህ ጂም ስለእርስዎ የያዘው ሁሉ፣ ለማስቀመጥ ወይም ለማጋራት እንደ ZIP ፋይል።",
-  "myDataReady": "መረጃዎ ለማስቀመጥ ወይም ለማጋራት ዝግጁ ነው።"
+  "myDataReady": "መረጃዎ ለማስቀመጥ ወይም ለማጋራት ዝግጁ ነው።",
+  "gymClosedStaff": "ይህ ጂም ከመድረኩ ወጥቷል። ባለቤቶቹ መረጃውን ከሰራተኞች ፓነል ማውረድ ይችላሉ። አሁን የሚደረጉ ስካኖች አይቀመጡም።",
+  "numbersInsideNow": "አሁን ውስጥ ያሉ",
+  "numbersInsideNowHint": "ባለፉት 90 ደቂቃዎች የገቡ",
+  "numbersAbout": "ወደ {count} ገደማ",
+  "deskTopicTurnedAway": "በበሩ የተመለሱ አባላት",
+  "memberData": "የአባሉ መረጃ",
+  "memberDataPreparing": "የአባሉን መረጃ በማምጣት ላይ…",
+  "memberDataReady": "የ{name} መረጃ ለመስጠት ዝግጁ ነው።"
 }
