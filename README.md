@@ -225,6 +225,18 @@ away, money and what is owed, members and plans sold, the busy hours, and
 the members to call, with a button to call each. The API leaves money out
 for roles that don't see it, so a receptionist sees no money cards.
 
+**Cash.** Staff who take cash close their count from the menu's **Cash**
+(the gym platform's ADR 0046):
+
+- **Close my cash:** each branch shows the cash they should have since their
+  last count (`GET cash-counts/expected`). They type what they counted and
+  see whether it matches, is short or over; a difference needs a note, and
+  **Close my cash** sends it (`POST cash-counts`).
+- **Counts:** receptionists see their own; owners, managers and accountants
+  see everyone's, with a **To check** filter. Owners and managers tap one to
+  mark it checked with a note (`POST cash-counts/{id}/check`). Telebirr, CBE
+  Birr and transfers aren't counted.
+
 **Month by month.** Owners, managers and accountants open **Month by
 month** from Numbers: the gym's insights (`GET insights/{insight}`, the gym
 platform's ADR 0040) for the last 3, 6 or 12 months, at this branch or all.
@@ -419,7 +431,10 @@ paid in parts, with receipts from R-000001. Demo Gym has Chapa connected, so
 pay links work and a second text within 5 minutes is refused; Bole Fitness
 doesn't. The plans are Monthly (1,500 ETB), 3 months (4,000 ETB) and 10
 visits (1,200 ETB, Main Branch only); `VOLT10` takes 10% off. Selling
-Tigist a plan lets her in again. Month by month comes from fixed figures that grow each month, about half
+Tigist a plan lets her in again. For Cash, the owner starts with 2,000 ETB to count at Main Branch, cash
+taken at the desk adds to it, and yesterday's two counts are there: the
+receptionist's 50 ETB short and not checked, and the owner's, checked.
+Month by month comes from fixed figures that grow each month, about half
 of them at one branch; the receptionist gets none and the accountant only
 money. Every plan has 7 freeze days; Hana has a
 3-day freeze next week, so her plan ends on 4 November. Members added at the
