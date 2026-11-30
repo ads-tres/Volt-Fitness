@@ -3277,6 +3277,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To download these figures, open Reports › Insights in the staff panel.'**
   String get insightsCsvInPanel;
+
+  /// No description provided for @errorGymClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This gym has left the app.'**
+  String get errorGymClosed;
 }
 
 class _AppLocalizationsDelegate

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -28,12 +29,25 @@ Failure mapDioException(DioException error) {
   };
 }
 
+Map<String, dynamic> _jsonOf(List<int> bytes) {
+  try {
+    return switch (jsonDecode(utf8.decode(bytes))) {
+      final Map<String, dynamic> json => json,
+      _ => const <String, dynamic>{},
+    };
+  } on FormatException {
+    return const <String, dynamic>{};
+  }
+}
+
 Failure _fromResponse(Response<dynamic>? response, String? sentRequestId) {
   if (response == null) return UnexpectedFailure(requestId: sentRequestId);
 
   // A proxy or a crash page can answer with HTML instead of JSON.
   final body = switch (response.data) {
     final Map<String, dynamic> json => json,
+    // A download (`ApiClient.getBytes`) gets its error as bytes.
+    final List<int> bytes => _jsonOf(bytes),
     _ => const <String, dynamic>{},
   };
   final code = _string(body['code']);

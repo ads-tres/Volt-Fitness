@@ -543,5 +543,6 @@
   "insightsVisitsUsed": "ከተገዙት ጥቅም ላይ የዋሉ ጉብኝቶች",
   "insightsPacksLeft": "ጉብኝት ቀርቶ ያለቁ",
   "insightsNone": "በእነዚህ ወራት ገና ምንም የለም።",
-  "insightsCsvInPanel": "እነዚህን አሃዞች ለማውረድ በሰራተኞች ፓነል ሪፖርቶች › ግንዛቤዎች ይክፈቱ።"
+  "insightsCsvInPanel": "እነዚህን አሃዞች ለማውረድ በሰራተኞች ፓነል ሪፖርቶች › ግንዛቤዎች ይክፈቱ።",
+  "errorGymClosed": "ይህ ጂም ከመተግበሪያው ወጥቷል።"
 }

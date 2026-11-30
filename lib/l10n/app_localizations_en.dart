@@ -1980,4 +1980,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get insightsCsvInPanel =>
       'To download these figures, open Reports › Insights in the staff panel.';
+
+  @override
+  String get errorGymClosed => 'This gym has left the app.';
 }

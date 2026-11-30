@@ -677,5 +677,6 @@
   "insightsVisitsUsed": "Visits used of those bought",
   "insightsPacksLeft": "Ended with visits left",
   "insightsNone": "Nothing in these months yet.",
-  "insightsCsvInPanel": "To download these figures, open Reports › Insights in the staff panel."
+  "insightsCsvInPanel": "To download these figures, open Reports › Insights in the staff panel.",
+  "errorGymClosed": "This gym has left the app."
 }

@@ -1944,4 +1944,7 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get insightsCsvInPanel =>
       'እነዚህን አሃዞች ለማውረድ በሰራተኞች ፓነል ሪፖርቶች › ግንዛቤዎች ይክፈቱ።';
+
+  @override
+  String get errorGymClosed => 'ይህ ጂም ከመተግበሪያው ወጥቷል።';
 }
