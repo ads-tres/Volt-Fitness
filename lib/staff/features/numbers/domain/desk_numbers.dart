@@ -19,6 +19,7 @@ final class DeskNumbers {
     required this.toCall,
     this.money,
     this.owed,
+    this.insideNow,
   });
 
   final LocalDate from;
@@ -38,6 +39,10 @@ final class DeskNumbers {
   final List<MemberToCall> toCall;
   final DeskMoney? money;
   final DeskOwed? owed;
+
+  /// About how many members are in now (let in during the last 90 minutes,
+  /// the API's ADR 0050), in all and per branch.
+  final ({int total, List<(String, int)> branches})? insideNow;
 }
 
 final class DeskMoney {

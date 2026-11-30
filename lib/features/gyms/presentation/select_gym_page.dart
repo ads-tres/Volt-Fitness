@@ -66,9 +66,9 @@ class SelectGymPage extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(organization.name, style: textTheme.titleMedium),
-                              if (organization.paused)
+                              if (organization.paused || organization.closed)
                                 Text(
-                                  l10n.gymPausedTag,
+                                  organization.closed ? l10n.gymClosedTag : l10n.gymPausedTag,
                                   style: textTheme.labelMedium?.copyWith(color: AppColors.danger),
                                 ),
                               if (organization.branding.contactPhone case final phone?)

@@ -1980,4 +1980,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get insightsCsvInPanel =>
       'To download these figures, open Reports › Insights in the staff panel.';
+
+  @override
+  String get errorGymClosed => 'This gym has left the app.';
+
+  @override
+  String get deviceStaffApp => 'Staff app';
+
+  @override
+  String get gymClosedMember =>
+      'This gym has left the app. Your history there is kept by the gym.';
+
+  @override
+  String get gymClosedTag => 'Closed';
+
+  @override
+  String get myData => 'Download my data';
+
+  @override
+  String get myDataHint =>
+      'Everything this gym holds about you, as a ZIP file to save or share.';
+
+  @override
+  String get myDataReady => 'Your data is ready to save or share.';
+
+  @override
+  String get gymClosedStaff =>
+      'This gym has left the platform. Its owners can download its data from the staff panel. Scans made now aren\'t kept.';
+
+  @override
+  String get numbersInsideNow => 'Inside now';
+
+  @override
+  String get numbersInsideNowHint => 'let in during the last 90 minutes';
+
+  @override
+  String numbersAbout(int count) {
+    return 'About $count';
+  }
+
+  @override
+  String get deskTopicTurnedAway => 'Members turned away at the door';
+
+  @override
+  String get memberData => 'Member\'s data';
+
+  @override
+  String get memberDataPreparing => 'Getting the member\'s data…';
+
+  @override
+  String memberDataReady(String name) {
+    return '$name\'s data is ready to hand over.';
+  }
 }

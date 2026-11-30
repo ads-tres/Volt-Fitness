@@ -10,12 +10,15 @@ import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/design/widgets/member_photo.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
+import '../../../../core/files/share_file.dart';
 import '../../../../core/localization/l10n.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/money/payment_methods.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
+import '../../../core/desk_session.dart';
 import '../../desk/data/member_search.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../desk/presentation/member_photo_sheet.dart';
@@ -306,6 +309,14 @@ class _Actions extends ConsumerWidget {
             icon: const Icon(Icons.autorenew_rounded, size: 18),
             label: Text(l10n.deskSellPlan),
           ),
+        if (roles.mayCancel)
+          OutlinedButton.icon(
+            key: const Key('member-page-data'),
+            style: style,
+            onPressed: () => _shareMemberData(context, ref, profile),
+            icon: const Icon(Icons.download_rounded, size: 18),
+            label: Text(l10n.memberData),
+          ),
         if (roles.mayFreeze)
           OutlinedButton.icon(
             key: const Key('member-page-membership'),
@@ -527,5 +538,25 @@ class _Details extends ConsumerWidget {
         row(l10n.memberLanguage, profile.messageLanguage == 'am' ? 'አማርኛ' : 'English'),
       ],
     );
+  }
+}
+
+/// Everything the gym holds about the member, as a ZIP to hand them (`GET
+/// members/{id}/data`, the API's ADR 0049), for owners and managers.
+Future<void> _shareMemberData(BuildContext context, WidgetRef ref, DeskMemberProfile profile) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context)
+    ..removeCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(l10n.memberDataPreparing)));
+  try {
+    final bytes = await ref.read(apiClientProvider).getBytes(deskPath(ref.read(deskSessionProvider), '/members/${profile.id}/data'));
+    await ref.read(fileSharerProvider).share(bytes, name: 'member-${profile.id}-data.zip', mimeType: 'application/zip');
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.memberDataReady(profile.name))));
+  } on Failure catch (failure) {
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(failure.message ?? failureMessage(l10n, failure))));
   }
 }

@@ -15,6 +15,9 @@ final class StaffMessage {
 
   static const membersToCall = 'staff_members_to_call';
 
+  /// A member turned away at the door (ADR 0050); `data.member_id` says who.
+  static const turnedAway = 'staff_turned_away';
+
   final String id;
   final String type;
   final String title;
@@ -39,7 +42,8 @@ enum StaffTopic {
   onlinePayments('online_payments'),
   refunds('refunds'),
   appFreezes('app_freezes'),
-  membersToCall('members_to_call');
+  membersToCall('members_to_call'),
+  turnedAway('turned_away');
 
   const StaffTopic(this.apiName);
 

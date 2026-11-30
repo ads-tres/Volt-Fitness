@@ -25,9 +25,9 @@ class ChooseGymPage extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(gym.name, style: Theme.of(context).textTheme.titleMedium)),
-                  if (gym.paused)
+                  if (gym.paused || gym.closed)
                     Text(
-                      context.l10n.gymPausedTag,
+                      gym.closed ? context.l10n.gymClosedTag : context.l10n.gymPausedTag,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppColors.danger),
                     ),
                 ],

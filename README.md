@@ -110,6 +110,16 @@ then says "This gym is paused for now. Ask at the gym." instead of an error,
 the gym list marks it **Paused**, and other screens show the API's own
 message. In the fake, `0988 88 88 88` is a member of a paused gym.
 
+A gym that left the platform for good (ADR 0048) answers `403 GYM_CLOSED`
+and is marked `closed`: Home says it has left the app and the gym list marks
+it **Closed** (the fake's `0999 99 99 99`).
+
+**Signed-in phones** in Profile lists every phone signed in as the member,
+in this app or the staff app (`GET /me/devices`), and signs one out
+(`DELETE /me/devices/{id}`), say a lost one. **Download my data** saves
+everything the gym holds about the member as a ZIP (`GET my-data`, ADR 0049)
+and opens the share sheet; the API allows three an hour.
+
 Receipts name the way the member paid in their language; `brought_in`, money
 paid before the gym joined the platform and recorded when it imported its
 members, shows as **Paid before** (the fake's `0933 33 33 33`).
@@ -337,6 +347,16 @@ Owners and managers can also **Cancel membership** with a reason (`…/
 cancellation`); any refund is made in the staff panel. A member turned away
 as frozen gets **End freeze** on the result. Accountants see none of these,
 nor Sell a plan or Renew, as the API allows them none.
+
+**A gym that left.** A gym closed for good answers `403 GYM_CLOSED`: the
+banner says it has left the platform, and its offline scans are dropped, as
+the API allows (ADR 0048).
+
+**Inside now** on Numbers is about how many members came in during the last
+90 minutes (ADR 0050), per branch for all branches. A **Turned away at the
+door** message opens that member's page, and its topic is in the
+notification choices. On a member's page owners and managers get **Member's
+data**, the ZIP of everything the gym holds about them, to hand over.
 
 **A paused gym.** `GET /me` marks a gym the platform paused, and its routes
 then answer `403 GYM_PAUSED`. The gym chooser marks it **Paused**, every tab

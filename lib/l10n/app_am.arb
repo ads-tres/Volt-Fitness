@@ -543,5 +543,20 @@
   "insightsVisitsUsed": "ከተገዙት ጥቅም ላይ የዋሉ ጉብኝቶች",
   "insightsPacksLeft": "ጉብኝት ቀርቶ ያለቁ",
   "insightsNone": "በእነዚህ ወራት ገና ምንም የለም።",
-  "insightsCsvInPanel": "እነዚህን አሃዞች ለማውረድ በሰራተኞች ፓነል ሪፖርቶች › ግንዛቤዎች ይክፈቱ።"
+  "insightsCsvInPanel": "እነዚህን አሃዞች ለማውረድ በሰራተኞች ፓነል ሪፖርቶች › ግንዛቤዎች ይክፈቱ።",
+  "errorGymClosed": "ይህ ጂም ከመተግበሪያው ወጥቷል።",
+  "deviceStaffApp": "የሰራተኞች መተግበሪያ",
+  "gymClosedMember": "ይህ ጂም ከመተግበሪያው ወጥቷል። በዚያ ያለዎት ታሪክ በጂሙ ዘንድ ይቀመጣል።",
+  "gymClosedTag": "የተዘጋ",
+  "myData": "መረጃዬን አውርድ",
+  "myDataHint": "ይህ ጂም ስለእርስዎ የያዘው ሁሉ፣ ለማስቀመጥ ወይም ለማጋራት እንደ ZIP ፋይል።",
+  "myDataReady": "መረጃዎ ለማስቀመጥ ወይም ለማጋራት ዝግጁ ነው።",
+  "gymClosedStaff": "ይህ ጂም ከመድረኩ ወጥቷል። ባለቤቶቹ መረጃውን ከሰራተኞች ፓነል ማውረድ ይችላሉ። አሁን የሚደረጉ ስካኖች አይቀመጡም።",
+  "numbersInsideNow": "አሁን ውስጥ ያሉ",
+  "numbersInsideNowHint": "ባለፉት 90 ደቂቃዎች የገቡ",
+  "numbersAbout": "ወደ {count} ገደማ",
+  "deskTopicTurnedAway": "በበሩ የተመለሱ አባላት",
+  "memberData": "የአባሉ መረጃ",
+  "memberDataPreparing": "የአባሉን መረጃ በማምጣት ላይ…",
+  "memberDataReady": "የ{name} መረጃ ለመስጠት ዝግጁ ነው።"
 }

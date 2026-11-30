@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_mobile/features/access/presentation/qr_code_view.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/app_driver.dart';
 
@@ -124,8 +125,11 @@ void main() {
     expect(find.text('samsung SM-J600G'), findsOneWidget);
     expect(find.text('This phone'), findsOneWidget);
     expect(find.text('TECNO Spark 10 Pro'), findsOneWidget);
+    expect(find.text('Front desk tablet'), findsOneWidget);
+    expect(find.textContaining('Staff app'), findsOneWidget, reason: 'phones signed in to the desk app are listed too');
 
-    await tester.tap(find.text('Sign out'));
+    final tecno = find.ancestor(of: find.text('TECNO Spark 10 Pro'), matching: find.byType(Row)).first;
+    await tester.tap(find.descendant(of: tecno, matching: find.text('Sign out')));
     await tester.pumpAndSettle();
     expect(find.text('Sign out TECNO Spark 10 Pro?'), findsOneWidget);
     await tester.tap(find.text('Sign out').last);

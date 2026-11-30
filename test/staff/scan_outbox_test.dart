@@ -159,4 +159,16 @@ void main() {
     expect(await outbox.flush(), 1);
     expect(container.read(scanOutboxProvider).pending, isEmpty);
   });
+
+  test('drops the door\'s decisions for a gym that left the platform, as the API allows', () async {
+    final adapter = StubAdapter(
+      (_) => jsonResponse(403, {'message': 'This gym has left the platform.', 'code': 'GYM_CLOSED'}),
+    );
+    final container = await desk(adapter);
+    final outbox = container.read(scanOutboxProvider.notifier);
+    await outbox.add('GQ1:CLOSED', letIn: true);
+
+    expect(await outbox.flush(), 0);
+    expect(container.read(scanOutboxProvider).pending, isEmpty);
+  });
 }

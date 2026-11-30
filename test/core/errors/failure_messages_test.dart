@@ -18,4 +18,12 @@ void main() {
     expect(isGymPaused(const ForbiddenFailure()), isFalse);
     expect(isGymPaused(const NetworkFailure()), isFalse);
   });
+
+  test('a gym closed for good shows the API\'s words, or ours', () {
+    const closed = ForbiddenFailure(code: 'GYM_CLOSED', message: 'Demo Gym has left the platform.');
+    expect(failureMessage(l10n, closed), 'Demo Gym has left the platform.');
+    expect(failureMessage(l10n, const ForbiddenFailure(code: 'GYM_CLOSED')), 'This gym has left the app.');
+    expect(isGymClosed(closed), isTrue);
+    expect(isGymPaused(closed), isFalse);
+  });
 }

@@ -1944,4 +1944,56 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get insightsCsvInPanel =>
       'እነዚህን አሃዞች ለማውረድ በሰራተኞች ፓነል ሪፖርቶች › ግንዛቤዎች ይክፈቱ።';
+
+  @override
+  String get errorGymClosed => 'ይህ ጂም ከመተግበሪያው ወጥቷል።';
+
+  @override
+  String get deviceStaffApp => 'የሰራተኞች መተግበሪያ';
+
+  @override
+  String get gymClosedMember =>
+      'ይህ ጂም ከመተግበሪያው ወጥቷል። በዚያ ያለዎት ታሪክ በጂሙ ዘንድ ይቀመጣል።';
+
+  @override
+  String get gymClosedTag => 'የተዘጋ';
+
+  @override
+  String get myData => 'መረጃዬን አውርድ';
+
+  @override
+  String get myDataHint =>
+      'ይህ ጂም ስለእርስዎ የያዘው ሁሉ፣ ለማስቀመጥ ወይም ለማጋራት እንደ ZIP ፋይል።';
+
+  @override
+  String get myDataReady => 'መረጃዎ ለማስቀመጥ ወይም ለማጋራት ዝግጁ ነው።';
+
+  @override
+  String get gymClosedStaff =>
+      'ይህ ጂም ከመድረኩ ወጥቷል። ባለቤቶቹ መረጃውን ከሰራተኞች ፓነል ማውረድ ይችላሉ። አሁን የሚደረጉ ስካኖች አይቀመጡም።';
+
+  @override
+  String get numbersInsideNow => 'አሁን ውስጥ ያሉ';
+
+  @override
+  String get numbersInsideNowHint => 'ባለፉት 90 ደቂቃዎች የገቡ';
+
+  @override
+  String numbersAbout(int count) {
+    return 'ወደ $count ገደማ';
+  }
+
+  @override
+  String get deskTopicTurnedAway => 'በበሩ የተመለሱ አባላት';
+
+  @override
+  String get memberData => 'የአባሉ መረጃ';
+
+  @override
+  String get memberDataPreparing => 'የአባሉን መረጃ በማምጣት ላይ…';
+
+  @override
+  String memberDataReady(String name) {
+    return 'የ$name መረጃ ለመስጠት ዝግጁ ነው።';
+  }
 }

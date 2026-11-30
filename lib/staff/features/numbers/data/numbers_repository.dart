@@ -58,6 +58,16 @@ DeskNumbers deskNumbersFromJson(Map<String, dynamic> json) {
     soldAtTheDesk: sold.optional<int>('at_the_desk') ?? 0,
     soldInTheApp: sold.optional<int>('in_the_app') ?? 0,
     checkInsByHour: byHour,
+    insideNow: switch (json.optional<Map<String, dynamic>>('inside_now')) {
+      final inside? => (
+        total: inside.optional<int>('total') ?? 0,
+        branches: [
+          for (final branch in inside.objects('branches'))
+            (branch.optional<String>('name') ?? '', branch.optional<int>('inside') ?? 0),
+        ],
+      ),
+      null => null,
+    },
     toCall: [
       for (final entry in json.objects('expiring'))
         MemberToCall(

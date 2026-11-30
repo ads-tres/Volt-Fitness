@@ -87,7 +87,7 @@ class _DeviceCard extends ConsumerWidget {
             height: 44,
             decoration: BoxDecoration(color: const Color(0xFFF2EEE8), borderRadius: BorderRadius.circular(AppRadii.tile)),
             child: Icon(
-              device.platform == 'ios' ? Icons.phone_iphone_rounded : Icons.phone_android_rounded,
+              device.isStaffApp ? Icons.badge_outlined : Icons.phone_android_rounded,
               color: AppColors.ink,
             ),
           ),
@@ -99,9 +99,11 @@ class _DeviceCard extends ConsumerWidget {
                 Text(device.name, style: textTheme.titleMedium),
                 const SizedBox(height: 2),
                 Text(
-                  device.isCurrent
-                      ? l10n.thisPhone
-                      : (lastSeen == null ? '' : l10n.lastActive(dates.date(LocalDate.of(lastSeen.toLocal())))),
+                  [
+                    if (device.isCurrent) l10n.thisPhone,
+                    if (device.isStaffApp) l10n.deviceStaffApp,
+                    if (!device.isCurrent && lastSeen != null) l10n.lastActive(dates.date(LocalDate.of(lastSeen.toLocal()))),
+                  ].join(' · '),
                   style: textTheme.bodySmall?.copyWith(color: device.isCurrent ? context.brand.primary : null),
                 ),
               ],

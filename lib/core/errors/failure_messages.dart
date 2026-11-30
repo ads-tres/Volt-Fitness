@@ -5,6 +5,13 @@ import 'failure.dart';
 /// `403`.
 const gymPausedCode = 'GYM_PAUSED';
 
+/// The code every route of a gym that has left the platform answers with,
+/// in a `403` (the API's ADR 0048).
+const gymClosedCode = 'GYM_CLOSED';
+
+/// Whether [failure] says the gym has left the platform for good.
+bool isGymClosed(Object failure) => failure is ForbiddenFailure && failure.code == gymClosedCode;
+
 /// Whether [failure] says the gym is paused.
 bool isGymPaused(Object failure) => failure is ForbiddenFailure && failure.code == gymPausedCode;
 
@@ -16,6 +23,7 @@ String failureMessage(AppLocalizations l10n, Failure failure) => switch (failure
   // A gym the platform paused (the API's ADR 0043): its own words, already
   // in the request's language.
   ForbiddenFailure(code: gymPausedCode, :final message) => message ?? l10n.errorGymPaused,
+  ForbiddenFailure(code: gymClosedCode, :final message) => message ?? l10n.errorGymClosed,
   ForbiddenFailure() => l10n.errorForbidden,
   NotFoundFailure() => l10n.errorNotFound,
   ConflictFailure() => l10n.errorConflict,

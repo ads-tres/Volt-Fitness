@@ -48,6 +48,17 @@ final class ApiClient {
 
   Future<Object?> delete(String path) => _send(() => _dio.delete<Object?>(path));
 
+  /// A file the API sends, such as a ZIP, as its bytes. Errors map as for
+  /// any other call.
+  Future<List<int>> getBytes(String path) async {
+    try {
+      final response = await _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes));
+      return response.data ?? const [];
+    } on DioException catch (error, stack) {
+      Error.throwWithStackTrace(mapDioException(error), stack);
+    }
+  }
+
   Future<Object?> _send(Future<Response<Object?>> Function() request) async {
     try {
       return (await request()).data;

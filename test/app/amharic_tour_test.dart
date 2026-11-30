@@ -135,14 +135,16 @@ void main() {
       });
     }
 
-    testWidgets('a paused gym fits in Amharic at ${textScale}x text', (tester) async {
+    for (final (who, phone) in [('a paused gym', '0988888888'), ('a gym that left', '0999999999')]) {
+      testWidgets('$who fits in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       await startApp(tester, language: 'am', textScale: textScale);
-      await signIn(tester, '0988888888');
+      await signIn(tester, phone);
       for (final route in [AppRoutes.home, AppRoutes.membership, AppRoutes.payments, AppRoutes.profile]) {
         await visit(tester, errors, route);
       }
       errors.expectNoOverflow();
-    });
+      });
+    }
   }
 }
