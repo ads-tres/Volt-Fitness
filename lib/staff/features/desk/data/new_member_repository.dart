@@ -102,6 +102,9 @@ typedef DeskRoles = ({
   bool maySeePayments,
   bool maySeeRevenueInsights,
   bool maySeeInsights,
+  bool mayCloseCash,
+  bool mayCheckCash,
+  bool maySeeEveryonesCash,
 });
 
 final deskRolesProvider = Provider<DeskRoles>((ref) {
@@ -121,5 +124,10 @@ final deskRolesProvider = Provider<DeskRoles>((ref) {
     // the other insights to owners and managers (the API's ADR 0040).
     maySeeRevenueInsights: const {'owner', 'manager', 'accountant'}.contains(role),
     maySeeInsights: role == 'owner' || role == 'manager',
+    // Cash counts (ADR 0046): whoever takes cash closes their own; owners
+    // and managers check them; accountants see them all too.
+    mayCloseCash: const {'owner', 'manager', 'accountant', 'receptionist'}.contains(role),
+    mayCheckCash: role == 'owner' || role == 'manager',
+    maySeeEveryonesCash: const {'owner', 'manager', 'accountant'}.contains(role),
   );
 });
