@@ -99,14 +99,27 @@ void main() {
       }),
     );
     final expenses = (await desk(adapter: adapter)).read(expensesRepositoryProvider);
-    const supplies = NewExpense(categoryId: 3, amount: Money(400000, 'ETB'), method: DeskPaymentMethod.cash, branchId: 1, payee: ' ', note: 'Mops');
+    const supplies = NewExpense(
+      categoryId: 3,
+      amount: Money(400000, 'ETB'),
+      method: DeskPaymentMethod.cash,
+      branchId: 1,
+      payee: ' ',
+      note: 'Mops',
+    );
 
     await expenses.record(supplies);
     expect(adapter.requests.last.data, {'expense_category_id': 3, 'amount': '4000.00', 'method': 'cash', 'branch_id': 1, 'note': 'Mops'});
 
     final recorded = await expenses.record(supplies, receipt: photo);
     final form = adapter.requests.last.data as FormData;
-    expect(Map.fromEntries(form.fields), {'expense_category_id': '3', 'amount': '4000.00', 'method': 'cash', 'branch_id': '1', 'note': 'Mops'});
+    expect(Map.fromEntries(form.fields), {
+      'expense_category_id': '3',
+      'amount': '4000.00',
+      'method': 'cash',
+      'branch_id': '1',
+      'note': 'Mops',
+    });
     expect(form.files.single.key, 'receipt');
     expect(form.files.single.value.filename, 'receipt.jpg');
     expect(recorded.branchName, 'Main Branch');

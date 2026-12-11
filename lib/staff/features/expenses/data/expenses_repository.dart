@@ -302,9 +302,7 @@ final class ExpensesRepository {
   /// Running ones, or the stopped ones when [stopped].
   Future<List<RepeatingExpense>> repeating({bool stopped = false}) async {
     final response = await _api.get(_path('/repeating-expenses'), query: {'stopped': stopped ? 1 : 0});
-    return readResponse(
-      () => [for (final each in (response! as Map<String, dynamic>).objects('data')) repeatingExpenseFromJson(each)],
-    );
+    return readResponse(() => [for (final each in (response! as Map<String, dynamic>).objects('data')) repeatingExpenseFromJson(each)]);
   }
 
   Future<RepeatingExpense> addRepeating(

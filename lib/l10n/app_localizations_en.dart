@@ -2256,4 +2256,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseVoidDone => 'Expense voided';
+
+  @override
+  String get expensesTabSpent => 'Spent';
+
+  @override
+  String get expensesTabRepeating => 'Repeating';
+
+  @override
+  String get repeatingBody =>
+      'Recorded on the same day each month, such as rent or salaries.';
+
+  @override
+  String get repeatingAdd => 'Start a repeating expense';
+
+  @override
+  String get repeatingShowStopped => 'Show stopped';
+
+  @override
+  String get repeatingNone => 'No repeating expenses.';
+
+  @override
+  String repeatingEvery(int day) {
+    return 'Every month on day $day';
+  }
+
+  @override
+  String repeatingNext(String date) {
+    return 'Next: $date';
+  }
+
+  @override
+  String get repeatingStopped => 'Stopped';
+
+  @override
+  String get repeatingStop => 'Stop';
+
+  @override
+  String get repeatingStopTitle => 'Stop this repeating expense?';
+
+  @override
+  String repeatingStopBody(String category) {
+    return 'Nothing more is recorded for $category. What was already recorded stays.';
+  }
+
+  @override
+  String get repeatingStoppedDone => 'Repeating expense stopped';
+
+  @override
+  String get repeatingTitle => 'Start a repeating expense';
+
+  @override
+  String get repeatingDay => 'Day of the month, 1 to 28';
+
+  @override
+  String get repeatingStartsOn => 'Starts on';
+
+  @override
+  String get repeatingEndsOn => 'Ends on (hold to clear)';
+
+  @override
+  String get repeatingNoEnd => 'No end';
+
+  @override
+  String get repeatingSave => 'Start';
+
+  @override
+  String repeatingStarted(String amount, String category, int day) {
+    return 'Started: $amount for $category on day $day each month';
+  }
 }

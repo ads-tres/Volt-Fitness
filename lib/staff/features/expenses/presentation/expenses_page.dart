@@ -18,6 +18,7 @@ import '../../../../core/time/local_date.dart';
 import '../../gym/data/branches_repository.dart';
 import '../data/expenses_repository.dart';
 import 'record_expense_sheet.dart';
+import 'repeating_expenses.dart';
 
 /// What the gym spent (the API's ADR 0047), for owners, accountants and
 /// managers: the days' expenses and their total, filtered by category and
@@ -31,7 +32,8 @@ class ExpensesPage extends ConsumerStatefulWidget {
 
 enum _Range { thisMonth, lastMonth, chosen }
 
-class _ExpensesPageState extends ConsumerState<ExpensesPage> {
+class _ExpensesPageState extends ConsumerState<ExpensesPage> with SingleTickerProviderStateMixin {
+  late final _tabs = TabController(length: 2, vsync: this)..addListener(() => setState(() {}));
   late ExpenseQuery _query = _month(ref.read(clock.todayProvider), 0);
   var _range = _Range.thisMonth;
 
@@ -43,6 +45,12 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   }
 
   void _reload() => ref.invalidate(expensesProvider);
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
 
   Future<void> _chooseDays() async {
     final today = ref.read(clock.todayProvider);
@@ -71,135 +79,154 @@ class _ExpensesPageState extends ConsumerState<ExpensesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.expensesTitle),
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: [
+            Tab(key: const Key('expenses-tab-spent'), text: l10n.expensesTabSpent),
+            Tab(key: const Key('expenses-tab-repeating'), text: l10n.expensesTabRepeating),
+          ],
+        ),
+      ),
+      floatingActionButton: _tabs.index == 0
+          ? FloatingActionButton.extended(
+              key: const Key('record-expense'),
+              onPressed: () => showDeskSheet<void>(context, RecordExpenseSheet(onRecorded: _reload)),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(l10n.expensesRecord),
+            )
+          : null,
+      body: TabBarView(controller: _tabs, children: [_spentList(context), const RepeatingExpensesList()]),
+    );
+  }
+
+  Widget _spentList(BuildContext context) {
+    final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final languageCode = ref.watch(languageCodeProvider);
     final dates = ref.watch(dateTextProvider);
     final expenses = ref.watch(expensesProvider(_query));
     final categories = ref.watch(expenseCategoriesProvider).value ?? const [];
     final branches = ref.watch(deskBranchesProvider).value ?? const [];
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.expensesTitle)),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('record-expense'),
-        onPressed: () => showDeskSheet<void>(context, RecordExpenseSheet(onRecorded: _reload)),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(l10n.expensesRecord),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async => _reload(),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+    return RefreshIndicator(
+      onRefresh: () async => _reload(),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text(l10n.expensesThisMonth),
+                selected: _range == _Range.thisMonth,
+                onSelected: (_) => _setRange(_Range.thisMonth),
+              ),
+              ChoiceChip(
+                key: const Key('expenses-last-month'),
+                label: Text(l10n.expensesLastMonth),
+                selected: _range == _Range.lastMonth,
+                onSelected: (_) => _setRange(_Range.lastMonth),
+              ),
+              ChoiceChip(
+                avatar: const Icon(Icons.date_range_rounded, size: 18),
+                label: Text(_range == _Range.chosen ? '${dates.date(_query.from)} – ${dates.date(_query.to)}' : l10n.expensesChooseDays),
+                selected: _range == _Range.chosen,
+                onSelected: (_) => unawaited(_chooseDays()),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
               children: [
-                ChoiceChip(
-                  label: Text(l10n.expensesThisMonth),
-                  selected: _range == _Range.thisMonth,
-                  onSelected: (_) => _setRange(_Range.thisMonth),
-                ),
-                ChoiceChip(
-                  key: const Key('expenses-last-month'),
-                  label: Text(l10n.expensesLastMonth),
-                  selected: _range == _Range.lastMonth,
-                  onSelected: (_) => _setRange(_Range.lastMonth),
-                ),
-                ChoiceChip(
-                  avatar: const Icon(Icons.date_range_rounded, size: 18),
-                  label: Text(_range == _Range.chosen ? '${dates.date(_query.from)} – ${dates.date(_query.to)}' : l10n.expensesChooseDays),
-                  selected: _range == _Range.chosen,
-                  onSelected: (_) => unawaited(_chooseDays()),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (id, name) in [(null, l10n.expensesAllCategories), for (final category in categories) (category.id, category.name)])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        key: Key('expenses-category-${id ?? 'all'}'),
-                        label: Text(name),
-                        selected: _query.categoryId == id,
-                        onSelected: (_) => setState(() => _query = _query.copyWith(categoryId: () => id)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final (id, name) in [
-                    (null, l10n.expensesAllBranches),
-                    for (final branch in branches) (branch.id, branch.name),
-                    (0, l10n.expensesWholeGym),
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        key: Key('expenses-branch-${id ?? 'all'}'),
-                        label: Text(name),
-                        selected: _query.branchId == id,
-                        onSelected: (_) => setState(() => _query = _query.copyWith(branchId: () => id)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            SwitchListTile(
-              key: const Key('expenses-voided'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.expensesShowVoided),
-              value: _query.withVoided,
-              onChanged: (value) => setState(() => _query = _query.copyWith(withVoided: value)),
-            ),
-            switch (expenses) {
-              AsyncData(value: final list) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Card(
-                    elevation: 0,
-                    color: AppColors.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.control),
-                      side: const BorderSide(color: AppColors.line),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l10n.expensesSpentTitle, style: textTheme.titleSmall?.copyWith(color: AppColors.textSecondary)),
-                          const SizedBox(height: 4),
-                          Text(list.spent.format(languageCode), key: const Key('expenses-spent'), style: textTheme.headlineSmall),
-                          Text(l10n.expensesCount(list.count), style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-                        ],
-                      ),
+                for (final (id, name) in [
+                  (null, l10n.expensesAllCategories),
+                  for (final category in categories) (category.id, category.name),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      key: Key('expenses-category-${id ?? 'all'}'),
+                      label: Text(name),
+                      selected: _query.categoryId == id,
+                      onSelected: (_) => setState(() => _query = _query.copyWith(categoryId: () => id)),
                     ),
                   ),
-                  if (list.expenses.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Text(l10n.expensesNone, textAlign: TextAlign.center, style: textTheme.bodyMedium),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (id, name) in [
+                  (null, l10n.expensesAllBranches),
+                  for (final branch in branches) (branch.id, branch.name),
+                  (0, l10n.expensesWholeGym),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      key: Key('expenses-branch-${id ?? 'all'}'),
+                      label: Text(name),
+                      selected: _query.branchId == id,
+                      onSelected: (_) => setState(() => _query = _query.copyWith(branchId: () => id)),
                     ),
-                  for (final expense in list.expenses) _ExpenseTile(expense: expense, onChanged: _reload),
-                ],
-              ),
-              AsyncError(:final error) => LoadFailedCard(
-                failure: error is Failure ? error : const UnexpectedFailure(),
-                onRetry: _reload,
-              ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(strokeWidth: 2.4))),
-            },
-          ],
-        ),
+                  ),
+              ],
+            ),
+          ),
+          SwitchListTile(
+            key: const Key('expenses-voided'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.expensesShowVoided),
+            value: _query.withVoided,
+            onChanged: (value) => setState(() => _query = _query.copyWith(withVoided: value)),
+          ),
+          switch (expenses) {
+            AsyncData(value: final list) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Card(
+                  elevation: 0,
+                  color: AppColors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadii.control),
+                    side: const BorderSide(color: AppColors.line),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.expensesSpentTitle, style: textTheme.titleSmall?.copyWith(color: AppColors.textSecondary)),
+                        const SizedBox(height: 4),
+                        Text(list.spent.format(languageCode), key: const Key('expenses-spent'), style: textTheme.headlineSmall),
+                        Text(l10n.expensesCount(list.count), style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  ),
+                ),
+                if (list.expenses.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(l10n.expensesNone, textAlign: TextAlign.center, style: textTheme.bodyMedium),
+                  ),
+                for (final expense in list.expenses) _ExpenseTile(expense: expense, onChanged: _reload),
+              ],
+            ),
+            AsyncError(:final error) => LoadFailedCard(failure: error is Failure ? error : const UnexpectedFailure(), onRetry: _reload),
+            _ => const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
+            ),
+          },
+        ],
       ),
     );
   }
@@ -299,7 +326,10 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
   }
 
   Future<void> _void() async {
-    final voided = await showDialog<Expense>(context: context, builder: (context) => _VoidDialog(expense: _expense));
+    final voided = await showDialog<Expense>(
+      context: context,
+      builder: (context) => _VoidDialog(expense: _expense),
+    );
     if (voided == null || !mounted) return;
     setState(() => _expense = voided);
     widget.onChanged();

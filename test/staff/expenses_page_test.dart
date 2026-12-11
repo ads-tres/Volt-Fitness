@@ -110,23 +110,21 @@ void main() {
     await startDesk(
       tester,
       extraOverrides: [
-        deskRolesProvider.overrideWithValue(
-          (
-            mayAddMembers: true,
-            maySell: true,
-            mayFreeze: true,
-            mayCancel: true,
-            maySeePayments: true,
-            maySeeRevenueInsights: true,
-            maySeeInsights: true,
-            mayCloseCash: true,
-            mayCheckCash: true,
-            maySeeEveryonesCash: true,
-            maySpend: true,
-            maySpendForWholeGym: false,
-            maySeeProfit: true,
-          ),
-        ),
+        deskRolesProvider.overrideWithValue((
+          mayAddMembers: true,
+          maySell: true,
+          mayFreeze: true,
+          mayCancel: true,
+          maySeePayments: true,
+          maySeeRevenueInsights: true,
+          maySeeInsights: true,
+          mayCloseCash: true,
+          mayCheckCash: true,
+          maySeeEveryonesCash: true,
+          maySpend: true,
+          maySpendForWholeGym: false,
+          maySeeProfit: true,
+        )),
       ],
     );
     await openScanner(tester);
@@ -135,6 +133,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('expense-branch-1')), findsOneWidget);
     expect(find.byKey(const Key('expense-branch-gym')), findsNothing);
+  });
+
+  testWidgets('a repeating expense needs a day from 1 to 28, starts with its next date, and stops', (tester) async {
+    await startDesk(tester);
+    await openScanner(tester);
+    await openExpenses(tester);
+    await tester.tap(find.byKey(const Key('expenses-tab-repeating')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('record-expense')), findsNothing);
+    expect(find.descendant(of: find.byKey(const Key('repeating-1')), matching: find.textContaining('Every month on day 1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('add-repeating')));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('expense-category-3')));
+    await tester.enterText(find.byKey(const Key('expense-amount')), '500');
+    await tester.enterText(find.byKey(const Key('expense-payee')), 'Water delivery');
+    await tester.enterText(find.byKey(const Key('repeating-day')), '31');
+    await tapVisible(tester, find.byKey(const Key('save-repeating')));
+    expect(find.text('The day of month field must be between 1 and 28.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('repeating-day')), '5');
+    await tapVisible(tester, find.byKey(const Key('save-repeating')));
+    expect(find.text('Started: 500.00 ETB for Supplies on day 5 each month'), findsOneWidget);
+    final water = find.byKey(const Key('repeating-2'));
+    expect(find.descendant(of: water, matching: find.textContaining('Next: Nov 5, 2026')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('stop-repeating-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-stop')));
+    await tester.pumpAndSettle();
+    expect(find.text('Repeating expense stopped'), findsOneWidget);
+    expect(water, findsNothing);
+    await tester.tap(find.byKey(const Key('repeating-stopped')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: water, matching: find.textContaining('Stopped')), findsOneWidget);
   });
 
   testWidgets('the receptionist has no Expenses in the menu', (tester) async {

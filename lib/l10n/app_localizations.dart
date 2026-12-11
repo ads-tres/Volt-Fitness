@@ -3751,6 +3751,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expense voided'**
   String get expenseVoidDone;
+
+  /// No description provided for @expensesTabSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get expensesTabSpent;
+
+  /// No description provided for @expensesTabRepeating.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating'**
+  String get expensesTabRepeating;
+
+  /// No description provided for @repeatingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded on the same day each month, such as rent or salaries.'**
+  String get repeatingBody;
+
+  /// No description provided for @repeatingAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a repeating expense'**
+  String get repeatingAdd;
+
+  /// No description provided for @repeatingShowStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Show stopped'**
+  String get repeatingShowStopped;
+
+  /// No description provided for @repeatingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeating expenses.'**
+  String get repeatingNone;
+
+  /// No description provided for @repeatingEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month on day {day}'**
+  String repeatingEvery(int day);
+
+  /// No description provided for @repeatingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {date}'**
+  String repeatingNext(String date);
+
+  /// No description provided for @repeatingStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get repeatingStopped;
+
+  /// No description provided for @repeatingStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get repeatingStop;
+
+  /// No description provided for @repeatingStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop this repeating expense?'**
+  String get repeatingStopTitle;
+
+  /// No description provided for @repeatingStopBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing more is recorded for {category}. What was already recorded stays.'**
+  String repeatingStopBody(String category);
+
+  /// No description provided for @repeatingStoppedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating expense stopped'**
+  String get repeatingStoppedDone;
+
+  /// No description provided for @repeatingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a repeating expense'**
+  String get repeatingTitle;
+
+  /// No description provided for @repeatingDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of the month, 1 to 28'**
+  String get repeatingDay;
+
+  /// No description provided for @repeatingStartsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts on'**
+  String get repeatingStartsOn;
+
+  /// No description provided for @repeatingEndsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends on (hold to clear)'**
+  String get repeatingEndsOn;
+
+  /// No description provided for @repeatingNoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'No end'**
+  String get repeatingNoEnd;
+
+  /// No description provided for @repeatingSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get repeatingSave;
+
+  /// No description provided for @repeatingStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started: {amount} for {category} on day {day} each month'**
+  String repeatingStarted(String amount, String category, int day);
 }
 
 class _AppLocalizationsDelegate

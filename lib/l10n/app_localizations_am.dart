@@ -2219,4 +2219,72 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get expenseVoidDone => 'ወጪው ተሰርዟል';
+
+  @override
+  String get expensesTabSpent => 'የወጣ';
+
+  @override
+  String get expensesTabRepeating => 'ተደጋጋሚ';
+
+  @override
+  String get repeatingBody => 'በየወሩ በተመሳሳይ ቀን ይመዘገባል፣ እንደ ኪራይ ወይም ደመወዝ።';
+
+  @override
+  String get repeatingAdd => 'ተደጋጋሚ ወጪ ጀምር';
+
+  @override
+  String get repeatingShowStopped => 'የቆሙትን አሳይ';
+
+  @override
+  String get repeatingNone => 'ተደጋጋሚ ወጪ የለም።';
+
+  @override
+  String repeatingEvery(int day) {
+    return 'በየወሩ በ$dayኛው ቀን';
+  }
+
+  @override
+  String repeatingNext(String date) {
+    return 'ቀጣይ፦ $date';
+  }
+
+  @override
+  String get repeatingStopped => 'ቆሟል';
+
+  @override
+  String get repeatingStop => 'አቁም';
+
+  @override
+  String get repeatingStopTitle => 'ይህን ተደጋጋሚ ወጪ ያቁሙ?';
+
+  @override
+  String repeatingStopBody(String category) {
+    return 'ለ$category ከእንግዲህ ምንም አይመዘገብም። ቀድሞ የተመዘገበው ይቆያል።';
+  }
+
+  @override
+  String get repeatingStoppedDone => 'ተደጋጋሚ ወጪው ቆሟል';
+
+  @override
+  String get repeatingTitle => 'ተደጋጋሚ ወጪ ይጀምሩ';
+
+  @override
+  String get repeatingDay => 'የወሩ ቀን፣ ከ1 እስከ 28';
+
+  @override
+  String get repeatingStartsOn => 'የሚጀምርበት';
+
+  @override
+  String get repeatingEndsOn => 'የሚያበቃበት (ለማጽዳት ይያዙ)';
+
+  @override
+  String get repeatingNoEnd => 'መጨረሻ የለውም';
+
+  @override
+  String get repeatingSave => 'ጀምር';
+
+  @override
+  String repeatingStarted(String amount, String category, int day) {
+    return 'ተጀምሯል፦ $amount ለ$category በየወሩ በ$dayኛው ቀን';
+  }
 }

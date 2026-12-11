@@ -46,13 +46,7 @@ Money? typedMoney(String text) {
 /// method, branch (or the whole gym), payee and note. Errors from the API
 /// show under the field they are about.
 class ExpenseFields extends ConsumerWidget {
-  const ExpenseFields({
-    super.key,
-    required this.form,
-    required this.busy,
-    required this.fieldErrors,
-    required this.onChanged,
-  });
+  const ExpenseFields({super.key, required this.form, required this.busy, required this.fieldErrors, required this.onChanged});
 
   final ExpenseForm form;
   final bool busy;
@@ -339,7 +333,8 @@ class _RecordExpenseSheetState extends ConsumerState<RecordExpenseSheet> {
       setState(() {
         _busy = false;
         _fieldErrors = failure.fieldErrors;
-        _error = general?.value.firstOrNull ?? (failure.fieldErrors.keys.any(_shownByField.contains) ? null : failureMessage(l10n, failure));
+        _error =
+            general?.value.firstOrNull ?? (failure.fieldErrors.keys.any(_shownByField.contains) ? null : failureMessage(l10n, failure));
       });
     } on Failure catch (failure) {
       if (!mounted) return;
@@ -374,12 +369,7 @@ class _RecordExpenseSheetState extends ConsumerState<RecordExpenseSheet> {
               const SizedBox(height: 6),
               Text(l10n.expenseBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
               const SizedBox(height: 20),
-              ExpenseFields(
-                form: _form,
-                busy: _busy,
-                fieldErrors: _fieldErrors,
-                onChanged: () => setState(() => _fieldErrors = const {}),
-              ),
+              ExpenseFields(form: _form, busy: _busy, fieldErrors: _fieldErrors, onChanged: () => setState(() => _fieldErrors = const {})),
               const SizedBox(height: 12),
               TextField(
                 key: const Key('expense-reference'),
