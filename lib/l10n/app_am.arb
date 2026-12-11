@@ -642,5 +642,14 @@
   "repeatingEndsOn": "የሚያበቃበት (ለማጽዳት ይያዙ)",
   "repeatingNoEnd": "መጨረሻ የለውም",
   "repeatingSave": "ጀምር",
-  "repeatingStarted": "ተጀምሯል፦ {amount} ለ{category} በየወሩ በ{day}ኛው ቀን"
+  "repeatingStarted": "ተጀምሯል፦ {amount} ለ{category} በየወሩ በ{day}ኛው ቀን",
+  "insightsTabProfit": "ትርፍ",
+  "insightsProfitTotal": "ባለፉት {count} ወራት ትርፍ",
+  "insightsProfitTakenSpent": "የገባ {taken} · የወጣ {spent}",
+  "insightsProfit": "ትርፍ",
+  "insightsLoss": "ኪሳራ",
+  "insightsProfitByMonth": "በየወሩ",
+  "insightsSpentByCategory": "የወጣበት",
+  "insightsNothingSpent": "በእነዚህ ወራት ምንም ወጪ የለም።",
+  "insightsProfitWholeGymLeftOut": "እንደ ኪራይ ያሉ የመላው ጂም ወጪዎች ከቅርንጫፍ ትርፍ ውጪ ናቸው።"
 }

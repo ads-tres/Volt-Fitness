@@ -794,5 +794,16 @@
   "repeatingNoEnd": "No end",
   "repeatingSave": "Start",
   "repeatingStarted": "Started: {amount} for {category} on day {day} each month",
-  "@repeatingStarted": {"placeholders": {"amount": {"type": "String"}, "category": {"type": "String"}, "day": {"type": "int"}}}
+  "@repeatingStarted": {"placeholders": {"amount": {"type": "String"}, "category": {"type": "String"}, "day": {"type": "int"}}},
+  "insightsTabProfit": "Profit",
+  "insightsProfitTotal": "Profit in the last {count} months",
+  "@insightsProfitTotal": {"placeholders": {"count": {"type": "int"}}},
+  "insightsProfitTakenSpent": "Taken {taken} · Spent {spent}",
+  "@insightsProfitTakenSpent": {"placeholders": {"taken": {"type": "String"}, "spent": {"type": "String"}}},
+  "insightsProfit": "Profit",
+  "insightsLoss": "Loss",
+  "insightsProfitByMonth": "Month by month",
+  "insightsSpentByCategory": "Spent on",
+  "insightsNothingSpent": "Nothing spent in these months.",
+  "insightsProfitWholeGymLeftOut": "Expenses for the whole gym, such as rent, are left out of a branch's profit."
 }

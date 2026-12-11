@@ -2287,4 +2287,36 @@ class AppLocalizationsAm extends AppLocalizations {
   String repeatingStarted(String amount, String category, int day) {
     return 'ተጀምሯል፦ $amount ለ$category በየወሩ በ$dayኛው ቀን';
   }
+
+  @override
+  String get insightsTabProfit => 'ትርፍ';
+
+  @override
+  String insightsProfitTotal(int count) {
+    return 'ባለፉት $count ወራት ትርፍ';
+  }
+
+  @override
+  String insightsProfitTakenSpent(String taken, String spent) {
+    return 'የገባ $taken · የወጣ $spent';
+  }
+
+  @override
+  String get insightsProfit => 'ትርፍ';
+
+  @override
+  String get insightsLoss => 'ኪሳራ';
+
+  @override
+  String get insightsProfitByMonth => 'በየወሩ';
+
+  @override
+  String get insightsSpentByCategory => 'የወጣበት';
+
+  @override
+  String get insightsNothingSpent => 'በእነዚህ ወራት ምንም ወጪ የለም።';
+
+  @override
+  String get insightsProfitWholeGymLeftOut =>
+      'እንደ ኪራይ ያሉ የመላው ጂም ወጪዎች ከቅርንጫፍ ትርፍ ውጪ ናቸው።';
 }

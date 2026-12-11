@@ -3871,6 +3871,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Started: {amount} for {category} on day {day} each month'**
   String repeatingStarted(String amount, String category, int day);
+
+  /// No description provided for @insightsTabProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get insightsTabProfit;
+
+  /// No description provided for @insightsProfitTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit in the last {count} months'**
+  String insightsProfitTotal(int count);
+
+  /// No description provided for @insightsProfitTakenSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken {taken} · Spent {spent}'**
+  String insightsProfitTakenSpent(String taken, String spent);
+
+  /// No description provided for @insightsProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get insightsProfit;
+
+  /// No description provided for @insightsLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss'**
+  String get insightsLoss;
+
+  /// No description provided for @insightsProfitByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month by month'**
+  String get insightsProfitByMonth;
+
+  /// No description provided for @insightsSpentByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent on'**
+  String get insightsSpentByCategory;
+
+  /// No description provided for @insightsNothingSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent in these months.'**
+  String get insightsNothingSpent;
+
+  /// No description provided for @insightsProfitWholeGymLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses for the whole gym, such as rent, are left out of a branch\'s profit.'**
+  String get insightsProfitWholeGymLeftOut;
 }
 
 class _AppLocalizationsDelegate

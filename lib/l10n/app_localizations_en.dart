@@ -2325,4 +2325,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String repeatingStarted(String amount, String category, int day) {
     return 'Started: $amount for $category on day $day each month';
   }
+
+  @override
+  String get insightsTabProfit => 'Profit';
+
+  @override
+  String insightsProfitTotal(int count) {
+    return 'Profit in the last $count months';
+  }
+
+  @override
+  String insightsProfitTakenSpent(String taken, String spent) {
+    return 'Taken $taken · Spent $spent';
+  }
+
+  @override
+  String get insightsProfit => 'Profit';
+
+  @override
+  String get insightsLoss => 'Loss';
+
+  @override
+  String get insightsProfitByMonth => 'Month by month';
+
+  @override
+  String get insightsSpentByCategory => 'Spent on';
+
+  @override
+  String get insightsNothingSpent => 'Nothing spent in these months.';
+
+  @override
+  String get insightsProfitWholeGymLeftOut =>
+      'Expenses for the whole gym, such as rent, are left out of a branch\'s profit.';
 }

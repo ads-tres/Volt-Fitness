@@ -36,6 +36,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     final roles = ref.watch(deskRolesProvider);
     final tabs = <(String, Widget)>[
       if (roles.maySeeRevenueInsights) (l10n.insightsTabMoney, _Money(query: _query)),
+      if (roles.maySeeProfit) (l10n.insightsTabProfit, _Profit(query: _query)),
       if (roles.maySeeInsights) ...[
         (l10n.insightsTabRenewals, _Renewals(query: _query)),
         (l10n.insightsTabBusyHours, _Busy(query: _query)),
@@ -318,6 +319,113 @@ class _Money extends ConsumerWidget {
                 _Row(paymentMethodName(l10n, key), value.format(languageCode)),
             ],
           ),
+        ];
+      },
+    );
+  }
+}
+
+/// Money taken less money spent, month by month (the API's ADR 0047): a
+/// bar per month, green for a profit and red for a loss.
+class _Profit extends ConsumerWidget {
+  const _Profit({required this.query});
+
+  final InsightsQuery query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final languageCode = ref.watch(languageCodeProvider);
+    return _InsightList(
+      value: ref.watch(profitInsightProvider(query)),
+      onRetry: () => ref.invalidate(profitInsightProvider(query)),
+      builder: (profit) {
+        final months = profit.months;
+        if (months.isEmpty) return [Text(l10n.insightsNone)];
+        final currency = months.first.profit.currency;
+        Money sum(Iterable<Money> amounts) => Money(amounts.fold(0, (total, amount) => total + amount.amountMinor), currency);
+        final total = sum([for (final month in months) month.profit]);
+        final categories = {for (final month in months) ...month.byCategory.keys};
+        final byCategory = {
+          for (final name in categories) name: sum([for (final month in months) ?month.byCategory[name]]),
+        }.entries.toList()..sort((a, b) => b.value.amountMinor.compareTo(a.value.amountMinor));
+        return [
+          _Card(
+            title: l10n.insightsProfitTotal(months.length),
+            children: [
+              Text(
+                total.format(languageCode),
+                key: const Key('profit-total'),
+                style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: total.amountMinor < 0 ? _red : null),
+              ),
+              Text(
+                l10n.insightsProfitTakenSpent(
+                  sum([for (final month in months) month.taken]).format(languageCode),
+                  sum([for (final month in months) month.spent]).format(languageCode),
+                ),
+                style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              _MonthBars(
+                months: [for (final month in months) month.month],
+                parts: [
+                  for (final month in months)
+                    [(value: month.profit.amountMinor.abs().toDouble(), color: month.profit.amountMinor < 0 ? _red : _green)],
+                ],
+                tooltip: (index) => months[index].profit.format(languageCode),
+              ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 16, runSpacing: 4, children: [_Key(_green, l10n.insightsProfit), _Key(_red, l10n.insightsLoss)]),
+            ],
+          ),
+          _Card(
+            title: l10n.insightsProfitByMonth,
+            children: [
+              for (final month in months.reversed)
+                Padding(
+                  key: Key('profit-${month.month.year}-${month.month.month}'),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(DateFormat.yMMMM(languageCode).format(month.month), style: textTheme.bodyMedium),
+                            Text(
+                              l10n.insightsProfitTakenSpent(month.taken.format(languageCode), month.spent.format(languageCode)),
+                              style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        month.profit.format(languageCode),
+                        style: textTheme.titleSmall?.copyWith(color: month.profit.amountMinor < 0 ? _red : null),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          _Card(
+            title: l10n.insightsSpentByCategory,
+            children: [
+              if (byCategory.isEmpty) Text(l10n.insightsNothingSpent, style: textTheme.bodyMedium),
+              for (final MapEntry(:key, :value) in byCategory) _Row(key, value.format(languageCode)),
+            ],
+          ),
+          if (!profit.withWholeGymExpenses)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                l10n.insightsProfitWholeGymLeftOut,
+                key: const Key('profit-whole-gym-left-out'),
+                style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
         ];
       },
     );
