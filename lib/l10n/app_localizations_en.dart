@@ -2111,4 +2111,149 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cashCheck => 'Mark checked';
+
+  @override
+  String get expensesMenu => 'Expenses';
+
+  @override
+  String get expensesTitle => 'Expenses';
+
+  @override
+  String get expensesThisMonth => 'This month';
+
+  @override
+  String get expensesLastMonth => 'Last month';
+
+  @override
+  String get expensesChooseDays => 'Choose days';
+
+  @override
+  String get expensesAllCategories => 'All categories';
+
+  @override
+  String get expensesAllBranches => 'All branches';
+
+  @override
+  String get expensesWholeGym => 'Whole gym';
+
+  @override
+  String get expensesShowVoided => 'Show voided';
+
+  @override
+  String get expensesSpentTitle => 'Spent';
+
+  @override
+  String expensesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expenses',
+      one: '1 expense',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expensesNone => 'No expenses in these days.';
+
+  @override
+  String get expensesRecord => 'Record expense';
+
+  @override
+  String expensesVoidedBecause(String reason) {
+    return 'Voided: $reason';
+  }
+
+  @override
+  String expensesRecordedBy(String name) {
+    return 'Recorded by $name';
+  }
+
+  @override
+  String get expenseTitle => 'Record an expense';
+
+  @override
+  String get expenseBody =>
+      'What the gym spent, with a photo of the receipt if you have one.';
+
+  @override
+  String get expenseCategory => 'Spent on';
+
+  @override
+  String get expenseChooseCategory => 'Choose what it was spent on.';
+
+  @override
+  String get expenseAmount => 'Amount spent';
+
+  @override
+  String get expenseMethod => 'Paid by';
+
+  @override
+  String get expenseBranch => 'For';
+
+  @override
+  String get expensePayee => 'Paid to (optional)';
+
+  @override
+  String get expenseReference => 'Reference (optional)';
+
+  @override
+  String get expenseNote => 'Note (optional)';
+
+  @override
+  String get expensePaidOn => 'Paid on';
+
+  @override
+  String get expenseReceipt => 'Receipt';
+
+  @override
+  String get expenseTakePhoto => 'Take a photo';
+
+  @override
+  String get expenseChoosePhoto => 'Choose a photo';
+
+  @override
+  String expenseReceiptAttached(String name) {
+    return 'Receipt: $name';
+  }
+
+  @override
+  String get expenseRemoveReceipt => 'Remove';
+
+  @override
+  String get expenseSave => 'Record expense';
+
+  @override
+  String expenseRecorded(String amount, String category) {
+    return 'Recorded: $amount for $category';
+  }
+
+  @override
+  String get expenseFromRepeating => 'Recorded by a repeating expense';
+
+  @override
+  String get expenseViewReceipt => 'View receipt';
+
+  @override
+  String get expenseAddReceipt => 'Add receipt';
+
+  @override
+  String get expenseReceiptAdded => 'Receipt added';
+
+  @override
+  String get expenseVoid => 'Void';
+
+  @override
+  String get expenseVoidTitle => 'Void this expense?';
+
+  @override
+  String expenseVoidBody(String amount, String category) {
+    return '$amount for $category stays in the list as voided and no longer counts as spent.';
+  }
+
+  @override
+  String get expenseVoidReason => 'Why it\'s voided';
+
+  @override
+  String get expenseVoidDone => 'Expense voided';
 }

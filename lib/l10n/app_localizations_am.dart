@@ -2075,4 +2075,148 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get cashCheck => 'እንደተመረመረ ምልክት አድርግ';
+
+  @override
+  String get expensesMenu => 'ወጪዎች';
+
+  @override
+  String get expensesTitle => 'ወጪዎች';
+
+  @override
+  String get expensesThisMonth => 'በዚህ ወር';
+
+  @override
+  String get expensesLastMonth => 'ባለፈው ወር';
+
+  @override
+  String get expensesChooseDays => 'ቀናት ይምረጡ';
+
+  @override
+  String get expensesAllCategories => 'ሁሉም ዓይነቶች';
+
+  @override
+  String get expensesAllBranches => 'ሁሉም ቅርንጫፎች';
+
+  @override
+  String get expensesWholeGym => 'መላው ጂም';
+
+  @override
+  String get expensesShowVoided => 'የተሰረዙትን አሳይ';
+
+  @override
+  String get expensesSpentTitle => 'የወጣ';
+
+  @override
+  String expensesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ወጪዎች',
+      one: '1 ወጪ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expensesNone => 'በእነዚህ ቀናት ወጪ የለም።';
+
+  @override
+  String get expensesRecord => 'ወጪ መዝግብ';
+
+  @override
+  String expensesVoidedBecause(String reason) {
+    return 'ተሰርዟል፦ $reason';
+  }
+
+  @override
+  String expensesRecordedBy(String name) {
+    return 'የመዘገበው $name';
+  }
+
+  @override
+  String get expenseTitle => 'ወጪ ይመዝግቡ';
+
+  @override
+  String get expenseBody => 'ጂሙ ያወጣው፣ ደረሰኝ ካለዎት ከፎቶው ጋር።';
+
+  @override
+  String get expenseCategory => 'የወጣበት';
+
+  @override
+  String get expenseChooseCategory => 'ለምን እንደወጣ ይምረጡ።';
+
+  @override
+  String get expenseAmount => 'የወጣው መጠን';
+
+  @override
+  String get expenseMethod => 'የተከፈለበት';
+
+  @override
+  String get expenseBranch => 'ለ';
+
+  @override
+  String get expensePayee => 'የተከፈለው ለ (አማራጭ)';
+
+  @override
+  String get expenseReference => 'ማጣቀሻ (አማራጭ)';
+
+  @override
+  String get expenseNote => 'ማስታወሻ (አማራጭ)';
+
+  @override
+  String get expensePaidOn => 'የተከፈለበት ቀን';
+
+  @override
+  String get expenseReceipt => 'ደረሰኝ';
+
+  @override
+  String get expenseTakePhoto => 'ፎቶ አንሳ';
+
+  @override
+  String get expenseChoosePhoto => 'ፎቶ ምረጥ';
+
+  @override
+  String expenseReceiptAttached(String name) {
+    return 'ደረሰኝ፦ $name';
+  }
+
+  @override
+  String get expenseRemoveReceipt => 'አስወግድ';
+
+  @override
+  String get expenseSave => 'ወጪ መዝግብ';
+
+  @override
+  String expenseRecorded(String amount, String category) {
+    return 'ተመዝግቧል፦ $amount ለ$category';
+  }
+
+  @override
+  String get expenseFromRepeating => 'በተደጋጋሚ ወጪ የተመዘገበ';
+
+  @override
+  String get expenseViewReceipt => 'ደረሰኙን ይመልከቱ';
+
+  @override
+  String get expenseAddReceipt => 'ደረሰኝ ጨምር';
+
+  @override
+  String get expenseReceiptAdded => 'ደረሰኝ ተጨምሯል';
+
+  @override
+  String get expenseVoid => 'ሰርዝ';
+
+  @override
+  String get expenseVoidTitle => 'ይህን ወጪ ይሰርዙ?';
+
+  @override
+  String expenseVoidBody(String amount, String category) {
+    return '$amount ለ$category በዝርዝሩ ውስጥ እንደተሰረዘ ይቆያል፣ ከወጪም አይቆጠርም።';
+  }
+
+  @override
+  String get expenseVoidReason => 'ለምን እንደተሰረዘ';
+
+  @override
+  String get expenseVoidDone => 'ወጪው ተሰርዟል';
 }

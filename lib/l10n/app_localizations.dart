@@ -3499,6 +3499,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark checked'**
   String get cashCheck;
+
+  /// No description provided for @expensesMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get expensesMenu;
+
+  /// No description provided for @expensesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get expensesTitle;
+
+  /// No description provided for @expensesThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get expensesThisMonth;
+
+  /// No description provided for @expensesLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get expensesLastMonth;
+
+  /// No description provided for @expensesChooseDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose days'**
+  String get expensesChooseDays;
+
+  /// No description provided for @expensesAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get expensesAllCategories;
+
+  /// No description provided for @expensesAllBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'All branches'**
+  String get expensesAllBranches;
+
+  /// No description provided for @expensesWholeGym.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole gym'**
+  String get expensesWholeGym;
+
+  /// No description provided for @expensesShowVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Show voided'**
+  String get expensesShowVoided;
+
+  /// No description provided for @expensesSpentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get expensesSpentTitle;
+
+  /// No description provided for @expensesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 expense} other{{count} expenses}}'**
+  String expensesCount(int count);
+
+  /// No description provided for @expensesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses in these days.'**
+  String get expensesNone;
+
+  /// No description provided for @expensesRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record expense'**
+  String get expensesRecord;
+
+  /// No description provided for @expensesVoidedBecause.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided: {reason}'**
+  String expensesVoidedBecause(String reason);
+
+  /// No description provided for @expensesRecordedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by {name}'**
+  String expensesRecordedBy(String name);
+
+  /// No description provided for @expenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record an expense'**
+  String get expenseTitle;
+
+  /// No description provided for @expenseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What the gym spent, with a photo of the receipt if you have one.'**
+  String get expenseBody;
+
+  /// No description provided for @expenseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent on'**
+  String get expenseCategory;
+
+  /// No description provided for @expenseChooseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what it was spent on.'**
+  String get expenseChooseCategory;
+
+  /// No description provided for @expenseAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount spent'**
+  String get expenseAmount;
+
+  /// No description provided for @expenseMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by'**
+  String get expenseMethod;
+
+  /// No description provided for @expenseBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get expenseBranch;
+
+  /// No description provided for @expensePayee.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to (optional)'**
+  String get expensePayee;
+
+  /// No description provided for @expenseReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference (optional)'**
+  String get expenseReference;
+
+  /// No description provided for @expenseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get expenseNote;
+
+  /// No description provided for @expensePaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on'**
+  String get expensePaidOn;
+
+  /// No description provided for @expenseReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get expenseReceipt;
+
+  /// No description provided for @expenseTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get expenseTakePhoto;
+
+  /// No description provided for @expenseChoosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get expenseChoosePhoto;
+
+  /// No description provided for @expenseReceiptAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt: {name}'**
+  String expenseReceiptAttached(String name);
+
+  /// No description provided for @expenseRemoveReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get expenseRemoveReceipt;
+
+  /// No description provided for @expenseSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Record expense'**
+  String get expenseSave;
+
+  /// No description provided for @expenseRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded: {amount} for {category}'**
+  String expenseRecorded(String amount, String category);
+
+  /// No description provided for @expenseFromRepeating.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by a repeating expense'**
+  String get expenseFromRepeating;
+
+  /// No description provided for @expenseViewReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'View receipt'**
+  String get expenseViewReceipt;
+
+  /// No description provided for @expenseAddReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add receipt'**
+  String get expenseAddReceipt;
+
+  /// No description provided for @expenseReceiptAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt added'**
+  String get expenseReceiptAdded;
+
+  /// No description provided for @expenseVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get expenseVoid;
+
+  /// No description provided for @expenseVoidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Void this expense?'**
+  String get expenseVoidTitle;
+
+  /// No description provided for @expenseVoidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} for {category} stays in the list as voided and no longer counts as spent.'**
+  String expenseVoidBody(String amount, String category);
+
+  /// No description provided for @expenseVoidReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it\'s voided'**
+  String get expenseVoidReason;
+
+  /// No description provided for @expenseVoidDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense voided'**
+  String get expenseVoidDone;
 }
 
 class _AppLocalizationsDelegate
