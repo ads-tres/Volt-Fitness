@@ -100,7 +100,7 @@ void main() {
       errors.expectNoOverflow();
     });
 
-    testWidgets('scanning, Today, Numbers, the inbox and settings fit in Amharic at ${textScale}x text', (tester) async {
+    testWidgets('scanning, Today, Numbers, cash, expenses, the inbox and settings fit in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       final camera = FakeCamera();
       final fake = FakeFrontDesk(latency: Duration.zero, now: () => testNow);
@@ -127,8 +127,26 @@ void main() {
       await tester.tap(find.byKey(const Key('close-cash-1')));
       await tester.pumpAndSettle();
       await scrollToEnd(tester);
+      await visit(tester, errors, StaffRoutes.expenses);
+      await peek(tester, errors, 'expenses: an expense', find.byKey(const Key('expense-13')));
+      router(tester).go(StaffRoutes.expenses);
+      await tester.pumpAndSettle();
+      errors.screen = 'expenses: record';
+      await tester.tap(find.byKey(const Key('record-expense')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('expense-amount')), '0');
+      await tester.ensureVisible(find.byKey(const Key('save-expense')));
+      await tester.tap(find.byKey(const Key('save-expense')));
+      await tester.pumpAndSettle();
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await closeTop(tester);
+      errors.screen = 'expenses: repeating';
+      await tester.tap(find.text(am.expensesTabRepeating));
+      await tester.pumpAndSettle();
+      await scrollToEnd(tester);
+      await peek(tester, errors, 'expenses: start repeating', find.byKey(const Key('add-repeating')));
       await visit(tester, errors, StaffRoutes.insights);
-      for (final tab in [am.insightsTabRenewals, am.insightsTabBusyHours, am.insightsTabMembers]) {
+      for (final tab in [am.insightsTabProfit, am.insightsTabRenewals, am.insightsTabBusyHours, am.insightsTabMembers]) {
         errors.screen = 'insights: $tab';
         await tester.tap(find.text(tab));
         await tester.pumpAndSettle();

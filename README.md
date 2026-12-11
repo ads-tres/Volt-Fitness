@@ -215,8 +215,8 @@ opens on the scanner. Three tabs:
   number and checks them in at the branch, with the same answer.
 - **Today** lists the branch's check-ins for the day, newest first.
 
-The menu at the top changes the branch, opens **Numbers** or
-**Notifications**, or signs out.
+The menu at the top changes the branch, opens **Numbers**, **Cash**,
+**Expenses** or **Notifications**, or signs out.
 
 **Numbers.** The gym's figures from the staff dashboard
 (`GET /organizations/{gym}/dashboard`), for today or the last 7 or 30 days,
@@ -237,12 +237,32 @@ for roles that don't see it, so a receptionist sees no money cards.
   mark it checked with a note (`POST cash-counts/{id}/check`). Telebirr, CBE
   Birr and transfers aren't counted.
 
+**Expenses.** Owners, accountants and managers record what the gym spends
+from the menu's **Expenses** (the gym platform's ADR 0047):
+
+- **Spent:** the expenses of this month, last month or chosen days, with the
+  total, by category and by branch or the whole gym, voided ones on request
+  (`GET expenses`). **Record expense** takes the category, amount, how it
+  was paid, the day, the branch, payee, reference, note and a photo of the
+  receipt (`POST expenses`, a form when there is a receipt). Only owners and
+  accountants record for **Whole gym**; managers only for their branches.
+  Tapping one shows it, opens its receipt, adds one
+  (`POST expenses/{id}/receipt`) or voids it with a reason
+  (`POST expenses/{id}/void`).
+- **Repeating:** rent and the like recorded on the same day each month, with
+  the next date (`GET repeating-expenses`). Start one on a day from 1 to 28
+  with a start and an optional end, or stop one
+  (`POST repeating-expenses/{id}/stop`).
+
 **Month by month.** Owners, managers and accountants open **Month by
 month** from Numbers: the gym's insights (`GET insights/{insight}`, the gym
 platform's ADR 0040) for the last 3, 6 or 12 months, at this branch or all.
 
 - **Money:** net taken each month, with totals by plan and by how members
-  paid. Accountants see only this tab.
+  paid.
+- **Profit:** money taken less money spent each month, a loss in red, and
+  what was spent on. At one branch, the whole gym's expenses are left out.
+  Accountants see only Money and Profit.
 - **Renewals:** each month's ended plans, split into renewed (a new plan
   within 14 days), not renewed and not decided yet, with the rate.
 - **Busy hours:** a weekday-by-hour grid shaded by check-ins, with the
@@ -434,6 +454,11 @@ visits (1,200 ETB, Main Branch only); `VOLT10` takes 10% off. Selling
 Tigist a plan lets her in again. For Cash, the owner starts with 2,000 ETB to count at Main Branch, cash
 taken at the desk adds to it, and yesterday's two counts are there: the
 receptionist's 50 ETB short and not checked, and the owner's, checked.
+For Expenses, rent of 30,000 ETB for the whole gym was paid on the 1st of
+each earlier month (a repeating expense), two treadmills at Main Branch two
+months ago made that month a loss, and this month has supplies with a
+receipt and an electricity bill voided. The categories are Rent,
+Electricity and Supplies; the receptionist is refused.
 Month by month comes from fixed figures that grow each month, about half
 of them at one branch; the receptionist gets none and the accountant only
 money. Every plan has 7 freeze days; Hana has a
