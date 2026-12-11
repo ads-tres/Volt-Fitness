@@ -105,6 +105,9 @@ typedef DeskRoles = ({
   bool mayCloseCash,
   bool mayCheckCash,
   bool maySeeEveryonesCash,
+  bool maySpend,
+  bool maySpendForWholeGym,
+  bool maySeeProfit,
 });
 
 final deskRolesProvider = Provider<DeskRoles>((ref) {
@@ -129,5 +132,11 @@ final deskRolesProvider = Provider<DeskRoles>((ref) {
     mayCloseCash: const {'owner', 'manager', 'accountant', 'receptionist'}.contains(role),
     mayCheckCash: role == 'owner' || role == 'manager',
     maySeeEveryonesCash: const {'owner', 'manager', 'accountant'}.contains(role),
+    // Expenses and profit (ADR 0047): owners, accountants and managers, the
+    // managers at their branches only; only the first two spend for the
+    // whole gym.
+    maySpend: const {'owner', 'manager', 'accountant'}.contains(role),
+    maySpendForWholeGym: role == 'owner' || role == 'accountant',
+    maySeeProfit: const {'owner', 'manager', 'accountant'}.contains(role),
   );
 });

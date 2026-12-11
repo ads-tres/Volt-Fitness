@@ -91,6 +91,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
               int.tryParse('${options.queryParameters['branch_id'] ?? ''}'),
             );
     }
+    // A receipt has to be read first, so its form is turned into a body here.
+    if (gymPath != null && options.data is FormData && gymPath.group(2)!.startsWith('/expenses')) {
+      options.data = await _formBody(options.data as FormData);
+    }
     return switch ((options.method, options.path)) {
       ('POST', '/auth/tokens') => _signIn(body),
       ('GET', '/me') => _signedIn(options, (phone) => _json(200, {'data': _me(phone)})),
@@ -205,6 +209,15 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ),
       ('GET', '/check-ins') => _today(options),
       ('GET', '/dashboard') => _dashboard(options, phone),
+      ('GET', '/expense-categories') => _spends(phone, () => _json(200, {'data': [for (final category in _categories) if (category['archived'] != true) _categoryJson(category)]})),
+      ('GET', '/expenses') => _spends(phone, () => _expenses(options, phone, gym)),
+      ('POST', '/expenses') => _spends(phone, () => _recordExpense(options, phone, gym)),
+      ('POST', final path) when RegExp(r'^/expenses/\d+/void$').hasMatch(path) => _spends(phone, () => _voidExpense(options, int.parse(path.split('/')[2]))),
+      ('POST', final path) when RegExp(r'^/expenses/\d+/receipt$').hasMatch(path) => _spends(phone, () => _attachReceipt(options, int.parse(path.split('/')[2]))),
+      ('GET', '/repeating-expenses') => _spends(phone, () => _repeatingExpenses(options)),
+      ('POST', '/repeating-expenses') => _spends(phone, () => _addRepeating(options, phone, gym)),
+      ('POST', final path) when RegExp(r'^/repeating-expenses/\d+/stop$').hasMatch(path) => _spends(phone, () => _stopRepeating(int.parse(path.split('/')[2]))),
+      ('GET', '/insights/profit') => _spends(phone, () => _profit(options, phone)),
       ('GET', final path) when path.startsWith('/insights/') => _insight(options, phone, path.substring('/insights/'.length)),
       ('DELETE', final path) when RegExp(r'^/members/\d+/photo$').hasMatch(path) => () {
         _photos.remove(int.parse(path.split('/')[2]));
@@ -989,6 +1002,385 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ..['checked_at'] = _now().toUtc().toIso8601String()
       ..['check_note'] = note.isEmpty ? null : note;
     return _json(200, {'data': count});
+  }
+
+  // Expenses
+
+  /// Owners, accountants and managers record expenses; the receptionist
+  /// is refused, as the API's ExpensePolicy does.
+  ResponseBody _spends(String phone, ResponseBody Function() respond) =>
+      phone == twoGymsPhone ? _json(403, {'message': 'This action is unauthorized.'}) : respond();
+
+  /// Rent and Electricity are built in; Old is archived, so not listed.
+  static const _categories = <Map<String, Object?>>[
+    {'id': 1, 'name': 'Rent', 'built_in': true},
+    {'id': 2, 'name': 'Electricity', 'built_in': true},
+    {'id': 3, 'name': 'Supplies', 'built_in': false},
+    {'id': 4, 'name': 'Old', 'built_in': false, 'archived': true},
+  ];
+
+  static Map<String, Object?> _categoryJson(Map<String, Object?> category) => {
+    'id': category['id'],
+    'name': category['name'],
+    'built_in': category['built_in'],
+  };
+
+  DateTime get _day => DateTime(_now().year, _now().month, _now().day);
+
+  /// Rent for the whole gym on the 1st of each month before this one, a
+  /// treadmill at Main Branch two months ago (a month at a loss), and this
+  /// month supplies with a receipt and an electricity bill voided.
+  late final _spent = <Map<String, Object?>>[
+    for (var back = 11; back >= 1; back--)
+      _expenseJson(
+        id: 12 - back,
+        category: _categories[0],
+        amountMinor: 3000000,
+        paidOn: DateTime(_day.year, _day.month - back),
+        method: 'bank_transfer',
+        phone: staffPhone,
+        payee: 'Bole Properties',
+        repeatingId: 1,
+      ),
+    _expenseJson(
+      id: 12,
+      category: {'id': 5, 'name': 'Equipment'},
+      amountMinor: 20000000,
+      paidOn: DateTime(_day.year, _day.month - 2, 10),
+      method: 'bank_transfer',
+      phone: staffPhone,
+      branch: _branch(1, 'MAIN', 'Main Branch'),
+      payee: 'Addis Fitness Supply',
+      note: 'Two treadmills',
+    ),
+    _expenseJson(
+      id: 13,
+      category: _categories[2],
+      amountMinor: 120000,
+      paidOn: _day.subtract(const Duration(days: 2)),
+      method: 'cash',
+      phone: staffPhone,
+      branch: _branch(1, 'MAIN', 'Main Branch'),
+      payee: 'Shola Market',
+      receipt: true,
+    ),
+    _expenseJson(
+      id: 14,
+      category: _categories[1],
+      amountMinor: 250000,
+      paidOn: _day.subtract(const Duration(days: 1)),
+      method: 'telebirr',
+      phone: accountantPhone,
+      branch: _branch(1, 'MAIN', 'Main Branch'),
+      reference: 'TB-5521',
+    )..addAll({'voided': true, 'voided_at': _now().toUtc().toIso8601String(), 'void_reason': 'Recorded twice'}),
+  ];
+
+  Map<String, Object?> _expenseJson({
+    required int id,
+    required Map<String, Object?> category,
+    required int amountMinor,
+    required DateTime paidOn,
+    required String method,
+    required String phone,
+    Map<String, Object?>? branch,
+    String? payee,
+    String? reference,
+    String? note,
+    bool receipt = false,
+    int? repeatingId,
+  }) => {
+    'id': id,
+    'category': {'id': category['id'], 'name': category['name']},
+    'amount': _money(amountMinor),
+    'paid_on': _iso(paidOn),
+    'method': method,
+    'branch': branch == null ? null : {'id': branch['id'], 'name': branch['name']},
+    'payee': payee,
+    'reference': reference,
+    'note': note,
+    'receipt_url': receipt ? 'https://files.volt.test/receipts/$id' : null,
+    'recorded_by': {'id': _staffId(phone), 'name': _staffName(phone)},
+    'repeating_expense_id': repeatingId,
+    'voided': false,
+    'voided_at': null,
+    'void_reason': null,
+  };
+
+  /// A multipart body as a map, with the receipt's name and size.
+  static Future<Map<String, dynamic>> _formBody(FormData form) async {
+    final body = <String, dynamic>{for (final MapEntry(:key, :value) in form.fields) key: value};
+    for (final MapEntry(:key, :value) in form.files) {
+      // Dio has already read the original for the request.
+      final bytes = <int>[for (final chunk in await value.clone().finalize().toList()) ...chunk];
+      body[key] = {'name': value.filename ?? '', 'size': bytes.length};
+    }
+    return body;
+  }
+
+  static Map<String, dynamic> _bodyOf(RequestOptions options) =>
+      options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+
+  /// The API's receipt rules, or null when the receipt is fine.
+  ResponseBody? _receiptRefused(Object? receipt) {
+    if (receipt is! Map) return null;
+    if ((receipt['size'] as int? ?? 0) > 5 * 1024 * 1024) return _refuse('receipt', 'The receipt is too large: up to 5 MB.');
+    if (!RegExp(r'\.(jpe?g|png|webp|pdf)$', caseSensitive: false).hasMatch('${receipt['name']}')) {
+      return _refuse('receipt', 'The receipt must be a photo (JPEG, PNG or WebP) or a PDF.');
+    }
+    return null;
+  }
+
+  /// The category, the amount, the method and the branch, with the API's
+  /// rules: an archived category, nothing spent, a branch they don't work
+  /// at, the whole gym for anyone but owners and accountants.
+  ({ResponseBody? refused, Map<String, Object?>? category, int amount, Map<String, Object?>? branch}) _expenseFields(
+    Map<String, dynamic> body,
+    String phone,
+    String gym,
+  ) {
+    ({ResponseBody? refused, Map<String, Object?>? category, int amount, Map<String, Object?>? branch}) no(ResponseBody refused) =>
+        (refused: refused, category: null, amount: 0, branch: null);
+    final category = _categories.where((each) => '${each['id']}' == '${body['expense_category_id']}').firstOrNull;
+    if (category == null) return no(_refuse('expense_category_id', 'The selected expense category id is invalid.'));
+    if (category['archived'] == true) return no(_refuse('expense_category_id', 'This category is archived. Choose another.'));
+    final amount = _minorOf(body['amount']);
+    if (amount == null || amount == 0) return no(_refuse('amount', 'Enter how much was spent.'));
+    if (!const ['cash', 'telebirr', 'cbe_birr', 'bank_transfer'].contains(body['method'])) {
+      return no(_refuse('method', 'Choose cash, Telebirr, CBE Birr or a bank transfer.'));
+    }
+    final branchId = body['branch_id'] == null || '${body['branch_id']}'.isEmpty ? null : '${body['branch_id']}';
+    if (branchId == null) {
+      if (phone != staffPhone && phone != accountantPhone) {
+        return no(_refuse('branch_id', 'Only owners and accountants record expenses for the whole gym. Choose a branch.'));
+      }
+      return (refused: null, category: category, amount: amount, branch: null);
+    }
+    final branch = _branches(phone, gym).where((each) => '${each['id']}' == branchId).firstOrNull;
+    if (branch == null) return no(_refuse('branch_id', 'Choose a branch you work at.'));
+    return (refused: null, category: category, amount: amount, branch: branch);
+  }
+
+  String? _optionalText(Object? value) {
+    final text = '${value ?? ''}'.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  /// Newest first, with the total of those not voided. Staff other than
+  /// the owner see their branches' and the whole gym's.
+  ResponseBody _expenses(RequestOptions options, String phone, String gym) {
+    final query = options.queryParameters;
+    final mine = {for (final branch in _branches(phone, gym)) branch['id']};
+    final branchFilter = '${query['branch_id'] ?? ''}';
+    final category = '${query['expense_category_id'] ?? ''}';
+    final voided = '${query['voided'] ?? ''}';
+    final from = '${query['from'] ?? ''}';
+    final to = '${query['to'] ?? ''}';
+    final rows = [
+      for (final expense in _spent.reversed)
+        if ((expense['branch'] as Map?)?['id'] case final branchId when branchId == null || mine.contains(branchId))
+          if (branchFilter.isEmpty || (branchFilter == 'gym' ? branchId == null : '$branchId' == branchFilter))
+            if (category.isEmpty || '${(expense['category']! as Map)['id']}' == category)
+              if (voided.isEmpty || (expense['voided'] == true) == (voided == '1'))
+                if (from.isEmpty || (expense['paid_on']! as String).compareTo(from) >= 0)
+                  if (to.isEmpty || (expense['paid_on']! as String).compareTo(to) <= 0) expense,
+    ]..sort((a, b) => (b['paid_on']! as String).compareTo(a['paid_on']! as String));
+    final counted = rows.where((expense) => expense['voided'] != true);
+    return _json(200, {
+      'data': rows,
+      'totals': {
+        'spent': _money(counted.fold<int>(0, (sum, expense) => sum + ((expense['amount']! as Map)['amount_minor']! as int))),
+        'count': counted.length,
+      },
+    });
+  }
+
+  ResponseBody _recordExpense(RequestOptions options, String phone, String gym) {
+    final body = _bodyOf(options);
+    final fields = _expenseFields(body, phone, gym);
+    if (fields.refused case final refused?) return refused;
+    final paidOn = DateTime.tryParse('${body['paid_on'] ?? ''}') ?? _day;
+    if (paidOn.isAfter(_day)) return _refuse('paid_on', "The day it was paid can't be after today.");
+    if (_receiptRefused(body['receipt']) case final refused?) return refused;
+    final expense = _expenseJson(
+      id: _spent.length + 1,
+      category: fields.category!,
+      amountMinor: fields.amount,
+      paidOn: paidOn,
+      method: body['method']! as String,
+      phone: phone,
+      branch: fields.branch,
+      payee: _optionalText(body['payee']),
+      reference: _optionalText(body['reference']),
+      note: _optionalText(body['note']),
+      receipt: body['receipt'] is Map,
+    );
+    _spent.add(expense);
+    return _json(201, {'data': expense});
+  }
+
+  ResponseBody _voidExpense(RequestOptions options, int id) {
+    final expense = _spent.where((each) => each['id'] == id).firstOrNull;
+    if (expense == null) return _json(404, {'message': 'Not found.'});
+    if (expense['voided'] == true) return _refuse('expense', 'This expense is already voided.');
+    final reason = _optionalText(_bodyOf(options)['reason']);
+    if (reason == null) return _refuse('reason', 'Say why the expense is voided.');
+    expense
+      ..['voided'] = true
+      ..['voided_at'] = _now().toUtc().toIso8601String()
+      ..['void_reason'] = reason;
+    return _json(200, {'data': expense});
+  }
+
+  ResponseBody _attachReceipt(RequestOptions options, int id) {
+    final expense = _spent.where((each) => each['id'] == id).firstOrNull;
+    if (expense == null) return _json(404, {'message': 'Not found.'});
+    final receipt = _bodyOf(options)['receipt'];
+    if (receipt is! Map) return _refuse('receipt', 'The receipt field is required.');
+    if (_receiptRefused(receipt) case final refused?) return refused;
+    expense['receipt_url'] = 'https://files.volt.test/receipts/$id';
+    return _json(200, {'data': expense});
+  }
+
+  /// Rent for the whole gym on the 1st, running.
+  late final _repeating = <Map<String, Object?>>[
+    _repeatingJson(
+      id: 1,
+      category: _categories[0],
+      amountMinor: 3000000,
+      method: 'bank_transfer',
+      dayOfMonth: 1,
+      startsOn: DateTime(_day.year, _day.month - 11),
+      payee: 'Bole Properties',
+    ),
+  ];
+
+  Map<String, Object?> _repeatingJson({
+    required int id,
+    required Map<String, Object?> category,
+    required int amountMinor,
+    required String method,
+    required int dayOfMonth,
+    required DateTime startsOn,
+    Map<String, Object?>? branch,
+    DateTime? endsOn,
+    String? payee,
+    String? note,
+  }) {
+    // The first such day from tomorrow (today's is already recorded) or
+    // the start, if not past the end.
+    final from = startsOn.isAfter(_day) ? startsOn : _day.add(const Duration(days: 1));
+    var next = DateTime(from.year, from.month, dayOfMonth);
+    if (next.isBefore(from)) next = DateTime(from.year, from.month + 1, dayOfMonth);
+    return {
+      'id': id,
+      'category': {'id': category['id'], 'name': category['name']},
+      'amount': _money(amountMinor),
+      'method': method,
+      'branch': branch == null ? null : {'id': branch['id'], 'name': branch['name']},
+      'payee': payee,
+      'note': note,
+      'day_of_month': dayOfMonth,
+      'starts_on': _iso(startsOn),
+      'ends_on': endsOn == null ? null : _iso(endsOn),
+      'last_recorded_on': null,
+      'next_on': endsOn != null && next.isAfter(endsOn) ? null : _iso(next),
+      'stopped': false,
+    };
+  }
+
+  ResponseBody _repeatingExpenses(RequestOptions options) {
+    final stopped = '${options.queryParameters['stopped'] ?? ''}';
+    return _json(200, {
+      'data': [
+        for (final each in _repeating)
+          if (stopped.isEmpty || (each['stopped'] == true) == (stopped == '1')) each,
+      ],
+    });
+  }
+
+  ResponseBody _addRepeating(RequestOptions options, String phone, String gym) {
+    final body = _bodyOf(options);
+    final day = int.tryParse('${body['day_of_month'] ?? ''}');
+    if (day == null || day < 1 || day > 28) return _refuse('day_of_month', 'The day of month field must be between 1 and 28.');
+    final startsOn = DateTime.tryParse('${body['starts_on'] ?? ''}') ?? _day;
+    if (startsOn.isBefore(_day)) {
+      return _refuse('starts_on', 'The starts on field must be a date after or equal to ${_iso(_day)}.');
+    }
+    final endsOn = DateTime.tryParse('${body['ends_on'] ?? ''}');
+    final fields = _expenseFields(body, phone, gym);
+    if (fields.refused case final refused?) return refused;
+    if (endsOn != null && endsOn.isBefore(startsOn)) return _refuse('ends_on', "It can't end before it starts.");
+    final repeating = _repeatingJson(
+      id: _repeating.length + 1,
+      category: fields.category!,
+      amountMinor: fields.amount,
+      method: body['method']! as String,
+      dayOfMonth: day,
+      startsOn: startsOn,
+      branch: fields.branch,
+      endsOn: endsOn,
+      payee: _optionalText(body['payee']),
+      note: _optionalText(body['note']),
+    );
+    _repeating.add(repeating);
+    return _json(201, {'data': repeating});
+  }
+
+  ResponseBody _stopRepeating(int id) {
+    final repeating = _repeating.where((each) => each['id'] == id).firstOrNull;
+    if (repeating == null) return _json(404, {'message': 'Not found.'});
+    repeating
+      ..['stopped'] = true
+      ..['next_on'] = null;
+    return _json(200, {'data': repeating});
+  }
+
+  /// Revenue as in the revenue insight, less the expenses not voided in
+  /// each month: at one branch, the whole gym's are left out.
+  ResponseBody _profit(RequestOptions options, String phone) {
+    final count = switch ('${options.queryParameters['months'] ?? '12'}') {
+      '3' => 3,
+      '6' => 6,
+      _ => 12,
+    };
+    final branchId = int.tryParse('${options.queryParameters['branch_id'] ?? ''}');
+    final share = branchId == null ? 2 : 1;
+    final wholeGym = branchId == null && (phone == staffPhone || phone == accountantPhone);
+    final now = _now();
+    final months = [for (var back = count - 1; back >= 0; back--) DateTime(now.year, now.month - back)];
+    String key(DateTime month) => '${month.year}-${month.month.toString().padLeft(2, '0')}';
+    return _json(200, {
+      'data': {
+        'insight': 'profit',
+        'months': [
+          for (final (index, month) in months.indexed)
+            () {
+              final taken = (40 + index * 3) * 150000 * share ~/ 2 + (6 + index) * 400000 * share ~/ 2;
+              final byCategory = <String, int>{};
+              for (final expense in _spent) {
+                final at = (expense['branch'] as Map?)?['id'];
+                if (expense['voided'] == true || !(expense['paid_on']! as String).startsWith(key(month))) continue;
+                if (at == null ? !wholeGym : (branchId != null && at != branchId)) continue;
+                final name = '${(expense['category']! as Map)['name']}';
+                byCategory[name] = (byCategory[name] ?? 0) + ((expense['amount']! as Map)['amount_minor']! as int);
+              }
+              final spent = byCategory.values.fold<int>(0, (sum, amount) => sum + amount);
+              return {
+                'month': key(month),
+                'taken': _money(taken),
+                'spent': _money(spent),
+                'profit': _signedMoney(taken - spent),
+                // PHP sends an empty map as a list.
+                'by_category': byCategory.isEmpty
+                    ? <Object?>[]
+                    : {for (final MapEntry(:key, :value) in byCategory.entries) key: _money(value)},
+              };
+            }(),
+        ],
+        'whole_gym_expenses': wholeGym,
+      },
+    });
   }
 
   // Insights

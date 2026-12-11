@@ -43,6 +43,11 @@ final class InsightsRepository {
     final data = await _get('members', query);
     return readResponse(() => membersFromJson(data));
   }
+
+  Future<DeskProfit> profit(InsightsQuery query) async {
+    final data = await _get('profit', query);
+    return readResponse(() => profitFromJson(data));
+  }
 }
 
 /// How many months back, 3, 6 or 12, and whether at every branch.
@@ -66,4 +71,8 @@ final busyHoursInsightProvider = FutureProvider.autoDispose.family<BusyHours, In
 
 final membersInsightProvider = FutureProvider.autoDispose.family<List<MembersMonth>, InsightsQuery>(
   (ref, query) => ref.watch(insightsRepositoryProvider).members(query),
+);
+
+final profitInsightProvider = FutureProvider.autoDispose.family<DeskProfit, InsightsQuery>(
+  (ref, query) => ref.watch(insightsRepositoryProvider).profit(query),
 );

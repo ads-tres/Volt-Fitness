@@ -84,6 +84,30 @@ final class MembersMonth {
   final int packsWithVisitsLeft;
 }
 
+/// Money taken less money spent in one month (the API's ADR 0047).
+final class ProfitMonth {
+  const ProfitMonth({required this.month, required this.taken, required this.spent, required this.profit, this.byCategory = const {}});
+
+  final DateTime month;
+
+  /// Net of refunds, as in revenue.
+  final Money taken;
+  final Money spent;
+
+  /// Negative for a loss.
+  final Money profit;
+  final Map<String, Money> byCategory;
+}
+
+/// The profit months, and whether the whole gym's own expenses (rent,
+/// salaries) are in them: not when looking at one branch.
+final class DeskProfit {
+  const DeskProfit({required this.months, required this.withWholeGymExpenses});
+
+  final List<ProfitMonth> months;
+  final bool withWholeGymExpenses;
+}
+
 DateTime _month(String yearMonth) => DateTime.parse('$yearMonth-01');
 
 Map<String, Money> _moneyBy(Map<String, dynamic>? json) => {
@@ -151,3 +175,21 @@ List<MembersMonth> membersFromJson(Map<String, dynamic> data) => [
       packsWithVisitsLeft: month.optional<int>('packs_with_visits_left') ?? 0,
     ),
 ];
+
+/// `by_category` comes as an empty list in a month with no expenses.
+DeskProfit profitFromJson(Map<String, dynamic> data) => DeskProfit(
+  months: [
+    for (final month in _months(data))
+      ProfitMonth(
+        month: _month(month.field<String>('month')),
+        taken: Money.fromJson(month.field<Map<String, dynamic>>('taken')),
+        spent: Money.fromJson(month.field<Map<String, dynamic>>('spent')),
+        profit: Money.fromJson(month.field<Map<String, dynamic>>('profit')),
+        byCategory: _moneyBy(switch (month['by_category']) {
+          final Map<String, dynamic> map => map,
+          _ => null,
+        }),
+      ),
+  ],
+  withWholeGymExpenses: data.optional<bool>('whole_gym_expenses') ?? false,
+);
