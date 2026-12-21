@@ -60,6 +60,7 @@ never use the fake.
 | Payments always declined       | `0966 66 66 66` | `123456`      |
 | Member of two gyms             | `0911 11 11 11` | `123456`      |
 | In the Student group (20% off) | `0977 77 77 77` | `123456`      |
+| Owes on invoices from the gym  | `0910 10 10 10` | `123456`      |
 | Number with no gym             | `0900 00 00 00` | `123456`      |
 | Wrong or expired code          | any             | anything else |
 | Too many wrong codes           | any             | 5 wrong codes, then 429 |
@@ -89,6 +90,26 @@ proves nothing, so the result screen then has the API ask Chapa
 (`POST …/payment-links/{id}/check`, ten a minute) until the payment is in.
 Paid receipts come from `GET /me/gyms/{gym}/payments`. Amounts are always
 `Money` in minor units.
+
+### Invoices
+
+Besides plans, the gym can charge a member for a locker, a towel or a lost
+key: staff raise an invoice (the gym platform's ADR 0071), some repeating
+monthly or weekly (ADR 0072). The Payments tab lists them under **Invoices**
+(`GET /me/gyms/{gym}/invoices`), those still owed on first and above the
+plans, marked **Overdue** once past their due date. An invoice opens with its
+lines, what was paid and what is still owed, and **Pay** opens Chapa as for a
+plan (`POST …/invoices/{id}/payment-link`). `invoice_raised`,
+`invoice_due_soon`, `invoice_due_today` and `invoice_overdue` notifications
+open the invoice; a payment's notification opens its receipt, which names
+the invoice, class pass or shop sale it paid for.
+
+In code, `MemberInvoice` is the gym's invoice. The older `Invoice` is a
+receipt, at `/payments/receipts/{id}`; invoices are at `/payments/invoices/{id}`.
+
+In the fake, `0910 10 10 10` owes 300 ETB on a repeating locker due in five
+days and 150 ETB on towels, part paid and overdue, and paid for a lost key
+weeks ago.
 
 ### My photo
 

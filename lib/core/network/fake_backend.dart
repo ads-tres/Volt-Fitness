@@ -47,6 +47,10 @@ final class FakeBackend implements HttpClientAdapter {
   /// `403 GYM_CLOSED` (ADR 0048).
   static const closedGymPhone = '+251999999999';
 
+  /// Owes on two invoices the gym raised (ADR 0071): a repeating locker
+  /// due in 5 days, and towels part paid and overdue. A lost key is paid.
+  static const invoicesPhone = '+251910101010';
+
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
   /// is one the member has used; any other code doesn't exist.
   static const promoCode = 'NEWYEAR';
@@ -82,6 +86,9 @@ final class FakeBackend implements HttpClientAdapter {
 
   /// Payment links by id.
   final _links = <int, _Link>{};
+
+  /// `phone|gym` to the invoices the gym raised there, newest first.
+  final _invoices = <String, List<_Invoice>>{};
 
   /// `phone|gym` to the member's notifications there, newest first.
   final _notifications = <String, List<Map<String, Object?>>>{};
@@ -160,6 +167,18 @@ final class FakeBackend implements HttpClientAdapter {
       ('POST', final path) when _checkLink.hasMatch(path) => _inGym(
         request,
         (phone, gym) => _checkWithChapa(request, phone, gym, _checkLink.firstMatch(path)!.group(1)!),
+      ),
+      ('GET', '/invoices') => _inGym(
+        request,
+        (phone, gym) => _json(200, {'data': [for (final invoice in _invoicesFor(phone, gym)) invoice.toJson(_today)]}),
+      ),
+      ('GET', final path) when _invoice.hasMatch(path) => _inGym(request, (phone, gym) {
+        final invoice = _invoiceOf(phone, gym, _invoice.firstMatch(path)!.group(1)!);
+        return invoice == null ? _error(404, 'NOT_FOUND', 'Not found.', request) : _json(200, {'data': invoice.toJson(_today)});
+      }),
+      ('POST', final path) when _payInvoice.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _payInvoiceOwed(request, phone, gym, _payInvoice.firstMatch(path)!.group(1)!),
       ),
       ('GET', '/my-data') => _inGym(request, (phone, gym) => _myData(request, phone, gym)),
       ('GET', '/payments') => _inGym(request, (phone, gym) => _json(200, {
@@ -290,7 +309,10 @@ final class FakeBackend implements HttpClientAdapter {
       },
       'next_membership': null,
       'recent_check_ins': _visits(phone, gym).take(5).toList(),
-      'balance_due': _money(_owed[_key(phone, gym)] ?? 0),
+      'balance_due': _money(
+        (_owed[_key(phone, gym)] ?? 0) +
+            _invoicesFor(phone, gym).fold(0, (owed, invoice) => owed + invoice.balanceMinor),
+      ),
       'open_payment_link': null,
       'unread_notifications': 0,
     },
@@ -519,6 +541,8 @@ final class FakeBackend implements HttpClientAdapter {
   static final _paymentLink = RegExp(r'^/payment-links/(\d+)$');
   static final _checkLink = RegExp(r'^/payment-links/(\d+)/check$');
   static final _receipt = RegExp(r'^/payments/(\d+)$');
+  static final _invoice = RegExp(r'^/invoices/(\d+)$');
+  static final _payInvoice = RegExp(r'^/invoices/(\d+)/payment-link$');
 
   /// Why [code] can't be used, as the API says it, or null for [promoCode].
   static String? _codeRefusal(String code) => switch (code.toUpperCase()) {
@@ -592,6 +616,10 @@ final class FakeBackend implements HttpClientAdapter {
   /// plan when it started.
   List<Map<String, Object?>> _receiptsFor(String phone, String gym) => _receipts.putIfAbsent(_key(phone, gym), () {
     if (phone == noPlanPhone) return [];
+    final invoiceReceipts = [
+      for (final invoice in _invoicesFor(phone, gym))
+        for (final paid in invoice.payments) _invoiceReceipt(gym, invoice, paid.$1, paid.$2, paid.$3),
+    ];
     final paidDaysAgo = phone == expiredPhone ? 36 : 12;
     final receipt = _receiptFor(gym, 'R-2026-0142', 'Monthly', 150000, _today.subtract(Duration(days: paidDaysAgo)));
     // The expired member was brought in with the gym's members, so their
@@ -601,7 +629,8 @@ final class FakeBackend implements HttpClientAdapter {
         ..['method'] = 'brought_in'
         ..['reference'] = null;
     }
-    return [receipt];
+    return [...invoiceReceipts, receipt]
+      ..sort((a, b) => (b['paid_on']! as String).compareTo(a['paid_on']! as String));
   });
 
   var _receiptCount = 0;
@@ -621,6 +650,83 @@ final class FakeBackend implements HttpClientAdapter {
     },
     'voided': false,
   };
+
+  /// A receipt for a payment on [invoice], as `GET payments` gives it.
+  Map<String, Object?> _invoiceReceipt(String gym, _Invoice invoice, String number, int amountMinor, DateTime paidOn) => {
+    'id': 500 + _receiptCount++,
+    'receipt_number': number,
+    'type': 'payment',
+    'amount': _money(amountMinor),
+    'method': 'cash',
+    'reference': null,
+    'paid_on': _iso(paidOn),
+    'branch': _branchesOf(gym).first,
+    'membership': null,
+    'invoice': {'id': invoice.id, 'number': invoice.number},
+    'voided': false,
+  };
+
+  /// [invoicesPhone]'s invoices at its first gym; nobody else has any.
+  List<_Invoice> _invoicesFor(String phone, String gym) => _invoices.putIfAbsent(_key(phone, gym), () {
+    if (phone != invoicesPhone || gym != _boleIronGym['id']) return [];
+    DateTime day(int offset) => _today.add(Duration(days: offset));
+    final branch = _branchesOf(gym).first;
+    return [
+      _Invoice(
+        id: 312,
+        number: 'INV-12',
+        issuedOn: day(-2),
+        dueOn: day(5),
+        branch: branch,
+        lines: [('Locker for a month', 1, 30000)],
+        repeating: true,
+      ),
+      _Invoice(
+        id: 309,
+        number: 'INV-9',
+        issuedOn: day(-20),
+        dueOn: day(-6),
+        branch: branch,
+        lines: [('Towel', 2, 5000), ('Padlock', 1, 15000)],
+        note: 'Two towels not given back on Tuesday.',
+        payments: [('R-2026-0158', 10000, day(-15))],
+      ),
+      _Invoice(
+        id: 304,
+        number: 'INV-4',
+        issuedOn: day(-40),
+        dueOn: day(-33),
+        branch: branch,
+        lines: [('Lost key', 1, 20000)],
+        payments: [('R-2026-0131', 20000, day(-38))],
+      ),
+    ];
+  });
+
+  _Invoice? _invoiceOf(String phone, String gym, String id) =>
+      _invoicesFor(phone, gym).where((invoice) => '${invoice.id}' == id).firstOrNull;
+
+  /// The open link for what is owed on an invoice, made if there is none.
+  ResponseBody _payInvoiceOwed(_Request request, String phone, String gym, String id) {
+    final invoice = _invoiceOf(phone, gym, id);
+    if (invoice == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    if (invoice.balanceMinor <= 0) {
+      const reason = 'Nothing is due on this invoice.';
+      return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'invoice': [reason]});
+    }
+    final open = _links.values.where((link) => _isOpen(link, phone, gym) && link.invoiceId == invoice.id).firstOrNull;
+    if (open != null) return _json(200, {'data': open.toJson()});
+    final link = _Link(
+      id: 700 + _links.length,
+      phone: phone,
+      gym: gym,
+      amountMinor: invoice.balanceMinor,
+      invoiceId: invoice.id,
+      createdAt: _now(),
+    );
+    _links[link.id] = link;
+    return _json(201, {'data': link.toJson()});
+  }
 
   bool _isOpen(_Link link, String phone, String gym) =>
       link.phone == phone && link.gym == gym && link.state != 'cancelled' && !link.settled;
@@ -745,7 +851,9 @@ final class FakeBackend implements HttpClientAdapter {
         'membership': ['Nothing is due on this membership.'],
       });
     }
-    final open = _links.values.where((link) => _isOpen(link, phone, gym) && link.plan == null).firstOrNull;
+    final open = _links.values
+        .where((link) => _isOpen(link, phone, gym) && link.plan == null && link.invoiceId == null)
+        .firstOrNull;
     if (open != null) return _json(200, {'data': open.toJson()});
     final link = _Link(
       id: 700 + _links.length,
@@ -781,7 +889,10 @@ final class FakeBackend implements HttpClientAdapter {
         'payment_succeeded',
         'Payment received',
         '${_birr(link.amountMinor)} received. Thank you!',
-        data: {'payment_id': '${link.payment!['id']}', 'membership_id': '${_membershipId(gym)}'},
+        data: {
+          'payment_id': '${link.payment!['id']}',
+          if (link.invoiceId case final invoiceId?) 'invoice_id': '$invoiceId' else 'membership_id': '${_membershipId(gym)}',
+        },
       );
     }
     return _json(200, {'data': link.toJson()});
@@ -801,6 +912,18 @@ final class FakeBackend implements HttpClientAdapter {
   /// and either settle what was owed or start the plan bought.
   void _settle(_Link link) {
     final receipts = _receiptsFor(link.phone, link.gym);
+    if (_invoiceOf(link.phone, link.gym, '${link.invoiceId}') case final invoice?) {
+      final number = 'R-${_now().year}-${2000 + receipts.length}';
+      invoice.payments.add((number, link.amountMinor, _now()));
+      final receipt = _invoiceReceipt(link.gym, invoice, number, link.amountMinor, _now())..['method'] = 'chapa';
+      receipts.insert(0, receipt);
+      link
+        ..state = 'paid'
+        ..settled = true
+        ..settledAt = _now()
+        ..payment = {'id': receipt['id'], 'receipt_number': number, 'paid_on': receipt['paid_on']};
+      return;
+    }
     final held = _held(link.phone, link.gym);
     final planName = (link.plan?['name'] as String?) ?? held?.name ?? 'Monthly';
     final receipt = _receiptFor(link.gym, 'R-${_now().year}-${2000 + receipts.length}', planName, link.amountMinor, _now());
@@ -855,6 +978,22 @@ final class FakeBackend implements HttpClientAdapter {
               'Payment due',
               '1,500.00 ETB is due on your Monthly plan.',
               at(1, 9, 15),
+            ),
+          ],
+          if (_invoicesFor(phone, gym).isNotEmpty) ...[
+            _notification(
+              'invoice_raised',
+              'New invoice INV-12',
+              'Locker for a month: 300.00 ETB, due in 5 days.',
+              at(2, 9, 0),
+              data: {'invoice_id': '312'},
+            ),
+            _notification(
+              'invoice_overdue',
+              'Invoice INV-9 is overdue',
+              '150.00 ETB is still owed. Pay in the app or at the front desk.',
+              at(0, 8, 30),
+              data: {'invoice_id': '309'},
             ),
           ],
           if (phone == expiredPhone)
@@ -1379,6 +1518,7 @@ final class _Link {
     this.membershipId,
     this.listAmountMinor,
     this.promoCode,
+    this.invoiceId,
   });
 
   final int id;
@@ -1394,6 +1534,9 @@ final class _Link {
   /// The plan being bought, or null when paying what a membership owes.
   final Map<String, Object?>? plan;
   int? membershipId;
+
+  /// The invoice it pays (ADR 0071), or null.
+  final int? invoiceId;
 
   /// pending, paid_on_chapa, confirming, paid or cancelled.
   String state = 'pending';
@@ -1413,9 +1556,68 @@ final class _Link {
     'checkout_url': state == 'paid' || state == 'cancelled' ? null : 'https://checkout.chapa.co/checkout/payment/fake-$id',
     'return_url': state == 'paid' || state == 'cancelled' ? null : 'https://api.test/payments/returned',
     'membership_id': membershipId,
+    'invoice_id': invoiceId,
     'plan': plan == null ? null : {'id': plan!['id'], 'name': plan!['name']},
     'created_at': createdAt.toUtc().toIso8601String(),
     'settled_at': settledAt?.toUtc().toIso8601String(),
     'payment': payment,
+  };
+}
+
+/// An invoice the gym raised, with what was paid on it.
+final class _Invoice {
+  _Invoice({
+    required this.id,
+    required this.number,
+    required this.issuedOn,
+    required this.branch,
+    required this.lines,
+    this.dueOn,
+    this.note,
+    this.repeating = false,
+    List<(String, int, DateTime)>? payments,
+  }) : payments = payments ?? [];
+
+  final int id;
+  final String number;
+  final DateTime issuedOn;
+  final DateTime? dueOn;
+  final Map<String, Object?> branch;
+
+  /// Description, quantity and unit price in minor units.
+  final List<(String, int, int)> lines;
+  final String? note;
+  final bool repeating;
+
+  /// Receipt number, amount and day of each payment.
+  final List<(String, int, DateTime)> payments;
+
+  int get totalMinor => lines.fold(0, (total, line) => total + line.$2 * line.$3);
+  int get paidMinor => payments.fold(0, (paid, payment) => paid + payment.$2);
+  int get balanceMinor => max(0, totalMinor - paidMinor);
+
+  Map<String, Object?> toJson(DateTime today) => {
+    'id': id,
+    'number': number,
+    'status': balanceMinor == 0 ? 'paid' : (paidMinor > 0 ? 'part_paid' : 'open'),
+    'issued_on': FakeBackend._iso(issuedOn),
+    'due_on': dueOn == null ? null : FakeBackend._iso(dueOn!),
+    'overdue': balanceMinor > 0 && dueOn != null && dueOn!.isBefore(today),
+    'branch': {'id': branch['id'], 'name': branch['name']},
+    'lines': [
+      for (final (description, quantity, unitMinor) in lines)
+        {
+          'description': description,
+          'quantity': quantity,
+          'unit_price': FakeBackend._money(unitMinor),
+          'amount': FakeBackend._money(quantity * unitMinor),
+        },
+    ],
+    'note': note,
+    'repeating': repeating,
+    'total': FakeBackend._money(totalMinor),
+    'amount_paid': FakeBackend._money(paidMinor),
+    'balance_due': FakeBackend._money(balanceMinor),
+    'cancelled': false,
   };
 }

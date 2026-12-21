@@ -36,7 +36,7 @@ void main() {
     ]);
     expect(page.unreadCount, 3);
     expect(page.nextCursor, '2');
-    expect(notificationRoute(page.items.single.type, page.items.single.data), '/payments/invoices/88');
+    expect(notificationRoute(page.items.single.type, page.items.single.data), '/payments/receipts/88');
   });
 
   test('a visit pack running low is about the membership', () {

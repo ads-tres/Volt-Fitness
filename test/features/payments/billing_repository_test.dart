@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_mobile/core/auth/profile.dart';
 import 'package:gym_mobile/core/errors/failure.dart';
 import 'package:gym_mobile/core/network/fake_backend.dart';
+import 'package:gym_mobile/features/payments/data/billing_json.dart';
 import 'package:gym_mobile/features/payments/data/billing_repository.dart';
 import 'package:gym_mobile/features/payments/domain/billing.dart';
 
@@ -226,5 +227,117 @@ void main() {
       final attempt = await container.read(billingRepositoryProvider).startPayment(planId: '11', promoCode: 'NEWYEAR');
       expect(attempt.amount.amountMinor, 135000);
     });
+  });
+
+  group('invoices the gym raised (ADR 0071)', () {
+    // As the API's MyInvoicesController describes one.
+    final towels = {
+      'id': 309,
+      'number': 'INV-9',
+      'status': 'part_paid',
+      'issued_on': '2026-12-01',
+      'due_on': '2026-12-15',
+      'overdue': true,
+      'branch': {'id': 1, 'name': 'Bole'},
+      'lines': [
+        {'description': 'Towel', 'quantity': 2, 'unit_price': money(5000), 'amount': money(10000)},
+        {'description': 'Padlock', 'quantity': 1, 'unit_price': money(15000), 'amount': money(15000)},
+      ],
+      'note': '  Two towels not given back.  ',
+      'repeating': false,
+      'total': money(25000),
+      'amount_paid': money(10000),
+      'balance_due': money(15000),
+      'cancelled': false,
+    };
+
+    test('lists, opens and pays them in the gym\'s path', () async {
+      final adapter = StubAdapter(
+        (request) => switch (request.path) {
+          '/me/gyms/bole-iron-gym/invoices' => jsonResponse(200, {
+            'data': [towels],
+          }),
+          '/me/gyms/bole-iron-gym/invoices/309' => jsonResponse(200, {'data': towels}),
+          _ => jsonResponse(201, {
+            'data': {
+              'id': 41,
+              'status': 'pending',
+              'amount': money(15000),
+              'checkout_url': 'https://checkout.chapa.co/checkout/payment/inv',
+              'membership_id': null,
+              'invoice_id': 309,
+              'payment': null,
+            },
+          }),
+        },
+      );
+      final container = await containerWithAdapter(adapter, signedInAs: memberOf([boleGym]));
+      final billing = container.read(billingRepositoryProvider);
+
+      final invoices = await billing.memberInvoices();
+      final invoice = await billing.memberInvoice('309');
+      final attempt = await billing.startPayment(memberInvoiceId: '309');
+
+      expect(adapter.requests.map((request) => '${request.method} ${request.path}'), [
+        'GET /me/gyms/bole-iron-gym/invoices',
+        'GET /me/gyms/bole-iron-gym/invoices/309',
+        'POST /me/gyms/bole-iron-gym/invoices/309/payment-link',
+      ]);
+      expect(invoices.single.number, 'INV-9');
+      expect(invoice.status, MemberInvoiceStatus.partPaid);
+      expect(invoice.overdue, isTrue);
+      expect(invoice.title, 'Towel +1');
+      expect(invoice.lines.first.quantity, 2);
+      expect(invoice.lines.first.unitPrice.amountMinor, 5000);
+      expect(invoice.branchName, 'Bole');
+      expect(invoice.note, 'Two towels not given back.');
+      expect(invoice.balanceDue.amountMinor, 15000);
+      expect(invoice.canPay, isTrue);
+      expect(attempt.memberInvoiceId, '309');
+      expect(attempt.amount.amountMinor, 15000);
+    });
+
+    test('a paid or cancelled one can\'t be paid; new statuses still read', () {
+      Map<String, Object?> withStatus(String status, {Object? cancelled = false}) =>
+          {...towels, 'status': status, 'balance_due': money(0), 'cancelled': cancelled};
+
+      expect(memberInvoiceFromJson(withStatus('paid')).canPay, isFalse);
+      expect(memberInvoiceFromJson(withStatus('cancelled', cancelled: true)).status, MemberInvoiceStatus.cancelled);
+      expect(memberInvoiceFromJson(withStatus('written_off')).status, MemberInvoiceStatus.unknown);
+      // The staff API's shape: `cancelled` and `repeating` as objects.
+      final staffShape = memberInvoiceFromJson({
+        ...withStatus('written_off', cancelled: {'at': '2026-12-02T10:00:00+03:00', 'reason': 'Raised twice'}),
+        'repeating': {'id': 4},
+      });
+      expect(staffShape.status, MemberInvoiceStatus.cancelled);
+      expect(staffShape.repeating, isTrue);
+      expect(memberInvoiceFromJson({...towels, 'note': null}).note, isNull);
+    });
+
+    test('receipts name the invoice, class pass or shop sale they paid', () {
+      Map<String, Object?> payment(Map<String, Object?> about) => {
+        'id': 90,
+        'receipt_number': 'R-2026-0158',
+        'type': 'payment',
+        'amount': money(10000),
+        'method': 'cash',
+        'paid_on': '2026-12-06',
+        'membership': null,
+        'training_pack': null,
+        'class_pass': null,
+        'invoice': null,
+        'shop_sale': null,
+        ...about,
+      };
+
+      expect(invoiceFromJson(payment({'invoice': {'id': 309, 'number': 'INV-9'}})).description, 'Invoice INV-9');
+      expect(invoiceFromJson(payment({'shop_sale': {'id': 4, 'number': 'SALE-4'}})).description, 'Shop SALE-4');
+      expect(invoiceFromJson(payment({'class_pass': {'id': 2, 'name': '10 classes'}})).description, '10 classes');
+      expect(
+        invoiceFromJson(payment({'type': 'refund', 'invoice': {'id': 309, 'number': 'INV-9'}})).description,
+        'Invoice INV-9 refund',
+      );
+    });
+
   });
 }

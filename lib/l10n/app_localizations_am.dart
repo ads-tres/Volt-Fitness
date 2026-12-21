@@ -523,6 +523,46 @@ class AppLocalizationsAm extends AppLocalizations {
   String get openReceipt => 'ደረሰኙን ክፈት';
 
   @override
+  String get invoicesTitle => 'የክፍያ መጠየቂያዎች';
+
+  @override
+  String get invoicesSubtitle => 'ጂምዎ ያስከፈለዎት፣ እንደ ቁም ሳጥን ያሉ';
+
+  @override
+  String get invoiceStatusPartPaid => 'በከፊል የተከፈለ';
+
+  @override
+  String get invoiceOverdue => 'የመክፈያ ጊዜው ያለፈ';
+
+  @override
+  String get invoiceRepeating => 'የሚደጋገም የክፍያ መጠየቂያ';
+
+  @override
+  String get invoicePaidSoFar => 'እስካሁን የተከፈለ';
+
+  @override
+  String get invoiceBalanceDue => 'ቀሪ ዕዳ';
+
+  @override
+  String get invoiceBranch => 'ቅርንጫፍ';
+
+  @override
+  String get invoiceNote => 'ማስታወሻ';
+
+  @override
+  String invoiceLineQuantity(int quantity, String price) {
+    return '$quantity × $price';
+  }
+
+  @override
+  String get invoicePayHint => 'እዚህ በቻፓ ወይም በእንግዳ መቀበያው ይክፈሉ።';
+
+  @override
+  String receiptNumberTitle(String number) {
+    return 'ደረሰኝ $number';
+  }
+
+  @override
   String get confirmPlanBody => 'ቻፓ ክፍያውን እንዳረጋገጠ አባልነትዎ ይራዘማል።';
 
   @override
@@ -791,7 +831,8 @@ class AppLocalizationsAm extends AppLocalizations {
   String get deskReasonBranchNotAllowed => 'አባልነቱ በዚህ ቅርንጫፍ አይሰራም';
 
   @override
-  String get deskReasonVisitsUsedUp => 'የጥቅሉ ጉብኝቶች በሙሉ ተጠቅመዋል';
+  String get deskReasonVisitsUsedUp =>
+      'የጥቅሉ ጉብኝቶች በሙሉ ተጠቅመዋል ወይም ለተያዙ የቡድን ስልጠናዎች ተይዘዋል';
 
   @override
   String get deskReasonAlreadyCheckedIn => 'ከ5 ደቂቃ በፊት ገብቷል';

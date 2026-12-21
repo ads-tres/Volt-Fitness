@@ -36,7 +36,7 @@ void main() {
 
   test('no Amharic message is left in English', () {
     // Names and brands read the same in both.
-    const same = {'appTitle', 'languageEnglish', 'languageAmharic', 'appVersion', 'planDates'};
+    const same = {'appTitle', 'languageEnglish', 'languageAmharic', 'appVersion', 'planDates', 'invoiceLineQuantity'};
     final untranslated = [
       for (final key in keys)
         if (!same.contains(key) && amharic[key] == english[key] && RegExp('[A-Za-z]{3,}').hasMatch(english[key] as String)) key,

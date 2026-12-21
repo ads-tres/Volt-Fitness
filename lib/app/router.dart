@@ -19,6 +19,7 @@ import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/payments/domain/billing.dart';
 import '../features/payments/presentation/checkout_page.dart';
 import '../features/payments/presentation/invoice_page.dart';
+import '../features/payments/presentation/member_invoice_page.dart';
 import '../features/payments/presentation/payment_result_page.dart';
 import '../features/payments/presentation/payments_page.dart';
 import '../features/gyms/presentation/branches_page.dart';
@@ -120,8 +121,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const PaymentsPage(),
                 routes: [
                   GoRoute(
-                    path: 'invoices/:id',
+                    path: 'receipts/:id',
                     builder: (context, state) => InvoicePage(invoiceId: state.pathParameters['id']!),
+                  ),
+                  GoRoute(
+                    path: 'invoices/:id',
+                    builder: (context, state) => MemberInvoicePage(invoiceId: state.pathParameters['id']!),
                   ),
                 ],
               ),

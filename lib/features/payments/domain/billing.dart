@@ -93,6 +93,78 @@ final class Invoice {
   final Receipt? receipt;
 }
 
+enum MemberInvoiceStatus { open, partPaid, paid, cancelled, unknown }
+
+final class MemberInvoiceLine {
+  const MemberInvoiceLine({
+    required this.description,
+    required this.quantity,
+    required this.unitPrice,
+    required this.amount,
+  });
+
+  final String description;
+  final int quantity;
+  final Money unitPrice;
+  final Money amount;
+}
+
+/// What the gym charges the member for besides plans, training and passes,
+/// such as a locker or a lost key (`GET /me/gyms/{gym}/invoices`, the API's
+/// ADR 0071). Staff raise it; the member pays it at the desk or in the app.
+///
+/// Not an [Invoice], which is the app's older name for a receipt.
+final class MemberInvoice {
+  const MemberInvoice({
+    required this.id,
+    required this.number,
+    required this.status,
+    required this.issuedOn,
+    required this.total,
+    required this.amountPaid,
+    required this.balanceDue,
+    this.dueOn,
+    this.overdue = false,
+    this.branchName,
+    this.lines = const [],
+    this.note,
+    this.repeating = false,
+  });
+
+  final String id;
+
+  /// Such as `INV-7`.
+  final String number;
+  final MemberInvoiceStatus status;
+  final LocalDate issuedOn;
+  final LocalDate? dueOn;
+
+  /// Still owed on after [dueOn], as the API decides it.
+  final bool overdue;
+  final String? branchName;
+  final List<MemberInvoiceLine> lines;
+
+  /// What staff wrote on it for the member.
+  final String? note;
+  final Money total;
+  final Money amountPaid;
+  final Money balanceDue;
+
+  /// Raised by a monthly or weekly repeat (ADR 0072).
+  final bool repeating;
+
+  /// The first line, or the number when there are none, to name it in a list.
+  String get title => switch (lines) {
+    [final line] => line.description,
+    [final line, ...] => '${line.description} +${lines.length - 1}',
+    [] => number,
+  };
+
+  /// Something is still owed on it, so the member can pay it in the app.
+  bool get canPay =>
+      balanceDue.amountMinor > 0 && (status == MemberInvoiceStatus.open || status == MemberInvoiceStatus.partPaid);
+}
+
 /// What the member still owes, for the home screen to point at. The API
 /// keeps the balance on the membership, so [invoiceId] is the membership to
 /// pay towards, and [number] names its plan.
@@ -128,6 +200,7 @@ final class PaymentAttempt {
     required this.checkoutUrl,
     this.returnUrl,
     this.invoiceId,
+    this.memberInvoiceId,
     this.failureReason,
   });
 
@@ -145,5 +218,8 @@ final class PaymentAttempt {
 
   /// The receipt, once the payment is in.
   final String? invoiceId;
+
+  /// The [MemberInvoice] it pays, when it pays one (the link's `invoice_id`).
+  final String? memberInvoiceId;
   final String? failureReason;
 }

@@ -10,9 +10,12 @@ String? notificationRoute(String type, Map<String, String> data) => switch (topi
   // A branch closing, keeping other hours or reopening: its hours.
   _ when type.startsWith('branch_') => AppRoutes.branches,
   NotificationTopic.membership => AppRoutes.membership,
-  NotificationTopic.payments => switch (data['payment_id'] ?? data['invoice_id']) {
-    final receiptId? => AppRoutes.invoice(receiptId),
-    null => AppRoutes.payments,
+  // A receipt when it names a payment, otherwise the invoice it is about
+  // (`invoice_raised`, `invoice_overdue` and the like, ADR 0071).
+  NotificationTopic.payments => switch ((data['payment_id'], data['invoice_id'])) {
+    (final receiptId?, _) => AppRoutes.receipt(receiptId),
+    (null, final invoiceId?) => AppRoutes.invoice(invoiceId),
+    (null, null) => AppRoutes.payments,
   },
   NotificationTopic.visits => AppRoutes.visits,
   NotificationTopic.announcements || null => null,

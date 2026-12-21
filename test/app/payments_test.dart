@@ -64,7 +64,7 @@ void main() {
 
     await tester.tap(find.text('View receipt'));
     await tester.pumpAndSettle();
-    expect(find.text('Invoice R-2026-2001'), findsOneWidget);
+    expect(find.text('Receipt R-2026-2001'), findsOneWidget);
     expect(find.text('Paid'), findsWidgets);
     expect(find.text('Chapa'), findsOneWidget);
 
@@ -124,7 +124,7 @@ void main() {
     await tester.tap(find.text('Monthly plan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Invoice R-2026-0142'), findsOneWidget);
+    expect(find.text('Receipt R-2026-0142'), findsOneWidget);
     expect(find.text('Receipt'), findsWidgets);
     expect(find.text('Chapa'), findsOneWidget);
   });

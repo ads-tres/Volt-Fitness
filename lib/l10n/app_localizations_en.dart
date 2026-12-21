@@ -529,6 +529,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openReceipt => 'Open receipt';
 
   @override
+  String get invoicesTitle => 'Invoices';
+
+  @override
+  String get invoicesSubtitle =>
+      'What your gym charged you for, such as a locker';
+
+  @override
+  String get invoiceStatusPartPaid => 'Part paid';
+
+  @override
+  String get invoiceOverdue => 'Overdue';
+
+  @override
+  String get invoiceRepeating => 'A repeating invoice';
+
+  @override
+  String get invoicePaidSoFar => 'Paid so far';
+
+  @override
+  String get invoiceBalanceDue => 'Still owed';
+
+  @override
+  String get invoiceBranch => 'Branch';
+
+  @override
+  String get invoiceNote => 'Note';
+
+  @override
+  String invoiceLineQuantity(int quantity, String price) {
+    return '$quantity × $price';
+  }
+
+  @override
+  String get invoicePayHint => 'Pay here with Chapa, or at the front desk.';
+
+  @override
+  String receiptNumberTitle(String number) {
+    return 'Receipt $number';
+  }
+
+  @override
   String get confirmPlanBody =>
       'Your membership is extended as soon as Chapa confirms the payment.';
 
@@ -811,7 +852,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The membership isn\'t valid at this branch';
 
   @override
-  String get deskReasonVisitsUsedUp => 'Every visit of the pack is used';
+  String get deskReasonVisitsUsedUp =>
+      'Every visit of the pack is used or held for booked classes';
 
   @override
   String get deskReasonAlreadyCheckedIn => 'Let in less than 5 minutes ago';
