@@ -26,6 +26,11 @@ void main() {
     expect(notificationRoute('membership_resumed', {}), '/membership');
     expect(notificationRoute('invoice_due', {'invoice_id': '01K7ZAI'}), '/payments/invoices/01K7ZAI');
     expect(notificationRoute('payment_failed', {}), '/payments');
+    // An invoice raised, due or overdue opens the invoice (ADR 0071); a
+    // payment on one opens its receipt.
+    expect(notificationRoute('invoice_raised', {'invoice_id': '312'}), '/payments/invoices/312');
+    expect(notificationRoute('invoice_overdue', {'invoice_id': '309'}), '/payments/invoices/309');
+    expect(notificationRoute('payment_succeeded', {'payment_id': '88', 'invoice_id': '309'}), '/payments/receipts/88');
     expect(notificationRoute('visit_denied', {}), '/home/visits');
     expect(notificationRoute('announcement', {}), isNull);
   });

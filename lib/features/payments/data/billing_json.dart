@@ -26,16 +26,28 @@ Money? _money(Map<String, dynamic>? json) => json == null ? null : Money.fromJso
 Invoice invoiceFromJson(Map<String, dynamic> json) {
   final amount = Money.fromJson(json.field<Map<String, dynamic>>('amount'));
   final planName = json.optional<Map<String, dynamic>>('membership')?.optional<Map<String, dynamic>>('plan')?.optional<String>('name');
-  // A payment is for a membership or for training (the API's ADR 0052).
+  // A payment is for a membership, for training (the API's ADR 0052), a
+  // class pass (0057), an invoice (0071) or the desk shop (0073).
   final trainingName = json
       .optional<Map<String, dynamic>>('training_pack')
       ?.optional<Map<String, dynamic>>('package')
       ?.optional<String>('name');
-  final description = switch ((planName, trainingName, json.optional<String>('type'))) {
+  final otherName =
+      trainingName ??
+      json.optional<Map<String, dynamic>>('class_pass')?.optional<String>('name') ??
+      switch (json.optional<Map<String, dynamic>>('invoice')?.optional<String>('number')) {
+        final number? => 'Invoice $number',
+        null => null,
+      } ??
+      switch (json.optional<Map<String, dynamic>>('shop_sale')?.optional<String>('number')) {
+        final number? => 'Shop $number',
+        null => null,
+      };
+  final description = switch ((planName, otherName, json.optional<String>('type'))) {
     (final name?, _, 'refund') => '$name refund',
     (final name?, _, _) => '$name plan',
-    (null, final training?, 'refund') => '$training refund',
-    (null, final training?, _) => training,
+    (null, final other?, 'refund') => '$other refund',
+    (null, final other?, _) => other,
     (null, null, _) => json.field<String>('receipt_number'),
   };
   final paidOn = LocalDate.parse(json.field<String>('paid_on'));
@@ -89,5 +101,55 @@ PaymentAttempt paymentAttemptFromJson(Map<String, dynamic> json) => PaymentAttem
   invoiceId: switch (json.optional<Map<String, dynamic>>('payment')?['id']) {
     final Object id => '$id',
     null => null,
+  },
+  memberInvoiceId: switch (json['invoice_id']) {
+    final Object id => '$id',
+    null => null,
+  },
+);
+
+/// An invoice the gym raised to the member (`GET /me/gyms/{gym}/invoices`,
+/// ADR 0071). Unknown statuses read as `unknown`, so the API can add some.
+MemberInvoice memberInvoiceFromJson(Map<String, dynamic> json) => MemberInvoice(
+  id: '${json.field<Object>('id')}',
+  number: json.field<String>('number'),
+  status: switch (json.optional<String>('status')) {
+    'open' => MemberInvoiceStatus.open,
+    'part_paid' => MemberInvoiceStatus.partPaid,
+    'paid' => MemberInvoiceStatus.paid,
+    'cancelled' => MemberInvoiceStatus.cancelled,
+    // `cancelled` is true, or the staff API's `{"at", "reason"}`.
+    _ => switch (json['cancelled']) {
+      null || false => MemberInvoiceStatus.unknown,
+      _ => MemberInvoiceStatus.cancelled,
+    },
+  },
+  issuedOn: LocalDate.parse(json.field<String>('issued_on')),
+  dueOn: switch (json.optional<String>('due_on')) {
+    final date? => LocalDate.parse(date),
+    null => null,
+  },
+  overdue: json.optional<bool>('overdue') ?? false,
+  branchName: json.optional<Map<String, dynamic>>('branch')?.optional<String>('name'),
+  lines: [
+    for (final line in json.objects('lines'))
+      MemberInvoiceLine(
+        description: line.field<String>('description'),
+        quantity: line.optional<int>('quantity') ?? 1,
+        unitPrice: Money.fromJson(line.field<Map<String, dynamic>>('unit_price')),
+        amount: Money.fromJson(line.field<Map<String, dynamic>>('amount')),
+      ),
+  ],
+  note: switch (json.optional<String>('note')) {
+    final note? when note.trim().isNotEmpty => note.trim(),
+    _ => null,
+  },
+  total: Money.fromJson(json.field<Map<String, dynamic>>('total')),
+  amountPaid: Money.fromJson(json.field<Map<String, dynamic>>('amount_paid')),
+  balanceDue: Money.fromJson(json.field<Map<String, dynamic>>('balance_due')),
+  // `true` here; the staff API gives the repeat as `{"id"}`.
+  repeating: switch (json['repeating']) {
+    null || false => false,
+    _ => true,
   },
 );

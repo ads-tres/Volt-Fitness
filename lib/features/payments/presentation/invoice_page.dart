@@ -47,7 +47,7 @@ class InvoicePage extends ConsumerWidget {
                   child: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
                 ),
                 title: switch (invoice) {
-                  AsyncData(:final value) => l10n.invoiceTitle(value.number),
+                  AsyncData(:final value) => l10n.receiptNumberTitle(value.number),
                   _ => '',
                 },
               ),

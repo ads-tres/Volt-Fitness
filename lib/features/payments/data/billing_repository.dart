@@ -42,15 +42,42 @@ final class BillingRepository {
     return readResponse(() => invoiceFromJson(data));
   }
 
+  /// The invoices the gym raised to the member, newest first (ADR 0071).
+  Future<List<MemberInvoice>> memberInvoices() async {
+    final response = await _api.get(_path('/invoices'));
+    return readResponse(
+      () => [for (final invoice in (response! as Map<String, dynamic>).objects('data')) memberInvoiceFromJson(invoice)],
+    );
+  }
+
+  /// One of the member's invoices; another member's is a [NotFoundFailure].
+  Future<MemberInvoice> memberInvoice(String id) async {
+    final data = dataObject(await _api.get(_path('/invoices/$id')));
+    return readResponse(() => memberInvoiceFromJson(data));
+  }
+
   /// Starts paying what is owed on a membership ([invoiceId] is the
-  /// membership, see [OutstandingInvoice]), or buying a plan. The API works
-  /// out the amount and asks Chapa for a checkout page. Asking again gives
-  /// the same open link, so a retry never charges twice.
+  /// membership, see [OutstandingInvoice]) or on an invoice the gym raised
+  /// ([memberInvoiceId]), or buying a plan. The API works out the amount and
+  /// asks Chapa for a checkout page. Asking again gives the same open link,
+  /// so a retry never charges twice.
   ///
   /// A plan bought with [promoCode] is charged the code's price.
-  Future<PaymentAttempt> startPayment({String? invoiceId, String? planId, String? promoCode}) async {
-    assert((invoiceId == null) != (planId == null), 'Pay a membership or a plan, not both');
-    final path = invoiceId != null ? '/memberships/$invoiceId/payment-link' : '/plans/$planId/purchase';
+  Future<PaymentAttempt> startPayment({
+    String? invoiceId,
+    String? memberInvoiceId,
+    String? planId,
+    String? promoCode,
+  }) async {
+    assert(
+      [invoiceId, memberInvoiceId, planId].nonNulls.length == 1,
+      'Pay a membership, an invoice or a plan: one of them',
+    );
+    final path = switch ((invoiceId, memberInvoiceId, planId)) {
+      (final membership?, _, _) => '/memberships/$membership/payment-link',
+      (_, final invoice?, _) => '/invoices/$invoice/payment-link',
+      (_, _, final plan) => '/plans/$plan/purchase',
+    };
     final data = dataObject(
       await _api.post(_path(path), body: planId != null && promoCode != null ? {'promo_code': promoCode} : null),
     );
@@ -107,6 +134,16 @@ final invoicesProvider = FutureProvider.autoDispose<List<Invoice>>((ref) {
   ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
   return ref.watch(billingRepositoryProvider).invoices();
 });
+
+/// The invoices the gym raised to the member at the selected gym.
+final memberInvoicesProvider = FutureProvider.autoDispose<List<MemberInvoice>>((ref) {
+  ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
+  return ref.watch(billingRepositoryProvider).memberInvoices();
+});
+
+final memberInvoiceProvider = FutureProvider.autoDispose.family<MemberInvoice, String>(
+  (ref, id) => ref.watch(billingRepositoryProvider).memberInvoice(id),
+);
 
 final invoiceProvider = FutureProvider.autoDispose.family<Invoice, String>(
   (ref, id) => ref.watch(billingRepositoryProvider).invoice(id),
