@@ -831,7 +831,8 @@ class AppLocalizationsAm extends AppLocalizations {
   String get deskReasonBranchNotAllowed => 'አባልነቱ በዚህ ቅርንጫፍ አይሰራም';
 
   @override
-  String get deskReasonVisitsUsedUp => 'የጥቅሉ ጉብኝቶች በሙሉ ተጠቅመዋል';
+  String get deskReasonVisitsUsedUp =>
+      'የጥቅሉ ጉብኝቶች በሙሉ ተጠቅመዋል ወይም ለተያዙ የቡድን ስልጠናዎች ተይዘዋል';
 
   @override
   String get deskReasonAlreadyCheckedIn => 'ከ5 ደቂቃ በፊት ገብቷል';

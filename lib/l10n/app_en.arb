@@ -330,7 +330,7 @@
   "deskReasonMembershipExpired": "The membership has ended",
   "deskReasonMembershipFrozen": "The membership is frozen today",
   "deskReasonBranchNotAllowed": "The membership isn't valid at this branch",
-  "deskReasonVisitsUsedUp": "Every visit of the pack is used",
+  "deskReasonVisitsUsedUp": "Every visit of the pack is used or held for booked classes",
   "deskReasonAlreadyCheckedIn": "Let in less than 5 minutes ago",
   "deskReasonOther": "Not let in",
   "deskTabScan": "Scan",

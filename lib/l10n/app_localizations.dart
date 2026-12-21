@@ -1556,7 +1556,7 @@ abstract class AppLocalizations {
   /// No description provided for @deskReasonVisitsUsedUp.
   ///
   /// In en, this message translates to:
-  /// **'Every visit of the pack is used'**
+  /// **'Every visit of the pack is used or held for booked classes'**
   String get deskReasonVisitsUsedUp;
 
   /// No description provided for @deskReasonAlreadyCheckedIn.

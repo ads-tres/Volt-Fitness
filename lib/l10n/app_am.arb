@@ -258,7 +258,7 @@
   "deskReasonMembershipExpired": "አባልነቱ አልቋል",
   "deskReasonMembershipFrozen": "አባልነቱ ዛሬ ታግዷል",
   "deskReasonBranchNotAllowed": "አባልነቱ በዚህ ቅርንጫፍ አይሰራም",
-  "deskReasonVisitsUsedUp": "የጥቅሉ ጉብኝቶች በሙሉ ተጠቅመዋል",
+  "deskReasonVisitsUsedUp": "የጥቅሉ ጉብኝቶች በሙሉ ተጠቅመዋል ወይም ለተያዙ የቡድን ስልጠናዎች ተይዘዋል",
   "deskReasonAlreadyCheckedIn": "ከ5 ደቂቃ በፊት ገብቷል",
   "deskReasonOther": "አልገባም",
   "deskTabScan": "ቃኝ",
