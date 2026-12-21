@@ -51,6 +51,10 @@ final class FakeBackend implements HttpClientAdapter {
   /// due in 5 days, and towels part paid and overdue. A lost key is paid.
   static const invoicesPhone = '+251910101010';
 
+  /// Has personal training with Dawit (ADR 0052): 5 sessions left to book,
+  /// one booked and one asked for, and 2,000 ETB still owed.
+  static const trainingPhone = '+251920202020';
+
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
   /// is one the member has used; any other code doesn't exist.
   static const promoCode = 'NEWYEAR';
@@ -86,6 +90,10 @@ final class FakeBackend implements HttpClientAdapter {
 
   /// Payment links by id.
   final _links = <int, _Link>{};
+
+  /// `phone|gym` to the member's training there, newest first.
+  final _trainings = <String, List<_Training>>{};
+  var _nextSessionId = 900;
 
   /// `phone|gym` to the invoices the gym raised there, newest first.
   final _invoices = <String, List<_Invoice>>{};
@@ -179,6 +187,39 @@ final class FakeBackend implements HttpClientAdapter {
       ('POST', final path) when _payInvoice.hasMatch(path) => _inGym(
         request,
         (phone, gym) => _payInvoiceOwed(request, phone, gym, _payInvoice.firstMatch(path)!.group(1)!),
+      ),
+      ('GET', '/training') => _inGym(
+        request,
+        (phone, gym) => _json(200, {
+          'data': [for (final training in _trainingsFor(phone, gym)) training.toJson(this)],
+        }),
+      ),
+      ('GET', '/training-packages') => _inGym(request, (phone, gym) => _trainingShop(phone, gym)),
+      ('POST', final path) when _buyTraining.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _buyTrainingPackage(request, phone, gym, _buyTraining.firstMatch(path)!.group(1)!),
+      ),
+      ('GET', final path) when _oneTraining.hasMatch(path) => _inGym(request, (phone, gym) {
+        final training = _trainingOf(phone, gym, _oneTraining.firstMatch(path)!.group(1)!);
+        return training == null
+            ? _error(404, 'NOT_FOUND', 'Not found.', request)
+            : _json(200, {'data': training.toJson(this, withSessions: true)});
+      }),
+      ('GET', final path) when _freeTimes.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _trainerFreeTimes(request, phone, gym, _freeTimes.firstMatch(path)!.group(1)!),
+      ),
+      ('POST', final path) when _askSession.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _askForSession(request, phone, gym, _askSession.firstMatch(path)!.group(1)!),
+      ),
+      ('POST', final path) when _payTraining.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _payTrainingOwed(request, phone, gym, _payTraining.firstMatch(path)!.group(1)!),
+      ),
+      ('POST', final path) when _cancelSession.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _cancelTrainingSession(request, phone, gym, _cancelSession.firstMatch(path)!.group(1)!),
       ),
       ('GET', '/my-data') => _inGym(request, (phone, gym) => _myData(request, phone, gym)),
       ('GET', '/payments') => _inGym(request, (phone, gym) => _json(200, {
@@ -542,6 +583,12 @@ final class FakeBackend implements HttpClientAdapter {
   static final _checkLink = RegExp(r'^/payment-links/(\d+)/check$');
   static final _receipt = RegExp(r'^/payments/(\d+)$');
   static final _invoice = RegExp(r'^/invoices/(\d+)$');
+  static final _oneTraining = RegExp(r'^/training/(\d+)$');
+  static final _freeTimes = RegExp(r'^/training/(\d+)/free-times$');
+  static final _askSession = RegExp(r'^/training/(\d+)/sessions$');
+  static final _payTraining = RegExp(r'^/training/(\d+)/payment-link$');
+  static final _buyTraining = RegExp(r'^/training-packages/(\d+)/purchase$');
+  static final _cancelSession = RegExp(r'^/training-sessions/(\d+)/cancel$');
   static final _payInvoice = RegExp(r'^/invoices/(\d+)/payment-link$');
 
   /// Why [code] can't be used, as the API says it, or null for [promoCode].
@@ -728,6 +775,273 @@ final class FakeBackend implements HttpClientAdapter {
     return _json(201, {'data': link.toJson()});
   }
 
+  // Personal training
+
+  static const _dawit = {'id': 31, 'name': 'Dawit Tesfaye'};
+  static const _hana = {'id': 32, 'name': 'Hana Girma'};
+
+  /// Packages on sale at Bole Iron Gym: (id, name, sessions, days, price).
+  static const _packages = [
+    (41, '5 sessions', 5, 30, 250000),
+    (42, '10 sessions', 10, 60, 450000),
+  ];
+
+  /// The gym's clock now: the fake's gyms are all at +03:00.
+  DateTime get _gymNow => _now().toUtc().add(const Duration(hours: 3));
+
+  static String _gymIso(DateTime day, int hour, int minute) =>
+      '${_iso(day)}T${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}:00+03:00';
+
+  ResponseBody _trainingShop(String phone, String gym) {
+    if (gym != _boleIronGym['id']) return _json(200, {'can_buy': true, 'data': <Object>[]});
+    return _json(200, {
+      'can_buy': true,
+      'data': [
+        for (final (id, name, sessions, days, priceMinor) in _packages)
+          {
+            'id': id,
+            'name': name,
+            'description': sessions == 10 ? 'Our most chosen: twice a week for five weeks.' : null,
+            'sessions_count': sessions,
+            'valid_days': days,
+            'price': _money(priceMinor),
+            'price_per_session': _money(priceMinor ~/ sessions),
+            ..._memberPrice(phone, name, priceMinor),
+            'branches': [
+              {..._boleBranch, 'trainers': [_dawit, _hana]},
+              {..._megenagnaBranch, 'trainers': [_hana]},
+            ],
+          },
+      ],
+    });
+  }
+
+  /// [trainingPhone]'s training with Dawit at Bole, and an older one used up.
+  List<_Training> _trainingsFor(String phone, String gym) => _trainings.putIfAbsent(_key(phone, gym), () {
+    if (phone != trainingPhone || gym != _boleIronGym['id']) return [];
+    final today = DateTime(_today.year, _today.month, _today.day);
+    DateTime day(int offset) => today.add(Duration(days: offset));
+    _TrainingSession session(int id, int pack, int offset, int hour, String status, {bool inApp = false}) =>
+        _TrainingSession(id, pack, day(offset), hour, 0, 60, status, inApp: inApp);
+    return [
+      _Training(
+        id: 601,
+        package: {'id': 42, 'name': '10 sessions'},
+        trainer: _dawit,
+        branch: _boleBranch,
+        startsOn: day(-10),
+        endsOn: day(50),
+        count: 10,
+        priceMinor: 450000,
+        paidMinor: 250000,
+        sessions: [
+          session(906, 601, 4, 7, 'requested', inApp: true),
+          session(904, 601, 2, 18, 'booked'),
+          session(903, 601, -2, 7, 'declined', inApp: true),
+          session(902, 601, -3, 18, 'done'),
+          session(901, 601, -6, 18, 'done'),
+          session(900, 601, -9, 18, 'done'),
+        ],
+      ),
+      _Training(
+        id: 590,
+        package: {'id': 41, 'name': '5 sessions'},
+        trainer: _hana,
+        branch: _megenagnaBranch,
+        startsOn: day(-70),
+        endsOn: day(-40),
+        count: 5,
+        priceMinor: 250000,
+        paidMinor: 250000,
+        sessions: [for (var i = 0; i < 5; i++) session(880 + i, 590, -68 + i * 6, 17, 'done')],
+      ),
+    ];
+  });
+
+  _Training? _trainingOf(String phone, String gym, String id) =>
+      _trainingsFor(phone, gym).where((training) => '${training.id}' == id).firstOrNull;
+
+  /// The trainer's free starts that day, every 30 minutes from 07:00 to
+  /// 10:00 and 17:00 to 20:00, none on Sundays: within the training's days,
+  /// not past, and not over a session asked for or booked.
+  List<String> _freeStarts(_Training training, DateTime day, int minutes) {
+    if (day.weekday == DateTime.sunday) return [];
+    final start = DateTime(training.startsOn.year, training.startsOn.month, training.startsOn.day);
+    if (day.isBefore(start) || day.isAfter(training.endsOn)) return [];
+    final taken = [
+      for (final session in training.sessions)
+        if (session.isComing && _sameDay(session.day, day)) (session.startMinute, session.startMinute + session.minutes),
+    ];
+    final now = _gymNow;
+    return [
+      for (final (from, to) in const [(7 * 60, 10 * 60), (17 * 60, 20 * 60)])
+        for (var at = from; at + minutes <= to; at += 30)
+          if (!taken.any((busy) => at < busy.$2 && at + minutes > busy.$1) &&
+              DateTime(day.year, day.month, day.day, at ~/ 60, at % 60).isAfter(DateTime(now.year, now.month, now.day, now.hour, now.minute)))
+            _gymIso(day, at ~/ 60, at % 60),
+    ];
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+  ResponseBody _trainerFreeTimes(_Request request, String phone, String gym, String id) {
+    final training = _trainingOf(phone, gym, id);
+    if (training == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    final date = DateTime.tryParse(request.query['date'] ?? '');
+    final minutes = int.tryParse(request.query['minutes'] ?? '');
+    if (date == null) return _error(422, 'VALIDATION_FAILED', 'The date field is required.', request);
+    if (minutes == null || !_TrainingSession.lengths.contains(minutes)) {
+      return _error(422, 'VALIDATION_FAILED', 'The selected minutes is invalid.', request);
+    }
+    return _json(200, {'data': _freeStarts(training, date, minutes)});
+  }
+
+  ResponseBody _askForSession(_Request request, String phone, String gym, String id) {
+    final training = _trainingOf(phone, gym, id);
+    if (training == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    ResponseBody refuse(String field, String message) =>
+        _error(422, 'VALIDATION_FAILED', message, request, errors: {field: [message]});
+    final startsAt = request.body['starts_at'];
+    final minutes = request.body['minutes'];
+    if (minutes is! int || !_TrainingSession.lengths.contains(minutes)) {
+      return refuse('minutes', 'The selected minutes is invalid.');
+    }
+    if (training.leftToBook <= 0) return refuse('training_pack', 'No sessions are left to book on this training.');
+    final match = startsAt is String ? RegExp(r'^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})').firstMatch(startsAt) : null;
+    if (match == null) return refuse('starts_at', 'The starts at field must be a date and time.');
+    final day = DateTime.parse(match[1]!);
+    if (!_freeStarts(training, day, minutes).contains(startsAt)) {
+      return refuse('starts_at', '${training.trainer['name']} is busy then. Choose another time.');
+    }
+    final session = _TrainingSession(
+      _nextSessionId++,
+      training.id,
+      day,
+      int.parse(match[2]!),
+      int.parse(match[3]!),
+      minutes,
+      'requested',
+      inApp: true,
+    );
+    training.sessions.insert(0, session);
+    return _json(201, {'data': session.toJson(this)});
+  }
+
+  ResponseBody _cancelTrainingSession(_Request request, String phone, String gym, String id) {
+    final session = [
+      for (final training in _trainingsFor(phone, gym)) ...training.sessions,
+    ].where((session) => '${session.id}' == id).firstOrNull;
+    if (session == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    if (!session.canCancel(_gymNow)) {
+      final reason = session.isComing ? 'It is less than 12 hours away. Call the gym.' : 'This session is not booked.';
+      return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'training_session': [reason]});
+    }
+    session.status = 'cancelled';
+    return _json(200, {'data': session.toJson(this)});
+  }
+
+  ResponseBody _payTrainingOwed(_Request request, String phone, String gym, String id) {
+    final training = _trainingOf(phone, gym, id);
+    if (training == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    if (training.balanceMinor <= 0) {
+      const reason = 'Nothing is due on this training.';
+      return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'training_pack': [reason]});
+    }
+    final open = _links.values.where((link) => _isOpen(link, phone, gym) && link.trainingId == training.id).firstOrNull;
+    if (open != null) return _json(200, {'data': open.toJson()});
+    final link = _Link(
+      id: 700 + _links.length,
+      phone: phone,
+      gym: gym,
+      amountMinor: training.balanceMinor,
+      trainingId: training.id,
+      createdAt: _now(),
+    );
+    _links[link.id] = link;
+    return _json(201, {'data': link.toJson()});
+  }
+
+  /// One purchase at a time: another choice cancels the unpaid one.
+  ResponseBody _buyTrainingPackage(_Request request, String phone, String gym, String id) {
+    final package = _packages.where((package) => '${package.$1}' == id).firstOrNull;
+    if (package == null || gym != _boleIronGym['id']) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    ResponseBody refuse(String field, String message) =>
+        _error(422, 'VALIDATION_FAILED', message, request, errors: {field: [message]});
+    final branchId = request.body['branch_id'];
+    final trainerId = request.body['trainer_staff_id'];
+    if (branchId != 1 && branchId != 2) return refuse('branch_id', 'The selected branch is invalid.');
+    final trainer = [_dawit, _hana].where((trainer) => trainer['id'] == trainerId).firstOrNull;
+    if (trainer == null || (branchId == 2 && trainer == _dawit)) {
+      return refuse('trainer_staff_id', "This trainer doesn't work at that branch.");
+    }
+    final (packageId, name, _, _, priceMinor) = package;
+    for (final link in _links.values.where((link) => _isOpen(link, phone, gym) && link.trainingPackage != null).toList()) {
+      if (link.trainingPackage!['id'] == packageId && link.trainer == trainer && link.branchId == branchId) {
+        return _json(200, {'data': link.toJson()});
+      }
+      link.state = 'cancelled';
+    }
+    final yours = (_memberPrice(phone, name, priceMinor)['your_price'] as Map<String, Object?>?)?['amount_minor'] as int?;
+    final link = _Link(
+      id: 700 + _links.length,
+      phone: phone,
+      gym: gym,
+      amountMinor: yours ?? priceMinor,
+      listAmountMinor: yours == null ? null : priceMinor,
+      trainingPackage: {'id': packageId, 'name': name},
+      trainer: trainer,
+      branchId: branchId as int,
+      createdAt: _now(),
+    );
+    _links[link.id] = link;
+    return _json(201, {'data': link.toJson()});
+  }
+
+  /// Records the receipt, then pays towards the training or starts the one
+  /// bought, from today.
+  void _settleTraining(_Link link, List<Map<String, Object?>> receipts) {
+    final trainings = _trainingsFor(link.phone, link.gym);
+    var training = trainings.where((training) => training.id == link.trainingId).firstOrNull;
+    if (training == null) {
+      final package = _packages.firstWhere((package) => package.$1 == link.trainingPackage!['id']);
+      final today = DateTime(_today.year, _today.month, _today.day);
+      training = _Training(
+        id: 610 + trainings.length,
+        package: {'id': package.$1, 'name': package.$2},
+        trainer: link.trainer!,
+        branch: link.branchId == 2 ? _megenagnaBranch : _boleBranch,
+        startsOn: today,
+        endsOn: today.add(Duration(days: package.$4 - 1)),
+        count: package.$3,
+        priceMinor: link.amountMinor,
+        paidMinor: 0,
+        sessions: [],
+      );
+      trainings.insert(0, training);
+      link.trainingId = training.id;
+    }
+    training.paidMinor += link.amountMinor;
+    final receipt = {
+      'id': 500 + _receiptCount++,
+      'receipt_number': 'R-${_now().year}-${2000 + receipts.length}',
+      'type': 'payment',
+      'amount': _money(link.amountMinor),
+      'method': 'chapa',
+      'reference': 'CH${_ulid().substring(16)}',
+      'paid_on': _iso(_now()),
+      'branch': training.branch,
+      'membership': null,
+      'training_pack': {'id': training.id, 'package': training.package},
+      'voided': false,
+    };
+    receipts.insert(0, receipt);
+    link
+      ..state = 'paid'
+      ..settled = true
+      ..settledAt = _now()
+      ..payment = {'id': receipt['id'], 'receipt_number': receipt['receipt_number'], 'paid_on': receipt['paid_on']};
+  }
+
   bool _isOpen(_Link link, String phone, String gym) =>
       link.phone == phone && link.gym == gym && link.state != 'cancelled' && !link.settled;
 
@@ -852,7 +1166,14 @@ final class FakeBackend implements HttpClientAdapter {
       });
     }
     final open = _links.values
-        .where((link) => _isOpen(link, phone, gym) && link.plan == null && link.invoiceId == null)
+        .where(
+          (link) =>
+              _isOpen(link, phone, gym) &&
+              link.plan == null &&
+              link.invoiceId == null &&
+              link.trainingId == null &&
+              link.trainingPackage == null,
+        )
         .firstOrNull;
     if (open != null) return _json(200, {'data': open.toJson()});
     final link = _Link(
@@ -891,7 +1212,12 @@ final class FakeBackend implements HttpClientAdapter {
         '${_birr(link.amountMinor)} received. Thank you!',
         data: {
           'payment_id': '${link.payment!['id']}',
-          if (link.invoiceId case final invoiceId?) 'invoice_id': '$invoiceId' else 'membership_id': '${_membershipId(gym)}',
+          if (link.invoiceId case final invoiceId?)
+            'invoice_id': '$invoiceId'
+          else if (link.trainingId case final trainingId?)
+            'training_pack_id': '$trainingId'
+          else
+            'membership_id': '${_membershipId(gym)}',
         },
       );
     }
@@ -912,6 +1238,10 @@ final class FakeBackend implements HttpClientAdapter {
   /// and either settle what was owed or start the plan bought.
   void _settle(_Link link) {
     final receipts = _receiptsFor(link.phone, link.gym);
+    if (link.trainingId != null || link.trainingPackage != null) {
+      _settleTraining(link, receipts);
+      return;
+    }
     if (_invoiceOf(link.phone, link.gym, '${link.invoiceId}') case final invoice?) {
       final number = 'R-${_now().year}-${2000 + receipts.length}';
       invoice.payments.add((number, link.amountMinor, _now()));
@@ -978,6 +1308,23 @@ final class FakeBackend implements HttpClientAdapter {
               'Payment due',
               '1,500.00 ETB is due on your Monthly plan.',
               at(1, 9, 15),
+            ),
+          ],
+          if (phone == trainingPhone && !kazanchis) ...[
+            _notification(
+              'training_session_booked',
+              'Session booked',
+              'Dawit booked your session in 2 days at 18:00.',
+              at(1, 12, 0),
+              data: {'training_pack_id': '601', 'training_session_id': '904'},
+            ),
+            _notification(
+              'training_session_declined',
+              "Dawit can't take your session",
+              'Ask for another time in the app.',
+              at(3, 9, 40),
+              read: true,
+              data: {'training_pack_id': '601', 'training_session_id': '903'},
             ),
           ],
           if (_invoicesFor(phone, gym).isNotEmpty) ...[
@@ -1091,7 +1438,7 @@ final class FakeBackend implements HttpClientAdapter {
 
   Map<String, bool> _preferencesFor(String phone, String gym) => _notificationPreferences.putIfAbsent(
     '$phone|$gym',
-    () => {'membership': true, 'payments': true, 'visits': true, 'announcements': true},
+    () => {'membership': true, 'training': true, 'payments': true, 'visits': true, 'announcements': true},
   );
 
   ResponseBody _updatePreferences(_Request request, String phone, String gym) {
@@ -1519,6 +1866,10 @@ final class _Link {
     this.listAmountMinor,
     this.promoCode,
     this.invoiceId,
+    this.trainingId,
+    this.trainingPackage,
+    this.trainer,
+    this.branchId,
   });
 
   final int id;
@@ -1537,6 +1888,14 @@ final class _Link {
 
   /// The invoice it pays (ADR 0071), or null.
   final int? invoiceId;
+
+  /// The training it pays for, or the one bought once paid (ADR 0053).
+  int? trainingId;
+
+  /// The package being bought, with [trainer] at [branchId].
+  final Map<String, Object?>? trainingPackage;
+  final Map<String, Object?>? trainer;
+  final int? branchId;
 
   /// pending, paid_on_chapa, confirming, paid or cancelled.
   String state = 'pending';
@@ -1557,6 +1916,9 @@ final class _Link {
     'return_url': state == 'paid' || state == 'cancelled' ? null : 'https://api.test/payments/returned',
     'membership_id': membershipId,
     'invoice_id': invoiceId,
+    'training_pack_id': trainingId,
+    'training_package': trainingPackage == null ? null : {'id': trainingPackage!['id'], 'name': trainingPackage!['name']},
+    'trainer': trainer,
     'plan': plan == null ? null : {'id': plan!['id'], 'name': plan!['name']},
     'created_at': createdAt.toUtc().toIso8601String(),
     'settled_at': settledAt?.toUtc().toIso8601String(),
@@ -1619,5 +1981,108 @@ final class _Invoice {
     'amount_paid': FakeBackend._money(paidMinor),
     'balance_due': FakeBackend._money(balanceMinor),
     'cancelled': false,
+  };
+}
+
+/// A training pack the member has, with its sessions, newest first.
+final class _Training {
+  _Training({
+    required this.id,
+    required this.package,
+    required this.trainer,
+    required this.branch,
+    required this.startsOn,
+    required this.endsOn,
+    required this.count,
+    required this.priceMinor,
+    required this.paidMinor,
+    required this.sessions,
+  });
+
+  final int id;
+  final Map<String, Object?> package;
+  final Map<String, Object?> trainer;
+  final Map<String, Object?> branch;
+  final DateTime startsOn;
+  final DateTime endsOn;
+  final int count;
+  final int priceMinor;
+  int paidMinor;
+  final List<_TrainingSession> sessions;
+
+  int get used => sessions.where((session) => session.status == 'done' || session.status == 'no_show').length;
+  int get booked => sessions.where((session) => session.isComing).length;
+  int get leftToBook => max(0, count - used - booked);
+  int get balanceMinor => max(0, priceMinor - paidMinor);
+
+  String status(DateTime today) => switch (today) {
+    _ when today.isBefore(startsOn) => 'upcoming',
+    _ when today.isAfter(endsOn) => 'expired',
+    _ when used >= count => 'used_up',
+    _ => 'active',
+  };
+
+  Map<String, Object?> toJson(FakeBackend backend, {bool withSessions = false}) {
+    final now = backend._gymNow;
+    return {
+      'id': id,
+      'package': package,
+      'trainer': trainer,
+      'branch': branch,
+      'status': status(DateTime(now.year, now.month, now.day)),
+      'starts_on': FakeBackend._iso(startsOn),
+      'ends_on': FakeBackend._iso(endsOn),
+      'sessions': {'count': count, 'used': used, 'booked': booked, 'left_to_book': leftToBook},
+      'session_lengths': _TrainingSession.lengths,
+      'price': FakeBackend._money(priceMinor),
+      'amount_paid': FakeBackend._money(paidMinor),
+      'balance_due': FakeBackend._money(balanceMinor),
+      if (withSessions) 'session_list': [for (final session in sessions) session.toJson(backend)],
+    };
+  }
+}
+
+final class _TrainingSession {
+  _TrainingSession(
+    this.id,
+    this.trainingId,
+    this.day,
+    int hour,
+    int minute,
+    this.minutes,
+    this.status, {
+    this.inApp = false,
+  }) : startMinute = hour * 60 + minute;
+
+  /// As the API's TrainingSession::LENGTHS.
+  static const lengths = [30, 45, 60, 90, 120];
+
+  final int id;
+  final int trainingId;
+  final DateTime day;
+  final int startMinute;
+  final int minutes;
+  final bool inApp;
+  String status;
+
+  bool get isComing => status == 'requested' || status == 'booked';
+
+  DateTime get startsAt => DateTime(day.year, day.month, day.day, startMinute ~/ 60, startMinute % 60);
+
+  /// One asked for any time; a booked one up to 12 hours before.
+  bool canCancel(DateTime gymNow) =>
+      status == 'requested' ||
+      (status == 'booked' &&
+          startsAt.difference(DateTime(gymNow.year, gymNow.month, gymNow.day, gymNow.hour, gymNow.minute)) >=
+              const Duration(hours: 12));
+
+  Map<String, Object?> toJson(FakeBackend backend) => {
+    'id': id,
+    'training_pack_id': trainingId,
+    'starts_at': FakeBackend._gymIso(day, startMinute ~/ 60, startMinute % 60),
+    'minutes': minutes,
+    'status': status,
+    'asked_for_in_the_app': inApp,
+    'can_cancel': canCancel(backend._gymNow),
   };
 }

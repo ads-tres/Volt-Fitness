@@ -3568,6 +3568,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark checked'**
   String get cashCheck;
+
+  /// No description provided for @trainingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal training'**
+  String get trainingTitle;
+
+  /// No description provided for @trainingNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Train one to one with a trainer of the gym.'**
+  String get trainingNoneBody;
+
+  /// No description provided for @trainingBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy personal training'**
+  String get trainingBuy;
+
+  /// No description provided for @trainingShopSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions with the trainer you choose, at the branch you choose.'**
+  String get trainingShopSubtitle;
+
+  /// No description provided for @trainingWith.
+  ///
+  /// In en, this message translates to:
+  /// **'With {trainer}'**
+  String trainingWith(String trainer);
+
+  /// No description provided for @trainingLeftToBook.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {count} sessions left to book'**
+  String trainingLeftToBook(int left, int count);
+
+  /// No description provided for @trainingUsedBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} used · {booked} booked'**
+  String trainingUsedBooked(int used, int booked);
+
+  /// No description provided for @trainingStatusUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts soon'**
+  String get trainingStatusUpcoming;
+
+  /// No description provided for @trainingStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get trainingStatusActive;
+
+  /// No description provided for @trainingStatusUsedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Used up'**
+  String get trainingStatusUsedUp;
+
+  /// No description provided for @trainingStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get trainingStatusExpired;
+
+  /// No description provided for @trainingOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} still owed'**
+  String trainingOwes(String amount);
+
+  /// No description provided for @trainingAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for a session'**
+  String get trainingAsk;
+
+  /// No description provided for @trainingAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {trainer} for a session'**
+  String trainingAskTitle(String trainer);
+
+  /// No description provided for @trainingAskLength.
+  ///
+  /// In en, this message translates to:
+  /// **'How long'**
+  String get trainingAskLength;
+
+  /// No description provided for @trainingMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String trainingMinutes(int minutes);
+
+  /// No description provided for @trainingAskDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get trainingAskDay;
+
+  /// No description provided for @trainingAskTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get trainingAskTime;
+
+  /// No description provided for @trainingNoFreeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{trainer} has no free time that day. Try another day.'**
+  String trainingNoFreeTime(String trainer);
+
+  /// No description provided for @trainingPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get trainingPickTime;
+
+  /// No description provided for @trainingAskSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for {day}, {time}'**
+  String trainingAskSend(String day, String time);
+
+  /// No description provided for @trainingAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked. {trainer} will confirm or decline it.'**
+  String trainingAsked(String trainer);
+
+  /// No description provided for @trainingSessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get trainingSessionsTitle;
+
+  /// No description provided for @trainingNoSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions yet.'**
+  String get trainingNoSessions;
+
+  /// No description provided for @sessionRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the trainer'**
+  String get sessionRequested;
+
+  /// No description provided for @sessionBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get sessionBooked;
+
+  /// No description provided for @sessionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get sessionDone;
+
+  /// No description provided for @sessionNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get sessionNoShow;
+
+  /// No description provided for @sessionDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get sessionDeclined;
+
+  /// No description provided for @sessionWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} · {time} · {minutes} min'**
+  String sessionWhen(String day, String time, int minutes);
+
+  /// No description provided for @sessionCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this session?'**
+  String get sessionCancelTitle;
+
+  /// No description provided for @sessionCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel session'**
+  String get sessionCancelConfirm;
+
+  /// No description provided for @sessionKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get sessionKeep;
+
+  /// No description provided for @sessionCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Session cancelled.'**
+  String get sessionCancelled;
+
+  /// No description provided for @trainingPackageSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{sessions} sessions · use within {days} days'**
+  String trainingPackageSummary(int sessions, int days);
+
+  /// No description provided for @trainingPerSession.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} a session'**
+  String trainingPerSession(String price);
+
+  /// No description provided for @trainingPickBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get trainingPickBranch;
+
+  /// No description provided for @trainingPickTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Trainer'**
+  String get trainingPickTrainer;
+
+  /// No description provided for @trainingNoTrainers.
+  ///
+  /// In en, this message translates to:
+  /// **'No trainer at this branch yet.'**
+  String get trainingNoTrainers;
+
+  /// No description provided for @trainingBuyAtDesk.
+  ///
+  /// In en, this message translates to:
+  /// **'This gym doesn\'t take payments in the app yet. Buy training at the front desk.'**
+  String get trainingBuyAtDesk;
+
+  /// No description provided for @trainingStartsWhenPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your training starts the day you pay.'**
+  String get trainingStartsWhenPaid;
+
+  /// No description provided for @topicTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal training'**
+  String get topicTraining;
+
+  /// No description provided for @topicTrainingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions booked, declined or cancelled, and reminders'**
+  String get topicTrainingHint;
 }
 
 class _AppLocalizationsDelegate

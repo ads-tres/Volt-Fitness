@@ -2116,4 +2116,160 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get cashCheck => 'እንደተመረመረ ምልክት አድርግ';
+
+  @override
+  String get trainingTitle => 'የግል ስልጠና';
+
+  @override
+  String get trainingNoneBody => 'ከጂሙ አሰልጣኝ ጋር አንድ ለአንድ ይሰልጥኑ።';
+
+  @override
+  String get trainingBuy => 'የግል ስልጠና ይግዙ';
+
+  @override
+  String get trainingShopSubtitle =>
+      'በመረጡት ቅርንጫፍ ከመረጡት አሰልጣኝ ጋር የሚያደርጓቸው ክፍለ ጊዜዎች።';
+
+  @override
+  String trainingWith(String trainer) {
+    return 'ከ$trainer ጋር';
+  }
+
+  @override
+  String trainingLeftToBook(int left, int count) {
+    return 'ከ$count ክፍለ ጊዜ $left ለመያዝ ቀርተዋል';
+  }
+
+  @override
+  String trainingUsedBooked(int used, int booked) {
+    return '$used ተጠቅመዋል · $booked ተይዘዋል';
+  }
+
+  @override
+  String get trainingStatusUpcoming => 'የሚጀምር';
+
+  @override
+  String get trainingStatusActive => 'ንቁ';
+
+  @override
+  String get trainingStatusUsedUp => 'ያለቀ';
+
+  @override
+  String get trainingStatusExpired => 'ያበቃ';
+
+  @override
+  String trainingOwes(String amount) {
+    return '$amount ቀሪ ዕዳ';
+  }
+
+  @override
+  String get trainingAsk => 'ክፍለ ጊዜ ይጠይቁ';
+
+  @override
+  String trainingAskTitle(String trainer) {
+    return '$trainerን ክፍለ ጊዜ ይጠይቁ';
+  }
+
+  @override
+  String get trainingAskLength => 'ርዝመት';
+
+  @override
+  String trainingMinutes(int minutes) {
+    return '$minutes ደቂቃ';
+  }
+
+  @override
+  String get trainingAskDay => 'ቀን';
+
+  @override
+  String get trainingAskTime => 'ሰዓት';
+
+  @override
+  String trainingNoFreeTime(String trainer) {
+    return '$trainer በዚያ ቀን ነፃ ሰዓት የለውም። ሌላ ቀን ይሞክሩ።';
+  }
+
+  @override
+  String get trainingPickTime => 'ሰዓት ይምረጡ';
+
+  @override
+  String trainingAskSend(String day, String time) {
+    return '$day፣ $time ይጠይቁ';
+  }
+
+  @override
+  String trainingAsked(String trainer) {
+    return 'ተጠይቋል። $trainer ያረጋግጣል ወይም ውድቅ ያደርጋል።';
+  }
+
+  @override
+  String get trainingSessionsTitle => 'ክፍለ ጊዜዎች';
+
+  @override
+  String get trainingNoSessions => 'እስካሁን ክፍለ ጊዜ የለም።';
+
+  @override
+  String get sessionRequested => 'አሰልጣኙን በመጠበቅ ላይ';
+
+  @override
+  String get sessionBooked => 'ተይዟል';
+
+  @override
+  String get sessionDone => 'ተጠናቋል';
+
+  @override
+  String get sessionNoShow => 'አልመጣም';
+
+  @override
+  String get sessionDeclined => 'ተቀባይነት አላገኘም';
+
+  @override
+  String sessionWhen(String day, String time, int minutes) {
+    return '$day · $time · $minutes ደቂቃ';
+  }
+
+  @override
+  String get sessionCancelTitle => 'ይህን ክፍለ ጊዜ ይሰርዙ?';
+
+  @override
+  String get sessionCancelConfirm => 'ክፍለ ጊዜውን ሰርዝ';
+
+  @override
+  String get sessionKeep => 'ተው';
+
+  @override
+  String get sessionCancelled => 'ክፍለ ጊዜው ተሰርዟል።';
+
+  @override
+  String trainingPackageSummary(int sessions, int days) {
+    return '$sessions ክፍለ ጊዜ · በ$days ቀን ውስጥ';
+  }
+
+  @override
+  String trainingPerSession(String price) {
+    return 'በክፍለ ጊዜ $price';
+  }
+
+  @override
+  String get trainingPickBranch => 'ቅርንጫፍ';
+
+  @override
+  String get trainingPickTrainer => 'አሰልጣኝ';
+
+  @override
+  String get trainingNoTrainers => 'በዚህ ቅርንጫፍ እስካሁን አሰልጣኝ የለም።';
+
+  @override
+  String get trainingBuyAtDesk =>
+      'ይህ ጂም እስካሁን በመተግበሪያው ክፍያ አይቀበልም። ስልጠናውን በእንግዳ መቀበያው ይግዙ።';
+
+  @override
+  String get trainingStartsWhenPaid => 'ስልጠናዎ የሚጀምረው በከፈሉበት ቀን ነው።';
+
+  @override
+  String get topicTraining => 'የግል ስልጠና';
+
+  @override
+  String get topicTrainingHint =>
+      'የተያዙ፣ ውድቅ የተደረጉ ወይም የተሰረዙ ክፍለ ጊዜዎች እና ማስታወሻዎች';
 }
