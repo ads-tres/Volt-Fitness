@@ -92,6 +92,7 @@ void main() {
       ('a frozen member', '0944444444'),
       ('a member without a plan', '0955555555'),
       ('a member of two gyms', '0911111111'),
+      ('a member who owes on invoices', '0910101010'),
     ]) {
       testWidgets('every screen fits in Amharic for $who at ${textScale}x text', (tester) async {
         final errors = LayoutErrors();
@@ -123,6 +124,13 @@ void main() {
         await visit(tester, errors, AppRoutes.membership);
         final freeze = find.text(am.freezeMembership);
         if (freeze.evaluate().isNotEmpty) await openSheet(tester, errors, 'freeze sheet', freeze);
+
+        // The invoices the gym raised: owed, overdue and part paid, and paid.
+        if (phone == '0910101010') {
+          for (final id in ['312', '309', '304']) {
+            await visit(tester, errors, AppRoutes.invoice(id));
+          }
+        }
 
         await visit(tester, errors, AppRoutes.payments);
         final receipt = find.textContaining('R-2026');
