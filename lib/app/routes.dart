@@ -29,6 +29,9 @@ abstract final class AppRoutes {
   static String training(String id) => '/membership/training/$id';
   static const buyTraining = '/membership/training-packages';
 
+  /// The group class timetable, two weeks ahead.
+  static const classes = '/membership/classes';
+
   // Full-screen, above the tabs.
   static String checkout(String attemptId) => '/checkout/$attemptId';
 

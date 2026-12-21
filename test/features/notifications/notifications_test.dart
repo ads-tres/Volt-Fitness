@@ -7,9 +7,9 @@ void main() {
   test('a notification of a type the app does not know still reads, and opens nothing', () {
     final notification = notificationFromJson({
       'id': '01K7ZN0000000000000000000A',
-      'type': 'class_reminder',
-      'title': 'Spin at 18:00',
-      'body': 'See you there.',
+      'type': 'locker_reminder',
+      'title': 'Your locker',
+      'body': 'Empty it by Friday.',
       'data': {'class_id': '01K7ZC', 'seats': 3},
       'created_at': '2026-10-14T05:00:00Z',
       'read_at': null,
@@ -32,6 +32,11 @@ void main() {
     expect(notificationRoute('invoice_overdue', {'invoice_id': '309'}), '/payments/invoices/309');
     expect(notificationRoute('payment_succeeded', {'payment_id': '88', 'invoice_id': '309'}), '/payments/receipts/88');
     expect(notificationRoute('visit_denied', {}), '/home/visits');
+    // A place given, a class moved or cancelled, a reminder, and class
+    // passes (ADR 0055 and 0059) open the timetable.
+    expect(notificationRoute('class_place_given', {'group_class_id': '702'}), '/membership/classes');
+    expect(notificationRoute('class_pass_running_low', {'class_pass_id': '51'}), '/membership/classes');
+    expect(topicOf('class_cancelled'), NotificationTopic.classes);
     expect(notificationRoute('announcement', {}), isNull);
   });
 

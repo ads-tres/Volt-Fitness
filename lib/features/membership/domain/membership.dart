@@ -26,6 +26,7 @@ final class Membership {
     this.frozenUntil,
     this.allowedBranches = const [],
     this.visitsRemaining,
+    this.visitsHeld = 0,
     this.freezeDaysAllowed = 0,
     this.freezeDaysLeft = 0,
     this.freezes = const [],
@@ -49,8 +50,12 @@ final class Membership {
   final LocalDate? frozenUntil;
   final List<Branch> allowedBranches;
 
-  /// For visit packs; null for plans with unlimited visits.
+  /// For visit packs; null for plans with unlimited visits. Visits held by
+  /// booked classes are already taken away.
   final int? visitsRemaining;
+
+  /// Visits held by classes booked through the plan (the API's ADR 0063).
+  final int visitsHeld;
 
   /// Days the plan lets the member freeze, and how many are still unused.
   final int freezeDaysAllowed;

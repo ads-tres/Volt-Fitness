@@ -94,6 +94,7 @@ void main() {
       ('a member of two gyms', '0911111111'),
       ('a member who owes on invoices', '0910101010'),
       ('a member with personal training', '0920202020'),
+      ('a member who books group classes', '0930303030'),
     ]) {
       testWidgets('every screen fits in Amharic for $who at ${textScale}x text', (tester) async {
         final errors = LayoutErrors();
@@ -135,6 +136,8 @@ void main() {
           await visit(tester, errors, AppRoutes.training('601'));
           await openSheet(tester, errors, 'ask for a session sheet', find.text(am.trainingAsk));
         }
+
+        if (phone == '0930303030') await visit(tester, errors, AppRoutes.classes);
 
         // The invoices the gym raised: owed, overdue and part paid, and paid.
         if (phone == '0910101010') {

@@ -12,6 +12,7 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/localization/member_language_sync.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/push/push_token_sync.dart';
+import '../../classes/data/classes_repository.dart';
 import '../../training/data/training_repository.dart';
 import '../../home/data/dashboard_repository.dart';
 import '../data/inbox_controller.dart';
@@ -109,6 +110,11 @@ class _PushListenerState extends ConsumerState<PushListener> {
     if (topicOf(message.type) == NotificationTopic.training) {
       ref.invalidate(trainingsProvider);
       if (message.data['training_pack_id'] case final trainingId?) ref.invalidate(trainingProvider(trainingId));
+    }
+    if (topicOf(message.type) == NotificationTopic.classes) {
+      ref
+        ..invalidate(timetableProvider)
+        ..invalidate(classBookingsProvider);
     }
   }
 
