@@ -314,7 +314,7 @@ class _PlanSheet extends ConsumerWidget {
             const SizedBox(height: 12),
             Text(l10n.confirmPlanBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
             const SizedBox(height: 20),
-            PayButton(label: l10n.payAmount(price), planId: plan.id, promoCode: promoCode),
+            PayButton(label: l10n.payAmount(price), planId: plan.id, promoCode: promoCode, closesSheet: true),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,

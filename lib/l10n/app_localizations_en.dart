@@ -2153,4 +2153,160 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cashCheck => 'Mark checked';
+
+  @override
+  String get trainingTitle => 'Personal training';
+
+  @override
+  String get trainingNoneBody => 'Train one to one with a trainer of the gym.';
+
+  @override
+  String get trainingBuy => 'Buy personal training';
+
+  @override
+  String get trainingShopSubtitle =>
+      'Sessions with the trainer you choose, at the branch you choose.';
+
+  @override
+  String trainingWith(String trainer) {
+    return 'With $trainer';
+  }
+
+  @override
+  String trainingLeftToBook(int left, int count) {
+    return '$left of $count sessions left to book';
+  }
+
+  @override
+  String trainingUsedBooked(int used, int booked) {
+    return '$used used · $booked booked';
+  }
+
+  @override
+  String get trainingStatusUpcoming => 'Starts soon';
+
+  @override
+  String get trainingStatusActive => 'Active';
+
+  @override
+  String get trainingStatusUsedUp => 'Used up';
+
+  @override
+  String get trainingStatusExpired => 'Ended';
+
+  @override
+  String trainingOwes(String amount) {
+    return '$amount still owed';
+  }
+
+  @override
+  String get trainingAsk => 'Ask for a session';
+
+  @override
+  String trainingAskTitle(String trainer) {
+    return 'Ask $trainer for a session';
+  }
+
+  @override
+  String get trainingAskLength => 'How long';
+
+  @override
+  String trainingMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get trainingAskDay => 'Day';
+
+  @override
+  String get trainingAskTime => 'Time';
+
+  @override
+  String trainingNoFreeTime(String trainer) {
+    return '$trainer has no free time that day. Try another day.';
+  }
+
+  @override
+  String get trainingPickTime => 'Choose a time';
+
+  @override
+  String trainingAskSend(String day, String time) {
+    return 'Ask for $day, $time';
+  }
+
+  @override
+  String trainingAsked(String trainer) {
+    return 'Asked. $trainer will confirm or decline it.';
+  }
+
+  @override
+  String get trainingSessionsTitle => 'Sessions';
+
+  @override
+  String get trainingNoSessions => 'No sessions yet.';
+
+  @override
+  String get sessionRequested => 'Waiting for the trainer';
+
+  @override
+  String get sessionBooked => 'Booked';
+
+  @override
+  String get sessionDone => 'Done';
+
+  @override
+  String get sessionNoShow => 'Missed';
+
+  @override
+  String get sessionDeclined => 'Declined';
+
+  @override
+  String sessionWhen(String day, String time, int minutes) {
+    return '$day · $time · $minutes min';
+  }
+
+  @override
+  String get sessionCancelTitle => 'Cancel this session?';
+
+  @override
+  String get sessionCancelConfirm => 'Cancel session';
+
+  @override
+  String get sessionKeep => 'Keep it';
+
+  @override
+  String get sessionCancelled => 'Session cancelled.';
+
+  @override
+  String trainingPackageSummary(int sessions, int days) {
+    return '$sessions sessions · use within $days days';
+  }
+
+  @override
+  String trainingPerSession(String price) {
+    return '$price a session';
+  }
+
+  @override
+  String get trainingPickBranch => 'Branch';
+
+  @override
+  String get trainingPickTrainer => 'Trainer';
+
+  @override
+  String get trainingNoTrainers => 'No trainer at this branch yet.';
+
+  @override
+  String get trainingBuyAtDesk =>
+      'This gym doesn\'t take payments in the app yet. Buy training at the front desk.';
+
+  @override
+  String get trainingStartsWhenPaid => 'Your training starts the day you pay.';
+
+  @override
+  String get topicTraining => 'Personal training';
+
+  @override
+  String get topicTrainingHint =>
+      'Sessions booked, declined or cancelled, and reminders';
 }

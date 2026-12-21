@@ -61,6 +61,7 @@ never use the fake.
 | Member of two gyms             | `0911 11 11 11` | `123456`      |
 | In the Student group (20% off) | `0977 77 77 77` | `123456`      |
 | Owes on invoices from the gym  | `0910 10 10 10` | `123456`      |
+| Has personal training          | `0920 20 20 20` | `123456`      |
 | Number with no gym             | `0900 00 00 00` | `123456`      |
 | Wrong or expired code          | any             | anything else |
 | Too many wrong codes           | any             | 5 wrong codes, then 429 |
@@ -110,6 +111,33 @@ receipt, at `/payments/receipts/{id}`; invoices are at `/payments/invoices/{id}`
 In the fake, `0910 10 10 10` owes 300 ETB on a repeating locker due in five
 days and 150 ETB on towels, part paid and overdue, and paid for a lost key
 weeks ago.
+
+### Personal training
+
+The Membership tab has **Personal training**, with or without a plan: the
+member's training (`GET training`, the gym platform's ADR 0052), current
+first, and **Buy personal training** at a gym that sells some. A training
+shows its trainer, dates, sessions used, booked and left to book, what is
+still owed with **Pay now** (`POST training/{id}/payment-link`), and its
+sessions, coming first. **Ask for a session** picks a length, a day and one
+of the trainer's free times (`GET training/{id}/free-times`, ADR 0054), and
+asks for it (`POST training/{id}/sessions`); the trainer confirms or declines
+it. A session asked for, or booked 12 hours ahead or more, can be cancelled
+(`POST training-sessions/{id}/cancel`); later, the API says to call the gym.
+Session times are the gym's clock as the API writes it (`+03:00`), whatever
+the phone's time zone.
+
+Buying (`GET training-packages`, then `POST training-packages/{id}/purchase`
+with the branch and trainer, ADR 0053) pays through Chapa like a plan, at
+the member's discount group price, and **Done** opens the new training.
+`training_*` notifications open the training, and Notification settings has
+a **Personal training** switch (the API's `training` preference).
+
+In the fake, every Bole Iron Gym member can buy 5 or 10 sessions with Dawit
+(Bole) or Hana (Bole or Megenagna). `0920 20 20 20` trains with Dawit: 5 of
+10 sessions left to book, one booked in two days, one asked for, and 2,000
+ETB owed. Trainers are free 07:00 to 10:00 and 17:00 to 20:00, never on
+Sundays.
 
 ### My photo
 

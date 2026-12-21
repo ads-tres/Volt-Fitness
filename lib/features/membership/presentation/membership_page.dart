@@ -18,6 +18,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../attendance/presentation/visit_card.dart';
 import '../../home/data/dashboard_repository.dart';
 import '../../../core/localization/locale_controller.dart';
+import '../../training/data/training_repository.dart';
+import '../../training/presentation/training_widgets.dart';
 import '../data/freeze_repository.dart';
 import '../data/memberships_repository.dart';
 import '../domain/membership.dart';
@@ -40,7 +42,10 @@ class MembershipPage extends ConsumerWidget {
         bottom: false,
         child: RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(membershipsProvider);
+            ref
+              ..invalidate(membershipsProvider)
+              ..invalidate(trainingsProvider)
+              ..invalidate(trainingShopProvider);
             await controller.refresh();
           },
           child: ListView(
@@ -65,6 +70,8 @@ class MembershipPage extends ConsumerWidget {
                   title: l10n.noPlanTitle,
                   body: l10n.noPlanBody,
                 ),
+              // Training is bought apart from a plan, so it shows either way.
+              if (dashboard != null) const TrainingSection(),
             ],
           ),
         ),
