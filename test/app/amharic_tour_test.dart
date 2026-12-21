@@ -93,6 +93,7 @@ void main() {
       ('a member without a plan', '0955555555'),
       ('a member of two gyms', '0911111111'),
       ('a member who owes on invoices', '0910101010'),
+      ('a member with personal training', '0920202020'),
     ]) {
       testWidgets('every screen fits in Amharic for $who at ${textScale}x text', (tester) async {
         final errors = LayoutErrors();
@@ -124,6 +125,16 @@ void main() {
         await visit(tester, errors, AppRoutes.membership);
         final freeze = find.text(am.freezeMembership);
         if (freeze.evaluate().isNotEmpty) await openSheet(tester, errors, 'freeze sheet', freeze);
+
+        // Personal training: what is on sale, the training, and asking for a
+        // session. Everyone sees the shop.
+        await visit(tester, errors, AppRoutes.buyTraining);
+        final package = find.text('10 sessions');
+        if (package.evaluate().isNotEmpty) await openSheet(tester, errors, 'buy training sheet', package.first);
+        if (phone == '0920202020') {
+          await visit(tester, errors, AppRoutes.training('601'));
+          await openSheet(tester, errors, 'ask for a session sheet', find.text(am.trainingAsk));
+        }
 
         // The invoices the gym raised: owed, overdue and part paid, and paid.
         if (phone == '0910101010') {
