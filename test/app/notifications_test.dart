@@ -125,6 +125,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // News is the last switch, below the fold on a small screen.
+    Future<void> scrollToNews() async {
+      await tester.scrollUntilVisible(find.text('News from your gym'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+    }
+
     bool switchedOn(String topic) => tester
         .widget<Switch>(
           find.descendant(
@@ -135,16 +141,20 @@ void main() {
         .value;
 
     await openSettings();
+    await scrollToNews();
     expect(switchedOn('News from your gym'), isTrue);
     await tester.tap(find.text('News from your gym'));
     await tester.pumpAndSettle();
     expect(switchedOn('News from your gym'), isFalse);
 
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     await openSettings();
-    expect(switchedOn('News from your gym'), isFalse);
     expect(switchedOn('My plan'), isTrue);
+    await scrollToNews();
+    expect(switchedOn('News from your gym'), isFalse);
   });
 
   testWidgets('home offers to turn on notifications', (tester) async {

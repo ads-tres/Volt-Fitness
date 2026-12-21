@@ -2272,4 +2272,95 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get topicTrainingHint =>
       'የተያዙ፣ ውድቅ የተደረጉ ወይም የተሰረዙ ክፍለ ጊዜዎች እና ማስታወሻዎች';
+
+  @override
+  String get classesTitle => 'የቡድን ስልጠናዎች';
+
+  @override
+  String get classesSeeTimetable => 'መርሐ ግብሩን ይመልከቱ';
+
+  @override
+  String get classesTimetableHint => 'በሚቀጥሉት ሁለት ሳምንታት ባለ ስልጠና ቦታ ይያዙ።';
+
+  @override
+  String get classesNone => 'በሚቀጥሉት ሁለት ሳምንታት የቡድን ስልጠና የለም።';
+
+  @override
+  String classPlacesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ቦታ ቀርቷል',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFull => 'ሞልቷል';
+
+  @override
+  String classWaitingCount(int count) {
+    return '$count በተጠባባቂ';
+  }
+
+  @override
+  String get classBook => 'ቦታ ያዝ';
+
+  @override
+  String get classJoinWaitlist => 'ተጠባባቂ ዝርዝሩን ተቀላቀል';
+
+  @override
+  String classUsesPass(String pass) {
+    return 'የ$pass ካርድዎን ይጠቀማል';
+  }
+
+  @override
+  String get classYouAreBooked => 'ቦታዎ ተይዟል';
+
+  @override
+  String get classYouAreWaiting => 'በተጠባባቂ ዝርዝሩ ላይ ነዎት';
+
+  @override
+  String get classYouCame => 'መጥተዋል';
+
+  @override
+  String get classGiveUp => 'ቦታውን ልቀቅ';
+
+  @override
+  String get classLeaveWaitlist => 'ከተጠባባቂ ዝርዝሩ ውጣ';
+
+  @override
+  String get classGiveUpTitle => 'ቦታውን ይለቃሉ?';
+
+  @override
+  String get classLeaveTitle => 'ከተጠባባቂ ዝርዝሩ ይወጣሉ?';
+
+  @override
+  String get classBooked => 'ቦታዎ ተይዟል።';
+
+  @override
+  String get classWaiting => 'በተጠባባቂ ዝርዝሩ ላይ ነዎት። ቦታ ከተለቀቀ እናሳውቅዎታለን።';
+
+  @override
+  String get classGivenUp => 'ቦታውን ለቀዋል።';
+
+  @override
+  String get classLeftWaitlist => 'ከተጠባባቂ ዝርዝሩ ወጥተዋል።';
+
+  @override
+  String visitsHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ለተያዙ ስልጠናዎች ተይዟል',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get topicClasses => 'የቡድን ስልጠናዎች';
+
+  @override
+  String get topicClassesHint =>
+      'ከተጠባባቂ ዝርዝር የተገኘ ቦታ፣ የተዛወሩ ወይም የተሰረዙ ስልጠናዎች፣ ማስታወሻዎች እና ካርዶች';
 }

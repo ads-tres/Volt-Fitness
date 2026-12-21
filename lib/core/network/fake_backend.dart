@@ -55,6 +55,11 @@ final class FakeBackend implements HttpClientAdapter {
   /// one booked and one asked for, and 2,000 ETB still owed.
   static const trainingPhone = '+251920202020';
 
+  /// Books group classes (ADR 0055) on a visit pack: booked into Yoga
+  /// tomorrow morning, waiting for a place in tomorrow's full HIIT, with
+  /// Boxing open only on a class pass.
+  static const classesPhone = '+251930303030';
+
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
   /// is one the member has used; any other code doesn't exist.
   static const promoCode = 'NEWYEAR';
@@ -94,6 +99,10 @@ final class FakeBackend implements HttpClientAdapter {
   /// `phone|gym` to the member's training there, newest first.
   final _trainings = <String, List<_Training>>{};
   var _nextSessionId = 900;
+
+  /// `phone|gym` to the timetable there and the member's places.
+  final _timetables = <String, _Timetable>{};
+  var _nextClassBookingId = 810;
 
   /// `phone|gym` to the invoices the gym raised there, newest first.
   final _invoices = <String, List<_Invoice>>{};
@@ -220,6 +229,32 @@ final class FakeBackend implements HttpClientAdapter {
       ('POST', final path) when _cancelSession.hasMatch(path) => _inGym(
         request,
         (phone, gym) => _cancelTrainingSession(request, phone, gym, _cancelSession.firstMatch(path)!.group(1)!),
+      ),
+      ('GET', '/classes') => _inGym(
+        request,
+        (phone, gym) => _json(200, {
+          'data': [
+            for (final groupClass in _timetableFor(phone, gym).classes)
+              if (!groupClass.startsAt.isBefore(_gymNowMinute) &&
+                  groupClass.day.isBefore(DateTime(_today.year, _today.month, _today.day + 14)))
+                _timetableFor(phone, gym).describe(groupClass),
+          ],
+        }),
+      ),
+      ('GET', '/class-bookings') => _inGym(request, (phone, gym) {
+        final bookings = _timetableFor(phone, gym).bookings.reversed.toList();
+        return _json(200, {
+          'data': [for (final booking in bookings) _timetableFor(phone, gym).bookingJson(booking, _gymNowMinute)],
+          'meta': {'current_page': 1, 'last_page': 1, 'total': bookings.length},
+        });
+      }),
+      ('POST', final path) when _bookClass.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _bookClassPlace(request, phone, gym, _bookClass.firstMatch(path)!.group(1)!),
+      ),
+      ('POST', final path) when _cancelClassBooking.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _giveUpPlace(request, phone, gym, _cancelClassBooking.firstMatch(path)!.group(1)!),
       ),
       ('GET', '/my-data') => _inGym(request, (phone, gym) => _myData(request, phone, gym)),
       ('GET', '/payments') => _inGym(request, (phone, gym) => _json(200, {
@@ -393,7 +428,14 @@ final class FakeBackend implements HttpClientAdapter {
       'balance_due': _money(owed),
       'valid_at_all_branches': false,
       'branches': _branchesOf(gym),
-      'visits_remaining': null,
+      ...switch (phone) {
+        // A 12-visit pack, 4 used: booked classes hold visits too.
+        classesPhone => {
+          'visits_remaining': max(0, 8 - _timetableFor(phone, gym).visitsHeld(_gymNowMinute)),
+          'visits_held': _timetableFor(phone, gym).visitsHeld(_gymNowMinute),
+        },
+        _ => {'visits_remaining': null, 'visits_held': 0},
+      },
       'freeze_days_allowed': held.freezeDaysAllowed,
       'freeze_days_used': held.freezeDaysUsed,
       'freeze_days_left': max(0, held.freezeDaysAllowed - held.freezeDaysUsed),
@@ -589,6 +631,8 @@ final class FakeBackend implements HttpClientAdapter {
   static final _payTraining = RegExp(r'^/training/(\d+)/payment-link$');
   static final _buyTraining = RegExp(r'^/training-packages/(\d+)/purchase$');
   static final _cancelSession = RegExp(r'^/training-sessions/(\d+)/cancel$');
+  static final _bookClass = RegExp(r'^/classes/(\d+)/book$');
+  static final _cancelClassBooking = RegExp(r'^/class-bookings/(\d+)/cancel$');
   static final _payInvoice = RegExp(r'^/invoices/(\d+)/payment-link$');
 
   /// Why [code] can't be used, as the API says it, or null for [promoCode].
@@ -997,6 +1041,191 @@ final class FakeBackend implements HttpClientAdapter {
     return _json(201, {'data': link.toJson()});
   }
 
+  // Group classes
+
+  /// The gym's clock now, to the minute, as a plain [DateTime].
+  DateTime get _gymNowMinute {
+    final now = _gymNow;
+    return DateTime(now.year, now.month, now.day, now.hour, now.minute);
+  }
+
+  /// [classesPhone]'s timetable at Bole Iron Gym; empty for anyone else.
+  _Timetable _timetableFor(String phone, String gym) => _timetables.putIfAbsent(_key(phone, gym), () {
+    if (phone != classesPhone || gym != _boleIronGym['id']) return _Timetable([], []);
+    final today = DateTime(_today.year, _today.month, _today.day);
+    DateTime day(int offset) => today.add(Duration(days: offset));
+    const yoga = {'id': 1, 'name': 'Yoga', 'description': 'Stretch and breathe, for every level. Bring a mat.'};
+    const hiit = {'id': 2, 'name': 'HIIT', 'description': 'Short, hard rounds with rests between.'};
+    const spinning = {'id': 3, 'name': 'Spinning', 'description': null};
+    const zumba = {'id': 4, 'name': 'Zumba', 'description': null};
+    const boxing = {'id': 5, 'name': 'Boxing', 'description': 'Pads and gloves are lent at the desk.'};
+    const pilates = {'id': 6, 'name': 'Pilates', 'description': null};
+    final classes = [
+      _GroupClass(
+        690,
+        spinning,
+        day(-3),
+        18,
+        0,
+        45,
+        branch: _boleBranch,
+        room: 'Studio 1',
+        capacity: 12,
+        trainer: 'Hana Girma',
+      ),
+      _GroupClass(
+        701,
+        yoga,
+        day(1),
+        7,
+        0,
+        60,
+        branch: _boleBranch,
+        room: 'Studio 2',
+        capacity: 15,
+        others: 9,
+        trainer: 'Hana Girma',
+      ),
+      _GroupClass(
+        702,
+        hiit,
+        day(1),
+        18,
+        0,
+        45,
+        branch: _boleBranch,
+        room: 'Studio 1',
+        capacity: 10,
+        others: 10,
+        othersWaiting: 2,
+        trainer: 'Dawit Tesfaye',
+      ),
+      _GroupClass(
+        703,
+        spinning,
+        day(2),
+        18,
+        0,
+        45,
+        branch: _boleBranch,
+        room: 'Studio 1',
+        capacity: 12,
+        others: 5,
+        trainer: 'Hana Girma',
+      ),
+      _GroupClass(704, zumba, day(2), 19, 0, 60, branch: _boleBranch, capacity: 20, others: 20),
+      _GroupClass(
+        705,
+        pilates,
+        day(3),
+        18,
+        0,
+        60,
+        branch: _megenagnaBranch,
+        capacity: 8,
+        others: 2,
+        trainer: 'Hana Girma',
+        refusal: 'No valid membership or class pass that day includes this class at this branch.',
+      ),
+      _GroupClass(
+        706,
+        boxing,
+        day(4),
+        7,
+        0,
+        60,
+        branch: _boleBranch,
+        capacity: 12,
+        others: 3,
+        trainer: 'Dawit Tesfaye',
+        pass: '5 classes',
+      ),
+      _GroupClass(
+        707,
+        yoga,
+        day(8),
+        18,
+        0,
+        60,
+        branch: _boleBranch,
+        room: 'Studio 2',
+        capacity: 15,
+        others: 4,
+        trainer: 'Hana Girma',
+      ),
+    ];
+    _GroupClass byId(int id) => classes.firstWhere((groupClass) => groupClass.id == id);
+    return _Timetable(classes, [
+      _ClassBooking(799, byId(690), 'attended'),
+      _ClassBooking(801, byId(701), 'booked'),
+      _ClassBooking(802, byId(702), 'waiting'),
+    ]);
+  });
+
+  ResponseBody _bookClassPlace(_Request request, String phone, String gym, String id) {
+    final timetable = _timetableFor(phone, gym);
+    final groupClass = timetable.classes.where((groupClass) => '${groupClass.id}' == id).firstOrNull;
+    if (groupClass == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    ResponseBody refuse(String field, String message) => _error(
+      422,
+      'VALIDATION_FAILED',
+      message,
+      request,
+      errors: {
+        field: [message],
+      },
+    );
+    if (!groupClass.startsAt.isAfter(_gymNowMinute)) return refuse('group_class', 'This class has already started.');
+    if (timetable.placeIn(groupClass) != null) {
+      return refuse('member_id', 'This member already has a place in this class.');
+    }
+    if (groupClass.refusal case final refusal?) return refuse('member_id', refusal);
+    final clash = timetable.bookings.any(
+      (booking) =>
+          booking.isComing &&
+          booking.groupClass.startsAt.isBefore(groupClass.endsAt) &&
+          groupClass.startsAt.isBefore(booking.groupClass.endsAt),
+    );
+    if (clash) return refuse('member_id', 'This member has another class then.');
+    final booking = _ClassBooking(
+      _nextClassBookingId++,
+      groupClass,
+      timetable.placesLeft(groupClass) > 0 ? 'booked' : 'waiting',
+      pass: groupClass.pass,
+    );
+    timetable.bookings.add(booking);
+    return _json(201, {'data': timetable.bookingJson(booking, _gymNowMinute)});
+  }
+
+  /// A booked place up to 2 hours before, a waiting one until it starts. A
+  /// freed place goes to the first member waiting.
+  ResponseBody _giveUpPlace(_Request request, String phone, String gym, String id) {
+    final timetable = _timetableFor(phone, gym);
+    final booking = timetable.bookings.where((booking) => '${booking.id}' == id).firstOrNull;
+    if (booking == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    if (!booking.canCancel(_gymNowMinute)) {
+      final reason = booking.isComing
+          ? 'A class can be cancelled in the app up to 2 hours before. Call the gym.'
+          : "This place isn't booked.";
+      return _error(
+        422,
+        'VALIDATION_FAILED',
+        reason,
+        request,
+        errors: {
+          'class_booking': [reason],
+        },
+      );
+    }
+    if (booking.status == 'booked' && booking.groupClass.othersWaiting > 0) {
+      booking.groupClass
+        ..othersWaiting -= 1
+        ..others += 1;
+    }
+    booking.status = 'cancelled';
+    return _json(200, {'data': timetable.bookingJson(booking, _gymNowMinute)});
+  }
+
   /// Records the receipt, then pays towards the training or starts the one
   /// bought, from today.
   void _settleTraining(_Link link, List<Map<String, Object?>> receipts) {
@@ -1327,6 +1556,14 @@ final class FakeBackend implements HttpClientAdapter {
               data: {'training_pack_id': '601', 'training_session_id': '903'},
             ),
           ],
+          if (phone == classesPhone && !kazanchis)
+            _notification(
+              'class_reminder',
+              'Yoga tomorrow at 7:00',
+              'Your place is booked at Bole, Studio 2.',
+              at(0, 7, 0),
+              data: {'group_class_id': '701'},
+            ),
           if (_invoicesFor(phone, gym).isNotEmpty) ...[
             _notification(
               'invoice_raised',
@@ -1438,7 +1675,14 @@ final class FakeBackend implements HttpClientAdapter {
 
   Map<String, bool> _preferencesFor(String phone, String gym) => _notificationPreferences.putIfAbsent(
     '$phone|$gym',
-    () => {'membership': true, 'training': true, 'payments': true, 'visits': true, 'announcements': true},
+    () => {
+      'membership': true,
+      'training': true,
+      'classes': true,
+      'payments': true,
+      'visits': true,
+      'announcements': true,
+    },
   );
 
   ResponseBody _updatePreferences(_Request request, String phone, String gym) {
@@ -2084,5 +2328,124 @@ final class _TrainingSession {
     'status': status,
     'asked_for_in_the_app': inApp,
     'can_cancel': canCancel(backend._gymNow),
+  };
+}
+
+/// A class on the fake's timetable. [others] are booked by other members,
+/// [othersWaiting] wait for a place; [refusal] is why this member can't
+/// book it, and [pass] the class pass a place in it would use.
+final class _GroupClass {
+  _GroupClass(
+    this.id,
+    this.type,
+    this.day,
+    int hour,
+    int minute,
+    this.minutes, {
+    required this.branch,
+    required this.capacity,
+    this.trainer,
+    this.room,
+    this.others = 0,
+    this.othersWaiting = 0,
+    this.refusal,
+    this.pass,
+  }) : startsAt = DateTime(day.year, day.month, day.day, hour, minute);
+
+  final int id;
+  final Map<String, Object?> type;
+  final DateTime day;
+  final DateTime startsAt;
+  final int minutes;
+  final Map<String, Object?> branch;
+  final int capacity;
+  final String? trainer;
+  final String? room;
+  final String? refusal;
+  final String? pass;
+  int others;
+  int othersWaiting;
+
+  DateTime get endsAt => startsAt.add(Duration(minutes: minutes));
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'class_type': type,
+    'branch': {'id': branch['id'], 'name': branch['name']},
+    'trainer': trainer,
+    'starts_at': FakeBackend._gymIso(day, startsAt.hour, startsAt.minute),
+    'minutes': minutes,
+    'room': room,
+    'capacity': capacity,
+    'cancelled': false,
+  };
+}
+
+final class _ClassBooking {
+  _ClassBooking(this.id, this.groupClass, this.status, {this.pass});
+
+  final int id;
+  final _GroupClass groupClass;
+  final String? pass;
+  String status;
+
+  bool get isComing => status == 'booked' || status == 'waiting';
+
+  bool canCancel(DateTime gymNow) =>
+      (status == 'waiting' && groupClass.startsAt.isAfter(gymNow)) ||
+      (status == 'booked' && groupClass.startsAt.difference(gymNow) >= const Duration(hours: 2));
+
+  Map<String, Object?> get bookedWith => {
+    'kind': pass == null ? 'plan' : 'class_pass',
+    'class_pass': pass == null ? null : {'id': 51, 'name': pass},
+  };
+}
+
+final class _Timetable {
+  _Timetable(this.classes, this.bookings);
+
+  final List<_GroupClass> classes;
+
+  /// The member's places, oldest first.
+  final List<_ClassBooking> bookings;
+
+  _ClassBooking? placeIn(_GroupClass groupClass) =>
+      bookings.where((booking) => booking.groupClass == groupClass && booking.status != 'cancelled').firstOrNull;
+
+  int placesLeft(_GroupClass groupClass) =>
+      max(0, groupClass.capacity - groupClass.others - (placeIn(groupClass)?.status == 'booked' ? 1 : 0));
+
+  /// Visits on the pack held by places booked through the plan, still to come.
+  int visitsHeld(DateTime gymNow) => bookings
+      .where(
+        (booking) => booking.status == 'booked' && booking.pass == null && booking.groupClass.startsAt.isAfter(gymNow),
+      )
+      .length;
+
+  Map<String, Object?> describe(_GroupClass groupClass) {
+    final mine = placeIn(groupClass);
+    final canBook = mine == null && groupClass.refusal == null;
+    return {
+      ...groupClass.toJson(),
+      'places_left': placesLeft(groupClass),
+      'waiting': groupClass.othersWaiting + (mine?.status == 'waiting' ? 1 : 0),
+      'my_booking': mine == null ? null : {'id': mine.id, 'status': mine.status, 'booked_with': mine.bookedWith},
+      'can_book': canBook,
+      'why_not': mine == null ? groupClass.refusal : null,
+      'books_with': canBook
+          ? {
+              'kind': groupClass.pass == null ? 'plan' : 'class_pass',
+              'class_pass': groupClass.pass == null ? null : {'id': 51, 'name': groupClass.pass},
+            }
+          : null,
+    };
+  }
+
+  Map<String, Object?> bookingJson(_ClassBooking booking, DateTime gymNow) => {
+    'id': booking.id,
+    'status': booking.status,
+    'booked_with': booking.bookedWith,
+    'can_cancel': booking.canCancel(gymNow),
+    'class': booking.groupClass.toJson(),
   };
 }

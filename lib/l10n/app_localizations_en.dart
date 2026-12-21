@@ -2309,4 +2309,99 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get topicTrainingHint =>
       'Sessions booked, declined or cancelled, and reminders';
+
+  @override
+  String get classesTitle => 'Group classes';
+
+  @override
+  String get classesSeeTimetable => 'See the timetable';
+
+  @override
+  String get classesTimetableHint =>
+      'Book a place in a class in the next two weeks.';
+
+  @override
+  String get classesNone => 'No classes in the next two weeks.';
+
+  @override
+  String classPlacesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places left',
+      one: '1 place left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classFull => 'Full';
+
+  @override
+  String classWaitingCount(int count) {
+    return '$count waiting';
+  }
+
+  @override
+  String get classBook => 'Book a place';
+
+  @override
+  String get classJoinWaitlist => 'Join the waiting list';
+
+  @override
+  String classUsesPass(String pass) {
+    return 'Uses your $pass pass';
+  }
+
+  @override
+  String get classYouAreBooked => 'You\'re booked';
+
+  @override
+  String get classYouAreWaiting => 'You\'re on the waiting list';
+
+  @override
+  String get classYouCame => 'You came';
+
+  @override
+  String get classGiveUp => 'Give up your place';
+
+  @override
+  String get classLeaveWaitlist => 'Leave the waiting list';
+
+  @override
+  String get classGiveUpTitle => 'Give up your place?';
+
+  @override
+  String get classLeaveTitle => 'Leave the waiting list?';
+
+  @override
+  String get classBooked => 'Your place is booked.';
+
+  @override
+  String get classWaiting =>
+      'You\'re on the waiting list. We\'ll let you know if a place frees up.';
+
+  @override
+  String get classGivenUp => 'Your place is given up.';
+
+  @override
+  String get classLeftWaitlist => 'You left the waiting list.';
+
+  @override
+  String visitsHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count held for booked classes',
+      one: '1 held for a booked class',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get topicClasses => 'Group classes';
+
+  @override
+  String get topicClassesHint =>
+      'A place from the waiting list, classes moved or cancelled, reminders and class passes';
 }

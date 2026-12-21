@@ -37,6 +37,7 @@ Membership membershipFromJson(Map<String, dynamic> json) => Membership(
       ? [for (final branch in json.objects('branches')) branchFromJson(branch)]
       : const [],
   visitsRemaining: json.optional<int>('visits_remaining'),
+  visitsHeld: json.optional<int>('visits_held') ?? 0,
   freezeDaysAllowed: json.optional<int>('freeze_days_allowed') ?? 0,
   freezeDaysLeft: json.optional<int>('freeze_days_left') ?? 0,
   freezes: [for (final freeze in json.objects('freezes')) freezeFromJson(freeze)],

@@ -3826,6 +3826,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sessions booked, declined or cancelled, and reminders'**
   String get topicTrainingHint;
+
+  /// No description provided for @classesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group classes'**
+  String get classesTitle;
+
+  /// No description provided for @classesSeeTimetable.
+  ///
+  /// In en, this message translates to:
+  /// **'See the timetable'**
+  String get classesSeeTimetable;
+
+  /// No description provided for @classesTimetableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a place in a class in the next two weeks.'**
+  String get classesTimetableHint;
+
+  /// No description provided for @classesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes in the next two weeks.'**
+  String get classesNone;
+
+  /// No description provided for @classPlacesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 place left} other{{count} places left}}'**
+  String classPlacesLeft(int count);
+
+  /// No description provided for @classFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get classFull;
+
+  /// No description provided for @classWaitingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting'**
+  String classWaitingCount(int count);
+
+  /// No description provided for @classBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a place'**
+  String get classBook;
+
+  /// No description provided for @classJoinWaitlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the waiting list'**
+  String get classJoinWaitlist;
+
+  /// No description provided for @classUsesPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses your {pass} pass'**
+  String classUsesPass(String pass);
+
+  /// No description provided for @classYouAreBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re booked'**
+  String get classYouAreBooked;
+
+  /// No description provided for @classYouAreWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the waiting list'**
+  String get classYouAreWaiting;
+
+  /// No description provided for @classYouCame.
+  ///
+  /// In en, this message translates to:
+  /// **'You came'**
+  String get classYouCame;
+
+  /// No description provided for @classGiveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up your place'**
+  String get classGiveUp;
+
+  /// No description provided for @classLeaveWaitlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the waiting list'**
+  String get classLeaveWaitlist;
+
+  /// No description provided for @classGiveUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up your place?'**
+  String get classGiveUpTitle;
+
+  /// No description provided for @classLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the waiting list?'**
+  String get classLeaveTitle;
+
+  /// No description provided for @classBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your place is booked.'**
+  String get classBooked;
+
+  /// No description provided for @classWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the waiting list. We\'ll let you know if a place frees up.'**
+  String get classWaiting;
+
+  /// No description provided for @classGivenUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your place is given up.'**
+  String get classGivenUp;
+
+  /// No description provided for @classLeftWaitlist.
+  ///
+  /// In en, this message translates to:
+  /// **'You left the waiting list.'**
+  String get classLeftWaitlist;
+
+  /// No description provided for @visitsHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 held for a booked class} other{{count} held for booked classes}}'**
+  String visitsHeld(int count);
+
+  /// No description provided for @topicClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Group classes'**
+  String get topicClasses;
+
+  /// No description provided for @topicClassesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A place from the waiting list, classes moved or cancelled, reminders and class passes'**
+  String get topicClassesHint;
 }
 
 class _AppLocalizationsDelegate

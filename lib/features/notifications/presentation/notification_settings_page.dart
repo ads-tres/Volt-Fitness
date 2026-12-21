@@ -135,6 +135,7 @@ class _TopicSwitch extends ConsumerWidget {
   (String, String) _describe(AppLocalizations l10n) => switch (topic) {
     NotificationTopic.membership => (l10n.topicMembership, l10n.topicMembershipHint),
     NotificationTopic.training => (l10n.topicTraining, l10n.topicTrainingHint),
+    NotificationTopic.classes => (l10n.topicClasses, l10n.topicClassesHint),
     NotificationTopic.payments => (l10n.topicPayments, l10n.topicPaymentsHint),
     NotificationTopic.visits => (l10n.topicVisits, l10n.topicVisitsHint),
     NotificationTopic.announcements => (l10n.topicAnnouncements, l10n.topicAnnouncementsHint),

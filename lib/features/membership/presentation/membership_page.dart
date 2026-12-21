@@ -18,6 +18,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../attendance/presentation/visit_card.dart';
 import '../../home/data/dashboard_repository.dart';
 import '../../../core/localization/locale_controller.dart';
+import '../../classes/data/classes_repository.dart';
+import '../../classes/presentation/classes_section.dart';
 import '../../training/data/training_repository.dart';
 import '../../training/presentation/training_widgets.dart';
 import '../data/freeze_repository.dart';
@@ -45,7 +47,9 @@ class MembershipPage extends ConsumerWidget {
             ref
               ..invalidate(membershipsProvider)
               ..invalidate(trainingsProvider)
-              ..invalidate(trainingShopProvider);
+              ..invalidate(trainingShopProvider)
+              ..invalidate(timetableProvider)
+              ..invalidate(classBookingsProvider);
             await controller.refresh();
           },
           child: ListView(
@@ -72,6 +76,8 @@ class MembershipPage extends ConsumerWidget {
                 ),
               // Training is bought apart from a plan, so it shows either way.
               if (dashboard != null) const TrainingSection(),
+              // So are classes: a class pass is enough to book one.
+              if (dashboard != null) const ClassesSection(),
             ],
           ),
         ),
@@ -124,7 +130,13 @@ class _MembershipDetails extends ConsumerWidget {
               ],
               if (membership.visitsRemaining case final visits?) ...[
                 const SizedBox(height: 12),
-                Text(l10n.visitsLeft(visits), style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+                Text(
+                  [
+                    l10n.visitsLeft(visits),
+                    if (membership.visitsHeld > 0) l10n.visitsHeld(membership.visitsHeld),
+                  ].join(' · '),
+                  style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+                ),
               ],
               if (membership.freezeDaysAllowed > 0) ...[
                 const Divider(height: 24, color: AppColors.line),

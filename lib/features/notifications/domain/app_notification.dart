@@ -1,6 +1,6 @@
 /// What the member can turn pushes on or off for. The inbox keeps every
 /// notification either way.
-enum NotificationTopic { membership, training, payments, visits, announcements }
+enum NotificationTopic { membership, training, classes, payments, visits, announcements }
 
 /// The topic a notification type belongs to, by its prefix, so new types
 /// such as `membership_resumed` land in the right place. Null for types the
@@ -15,6 +15,9 @@ NotificationTopic? topicOf(String type) => switch (type) {
   // Sessions booked, declined, cancelled or coming, and packs running low
   // (ADR 0052 and 0059).
   _ when type.startsWith('training_') => NotificationTopic.training,
+  // Places, classes moved or cancelled, reminders, and class passes
+  // running low or ending (ADR 0055 and 0059).
+  _ when type.startsWith('class_') => NotificationTopic.classes,
   _ when type.startsWith('invoice_') || type.startsWith('payment_') => NotificationTopic.payments,
   _ when type.startsWith('visit_') => NotificationTopic.visits,
   _ => null,
