@@ -19,6 +19,10 @@ abstract final class AppRoutes {
   static const devices = '/profile/devices';
   static const branches = '/profile/branches';
   static const notificationSettings = '/profile/notifications';
+  /// A receipt: a payment the member made.
+  static String receipt(String id) => '/payments/receipts/$id';
+
+  /// An invoice the gym raised to the member, to pay.
   static String invoice(String id) => '/payments/invoices/$id';
 
   // Full-screen, above the tabs.

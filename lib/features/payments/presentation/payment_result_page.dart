@@ -69,7 +69,9 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
         unawaited(ref.read(dashboardProvider.notifier).refresh());
         ref
           ..invalidate(invoicesProvider)
+          ..invalidate(memberInvoicesProvider)
           ..invalidate(plansProvider);
+        if (attempt.memberInvoiceId case final invoiceId?) ref.invalidate(memberInvoiceProvider(invoiceId));
       }
       final keepWaiting = !attempt.status.isFinal && !_leftUnpaid && _checks < _maxChecks;
       if (keepWaiting) _next = Timer(_interval, _check);
@@ -104,16 +106,17 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
         primary: (l10n.retry, _retry),
       );
     } else if (status == PaymentStatus.succeeded) {
-      final endsOn = ref.watch(dashboardProvider).value?.membership?.endsOn;
+      // Paying an invoice leaves the plan's dates as they were.
+      final endsOn = attempt!.memberInvoiceId == null ? ref.watch(dashboardProvider).value?.membership?.endsOn : null;
       outcome = _Outcome(
         icon: Icons.check_rounded,
         color: brand.primary,
         title: l10n.resultSucceeded,
-        amount: attempt!.amount.format(languageCode),
+        amount: attempt.amount.format(languageCode),
         body: endsOn == null ? l10n.resultSucceededBody : l10n.resultSucceededUntil(ref.watch(dateTextProvider).date(endsOn)),
         primary: (l10n.done, () => context.go(AppRoutes.home)),
         secondary: switch (attempt.invoiceId) {
-          final invoiceId? => (l10n.viewReceipt, () => context.go(AppRoutes.invoice(invoiceId))),
+          final invoiceId? => (l10n.viewReceipt, () => context.go(AppRoutes.receipt(invoiceId))),
           null => (l10n.backToPayments, () => context.go(AppRoutes.payments)),
         },
       );

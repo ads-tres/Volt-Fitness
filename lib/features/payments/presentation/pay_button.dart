@@ -12,21 +12,30 @@ import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
 import '../data/billing_repository.dart';
 
-/// Pays an open invoice, or buys a plan: the API starts a Chapa payment and
+/// Pays what a membership or an invoice owes, or buys a plan: the API starts a Chapa payment and
 /// the checkout opens. Shows why when it can't start.
 class PayButton extends ConsumerStatefulWidget {
   const PayButton({
     super.key,
     required this.label,
     this.invoiceId,
+    this.memberInvoiceId,
     this.planId,
     this.promoCode,
     this.compact = false,
   })
-    : assert((invoiceId == null) != (planId == null), 'Pay an invoice or a plan, not both');
+    : assert(
+        (invoiceId == null ? 0 : 1) + (memberInvoiceId == null ? 0 : 1) + (planId == null ? 0 : 1) == 1,
+        'Pay a membership, an invoice or a plan: one of them',
+      );
 
   final String label;
+
+  /// The membership whose balance it pays (an `OutstandingInvoice`).
   final String? invoiceId;
+
+  /// An invoice the gym raised.
+  final String? memberInvoiceId;
   final String? planId;
 
   /// Buys the plan with this code, charged at its price.
@@ -47,7 +56,12 @@ class _PayButtonState extends ConsumerState<PayButton> {
     try {
       final attempt = await ref
           .read(billingRepositoryProvider)
-          .startPayment(invoiceId: widget.invoiceId, planId: widget.planId, promoCode: widget.promoCode);
+          .startPayment(
+            invoiceId: widget.invoiceId,
+            memberInvoiceId: widget.memberInvoiceId,
+            planId: widget.planId,
+            promoCode: widget.promoCode,
+          );
       if (mounted) unawaited(context.push(AppRoutes.checkout(attempt.id), extra: attempt));
     } on Failure catch (failure) {
       if (mounted) {

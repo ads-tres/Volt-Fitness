@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_am.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -985,6 +982,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open receipt'**
   String get openReceipt;
+
+  /// No description provided for @invoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get invoicesTitle;
+
+  /// No description provided for @invoicesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What your gym charged you for, such as a locker'**
+  String get invoicesSubtitle;
+
+  /// No description provided for @invoiceStatusPartPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Part paid'**
+  String get invoiceStatusPartPaid;
+
+  /// No description provided for @invoiceOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get invoiceOverdue;
+
+  /// No description provided for @invoiceRepeating.
+  ///
+  /// In en, this message translates to:
+  /// **'A repeating invoice'**
+  String get invoiceRepeating;
+
+  /// No description provided for @invoicePaidSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid so far'**
+  String get invoicePaidSoFar;
+
+  /// No description provided for @invoiceBalanceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Still owed'**
+  String get invoiceBalanceDue;
+
+  /// No description provided for @invoiceBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get invoiceBranch;
+
+  /// No description provided for @invoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get invoiceNote;
+
+  /// No description provided for @invoiceLineQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} × {price}'**
+  String invoiceLineQuantity(int quantity, String price);
+
+  /// No description provided for @invoicePayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay here with Chapa, or at the front desk.'**
+  String get invoicePayHint;
+
+  /// No description provided for @receiptNumberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt {number}'**
+  String receiptNumberTitle(String number);
 
   /// No description provided for @confirmPlanBody.
   ///

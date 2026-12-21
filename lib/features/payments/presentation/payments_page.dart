@@ -16,6 +16,7 @@ import '../../../core/time/date_text.dart';
 import '../../home/data/dashboard_repository.dart';
 import '../data/billing_repository.dart';
 import '../domain/billing.dart';
+import 'member_invoice_page.dart';
 import 'pay_button.dart';
 import 'plan_price.dart';
 
@@ -30,6 +31,8 @@ class PaymentsPage extends ConsumerWidget {
     final outstanding = ref.watch(dashboardProvider).value?.outstanding;
     final plans = ref.watch(plansProvider);
     final invoices = ref.watch(invoicesProvider);
+    // Invoices with something owed come first, before the plans.
+    final owing = ref.watch(memberInvoicesProvider).value?.any((invoice) => invoice.canPay) ?? false;
 
     return SoftBackground(
       child: SafeArea(
@@ -38,7 +41,8 @@ class PaymentsPage extends ConsumerWidget {
           onRefresh: () async {
             ref
               ..invalidate(plansProvider)
-              ..invalidate(invoicesProvider);
+              ..invalidate(invoicesProvider)
+              ..invalidate(memberInvoicesProvider);
             await ref.read(dashboardProvider.notifier).refresh();
           },
           child: ListView(
@@ -48,6 +52,7 @@ class PaymentsPage extends ConsumerWidget {
               ScreenHeader(title: l10n.navPayments, trailing: const LanguageMenu()),
               const SizedBox(height: 24),
               if (outstanding != null) ...[DueCard(outstanding: outstanding), const SizedBox(height: 28)],
+              if (owing) const _MemberInvoices(),
               SectionHeader(l10n.plansTitle),
               const PromoCodeField(),
               const SizedBox(height: 10),
@@ -73,6 +78,7 @@ class PaymentsPage extends ConsumerWidget {
                 _ => const _Loading(),
               },
               const SizedBox(height: 28),
+              if (!owing) const _MemberInvoices(),
               SectionHeader(l10n.historyTitle),
               switch (invoices) {
                 AsyncData(value: final list) when list.isEmpty => AppCard(
@@ -342,7 +348,7 @@ class _InvoiceRow extends ConsumerWidget {
     final dates = ref.watch(dateTextProvider);
     return AppCard(
       padding: const EdgeInsets.all(14),
-      onTap: () => context.go(AppRoutes.invoice(invoice.id)),
+      onTap: () => context.go(AppRoutes.receipt(invoice.id)),
       child: Row(
         children: [
           Container(
@@ -391,6 +397,43 @@ class InvoiceStatusText extends StatelessWidget {
       InvoiceStatus.unknown => (l10n.statusUnknown, AppColors.textTertiary),
     };
     return Text(label, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color, fontWeight: FontWeight.w600));
+  }
+}
+
+/// The invoices the gym raised (ADR 0071), those still owed on first.
+/// Nothing shows while there are none, as for most members.
+class _MemberInvoices extends ConsumerWidget {
+  const _MemberInvoices();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final invoices = ref.watch(memberInvoicesProvider);
+    return switch (invoices) {
+      AsyncData(value: final list) when list.isEmpty => const SizedBox.shrink(),
+      AsyncData(:final value) => Column(
+        key: const Key('member-invoices'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(l10n.invoicesTitle),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(l10n.invoicesSubtitle, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          for (final invoice in [...value.where((invoice) => invoice.canPay), ...value.where((invoice) => !invoice.canPay)])
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: MemberInvoiceRow(invoice: invoice)),
+          const SizedBox(height: 18),
+        ],
+      ),
+      AsyncError(:final error) => Padding(
+        padding: const EdgeInsets.only(bottom: 28),
+        child: LoadFailedCard(
+          failure: error is Failure ? error : const UnexpectedFailure(),
+          onRetry: () => ref.invalidate(memberInvoicesProvider),
+        ),
+      ),
+      _ => const SizedBox.shrink(),
+    };
   }
 }
 
