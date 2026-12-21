@@ -1,5 +1,5 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/app_driver.dart';
 
@@ -47,6 +47,8 @@ void main() {
 
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
+    // The plan's sheet closed as the checkout opened.
+    expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('89 days'), findsOneWidget);
     expect(find.text('Quarterly'), findsOneWidget);
     expect(find.text('Renew'), findsNothing);

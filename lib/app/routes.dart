@@ -25,6 +25,10 @@ abstract final class AppRoutes {
   /// An invoice the gym raised to the member, to pay.
   static String invoice(String id) => '/payments/invoices/$id';
 
+  /// Personal training: one the member has, and what the gym sells.
+  static String training(String id) => '/membership/training/$id';
+  static const buyTraining = '/membership/training-packages';
+
   // Full-screen, above the tabs.
   static String checkout(String attemptId) => '/checkout/$attemptId';
 

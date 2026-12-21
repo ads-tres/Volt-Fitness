@@ -22,6 +22,8 @@ import '../features/payments/presentation/invoice_page.dart';
 import '../features/payments/presentation/member_invoice_page.dart';
 import '../features/payments/presentation/payment_result_page.dart';
 import '../features/payments/presentation/payments_page.dart';
+import '../features/training/presentation/buy_training_page.dart';
+import '../features/training/presentation/training_page.dart';
 import '../features/gyms/presentation/branches_page.dart';
 import '../features/profile/presentation/devices_page.dart';
 import '../features/profile/presentation/profile_page.dart';
@@ -106,7 +108,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: AppRoutes.membership, builder: (context, state) => const MembershipPage()),
+              GoRoute(
+                path: AppRoutes.membership,
+                builder: (context, state) => const MembershipPage(),
+                routes: [
+                  GoRoute(path: 'training-packages', builder: (context, state) => const BuyTrainingPage()),
+                  GoRoute(
+                    path: 'training/:id',
+                    builder: (context, state) => TrainingPage(trainingId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(

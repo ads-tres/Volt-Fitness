@@ -11,6 +11,7 @@ import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
 import '../data/billing_repository.dart';
+import '../domain/billing.dart';
 
 /// Pays what a membership or an invoice owes, or buys a plan: the API starts a Chapa payment and
 /// the checkout opens. Shows why when it can't start.
@@ -21,12 +22,15 @@ class PayButton extends ConsumerStatefulWidget {
     this.invoiceId,
     this.memberInvoiceId,
     this.planId,
+    this.start,
+    this.closesSheet = false,
     this.promoCode,
     this.compact = false,
   })
     : assert(
-        (invoiceId == null ? 0 : 1) + (memberInvoiceId == null ? 0 : 1) + (planId == null ? 0 : 1) == 1,
-        'Pay a membership, an invoice or a plan: one of them',
+        (invoiceId == null ? 0 : 1) + (memberInvoiceId == null ? 0 : 1) + (planId == null ? 0 : 1) + (start == null ? 0 : 1) ==
+            1,
+        'Pay a membership, an invoice, a plan or something else: one of them',
       );
 
   final String label;
@@ -36,6 +40,13 @@ class PayButton extends ConsumerStatefulWidget {
 
   /// An invoice the gym raised.
   final String? memberInvoiceId;
+
+  /// Starts any other payment, such as buying training.
+  final Future<PaymentAttempt> Function(WidgetRef ref)? start;
+
+  /// Closes the sheet it is on as the checkout opens, so the sheet isn't
+  /// left open behind the result.
+  final bool closesSheet;
   final String? planId;
 
   /// Buys the plan with this code, charged at its price.
@@ -54,15 +65,21 @@ class _PayButtonState extends ConsumerState<PayButton> {
   Future<void> _pay() async {
     setState(() => _starting = true);
     try {
-      final attempt = await ref
-          .read(billingRepositoryProvider)
-          .startPayment(
-            invoiceId: widget.invoiceId,
-            memberInvoiceId: widget.memberInvoiceId,
-            planId: widget.planId,
-            promoCode: widget.promoCode,
-          );
-      if (mounted) unawaited(context.push(AppRoutes.checkout(attempt.id), extra: attempt));
+      final attempt = switch (widget.start) {
+        final start? => await start(ref),
+        null => await ref
+            .read(billingRepositoryProvider)
+            .startPayment(
+              invoiceId: widget.invoiceId,
+              memberInvoiceId: widget.memberInvoiceId,
+              planId: widget.planId,
+              promoCode: widget.promoCode,
+            ),
+      };
+      if (!mounted) return;
+      final router = GoRouter.of(context);
+      if (widget.closesSheet) Navigator.of(context).pop();
+      unawaited(router.push(AppRoutes.checkout(attempt.id), extra: attempt));
     } on Failure catch (failure) {
       if (mounted) {
         // A refusal names its reason, such as a plan free at the desk.

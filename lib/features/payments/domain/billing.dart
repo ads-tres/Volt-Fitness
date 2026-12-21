@@ -201,6 +201,8 @@ final class PaymentAttempt {
     this.returnUrl,
     this.invoiceId,
     this.memberInvoiceId,
+    this.trainingId,
+    this.forTraining = false,
     this.failureReason,
   });
 
@@ -221,5 +223,15 @@ final class PaymentAttempt {
 
   /// The [MemberInvoice] it pays, when it pays one (the link's `invoice_id`).
   final String? memberInvoiceId;
+
+  /// The training it pays for, or the training bought once paid
+  /// (`training_pack_id`).
+  final String? trainingId;
+
+  /// Buys or pays for training, not a plan (ADR 0053).
+  final bool forTraining;
+
+  /// Pays for a plan or what a membership owes, so its dates may change.
+  bool get forMembership => memberInvoiceId == null && !forTraining;
   final String? failureReason;
 }
