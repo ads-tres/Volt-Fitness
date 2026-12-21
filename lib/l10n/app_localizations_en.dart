@@ -852,7 +852,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The membership isn\'t valid at this branch';
 
   @override
-  String get deskReasonVisitsUsedUp => 'Every visit of the pack is used';
+  String get deskReasonVisitsUsedUp =>
+      'Every visit of the pack is used or held for booked classes';
 
   @override
   String get deskReasonAlreadyCheckedIn => 'Let in less than 5 minutes ago';
