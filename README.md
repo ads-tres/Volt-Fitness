@@ -62,6 +62,7 @@ never use the fake.
 | In the Student group (20% off) | `0977 77 77 77` | `123456`      |
 | Owes on invoices from the gym  | `0910 10 10 10` | `123456`      |
 | Has personal training          | `0920 20 20 20` | `123456`      |
+| Books group classes            | `0930 30 30 30` | `123456`      |
 | Number with no gym             | `0900 00 00 00` | `123456`      |
 | Wrong or expired code          | any             | anything else |
 | Too many wrong codes           | any             | 5 wrong codes, then 429 |
@@ -138,6 +139,30 @@ In the fake, every Bole Iron Gym member can buy 5 or 10 sessions with Dawit
 10 sessions left to book, one booked in two days, one asked for, and 2,000
 ETB owed. Trainers are free 07:00 to 10:00 and 17:00 to 20:00, never on
 Sundays.
+
+### Group classes
+
+The Membership tab has **Group classes**, with or without a plan, as a
+class pass is enough to book one: the member's places still to come
+(`GET class-bookings`, the gym platform's ADR 0055), booked or waiting, and
+**See the timetable**. The timetable (`GET classes`) lists the next two
+weeks' classes day by day, each with its trainer, branch, room, places left
+or how many wait, and the member's own place. **Book a place** (`POST
+classes/{id}/book`) books it, or, when the class is full, reads **Join the
+waiting list**. A class the member can't book says why, in the API's
+words (`why_not`), and one a class pass would pay for says so first ("Uses
+your 5 classes pass", ADR 0057). **Give up your place** and **Leave the
+waiting list** ask first, then `POST class-bookings/{id}/cancel`; a booked
+place can be given up up to 2 hours before, as the booking's `can_cancel`
+says. A visit pack shows the visits booked classes hold beside those left
+(`visits_held`, ADR 0063). `class_*` notifications, class passes' included,
+open the timetable, and Notification settings has a **Group classes**
+switch (the API's `classes` preference).
+
+In the fake, `0930 30 30 30` is on a visit pack at Bole Iron Gym, booked
+into Yoga tomorrow at 7:00 and waiting for a place in tomorrow's full HIIT.
+Zumba is full with nobody waiting, Pilates isn't in their plan, and Boxing
+would use a 5 classes pass. Other members see no classes.
 
 ### My photo
 
