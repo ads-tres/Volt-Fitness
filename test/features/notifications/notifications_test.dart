@@ -42,6 +42,10 @@ void main() {
     );
     expect(notificationRoute('class_pass_used_up', {'class_pass_id': '51'}), '/membership/class-pass-types');
     expect(topicOf('class_cancelled'), NotificationTopic.classes);
+    // A goal reached (ADR 0074) is under the training preference, but opens
+    // the member's progress.
+    expect(topicOf('progress_goal_reached'), NotificationTopic.training);
+    expect(notificationRoute('progress_goal_reached', {'goal_id': '41', 'measure': 'weight'}), '/home/progress');
     expect(notificationRoute('announcement', {}), isNull);
   });
 

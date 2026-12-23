@@ -15,6 +15,8 @@ NotificationTopic? topicOf(String type) => switch (type) {
   // Sessions booked, declined, cancelled or coming, and packs running low
   // (ADR 0052 and 0059).
   _ when type.startsWith('training_') => NotificationTopic.training,
+  // A goal reached is training news too (ADR 0074).
+  _ when type.startsWith('progress_') => NotificationTopic.training,
   // Places, classes moved or cancelled, reminders, and class passes
   // running low or ending (ADR 0055 and 0059).
   _ when type.startsWith('class_') => NotificationTopic.classes,

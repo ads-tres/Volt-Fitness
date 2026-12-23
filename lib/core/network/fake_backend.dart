@@ -52,7 +52,9 @@ final class FakeBackend implements HttpClientAdapter {
   static const invoicesPhone = '+251910101010';
 
   /// Has personal training with Dawit (ADR 0052): 5 sessions left to book,
-  /// one booked and one asked for, and 2,000 ETB still owed.
+  /// one booked and one asked for, and 2,000 ETB still owed. Has measured
+  /// their weight and waist three times (ADR 0074), once with Dawit, who set
+  /// them a weight goal; a waist goal is reached.
   static const trainingPhone = '+251920202020';
 
   /// Books group classes (ADR 0055) on a visit pack: booked into Yoga
@@ -114,6 +116,12 @@ final class FakeBackend implements HttpClientAdapter {
   /// `phone|gym` to the member's training there, newest first.
   final _trainings = <String, List<_Training>>{};
   var _nextSessionId = 900;
+
+  /// `phone|gym` to the member's measurements and goals there.
+  final _measurements = <String, List<_Measurement>>{};
+  final _goals = <String, List<_Goal>>{};
+  var _nextMeasurementId = 320;
+  var _nextGoalId = 50;
 
   /// `phone|gym` to the timetable there and the member's places.
   final _timetables = <String, _Timetable>{};
@@ -289,6 +297,35 @@ final class FakeBackend implements HttpClientAdapter {
       ('POST', final path) when _payClassPass.hasMatch(path) => _inGym(
         request,
         (phone, gym) => _payClassPassOwed(request, phone, gym, _payClassPass.firstMatch(path)!.group(1)!),
+      ),
+      ('GET', '/progress') => _inGym(request, (phone, gym) => _json(200, {'data': _progressOverview(phone, gym)})),
+      ('GET', '/measurements') => _inGym(request, (phone, gym) {
+        final measure = request.query['measure'];
+        final all = _measurementsFor(phone, gym);
+        final list = measure == null
+            ? ([...all]..sort((a, b) => b.compareTo(a)))
+            : ([...all.where((measurement) => measurement.values.containsKey(measure))]..sort((a, b) => a.compareTo(b)));
+        return _json(200, {
+          'data': [for (final measurement in list) measurement.toJson()],
+          'meta': {'current_page': 1, 'last_page': 1, 'total': list.length},
+        });
+      }),
+      ('POST', '/measurements') => _inGym(request, (phone, gym) => _recordMeasurements(request, phone, gym)),
+      ('DELETE', final path) when _oneMeasurement.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _deleteMeasurement(request, phone, gym, _oneMeasurement.firstMatch(path)!.group(1)!),
+      ),
+      ('GET', '/goals') => _inGym(request, (phone, gym) {
+        final goals = [..._goalsFor(phone, gym)]
+          ..sort((a, b) => a.isOpen == b.isOpen ? b.id.compareTo(a.id) : (a.isOpen ? -1 : 1));
+        return _json(200, {
+          'data': [for (final goal in goals) _goalJson(phone, gym, goal)],
+        });
+      }),
+      ('POST', '/goals') => _inGym(request, (phone, gym) => _setGoal(request, phone, gym)),
+      ('POST', final path) when _stopGoal.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _stopGoalOf(request, phone, gym, _stopGoal.firstMatch(path)!.group(1)!),
       ),
       ('GET', '/my-data') => _inGym(request, (phone, gym) => _myData(request, phone, gym)),
       ('GET', '/payments') => _inGym(request, (phone, gym) => _json(200, {
@@ -666,6 +703,8 @@ final class FakeBackend implements HttpClientAdapter {
   static final _buyTraining = RegExp(r'^/training-packages/(\d+)/purchase$');
   static final _cancelSession = RegExp(r'^/training-sessions/(\d+)/cancel$');
   static final _bookClass = RegExp(r'^/classes/(\d+)/book$');
+  static final _oneMeasurement = RegExp(r'^/measurements/(\d+)$');
+  static final _stopGoal = RegExp(r'^/goals/(\d+)/stop$');
   static final _buyClassPass = RegExp(r'^/class-pass-types/(\d+)/purchase$');
   static final _payClassPass = RegExp(r'^/class-passes/(\d+)/payment-link$');
   static final _cancelClassBooking = RegExp(r'^/class-bookings/(\d+)/cancel$');
@@ -1147,6 +1186,216 @@ final class FakeBackend implements HttpClientAdapter {
     );
     _links[link.id] = link;
     return _json(201, {'data': link.toJson()});
+  }
+
+  // Progress
+
+  /// The measures, as the API's Measure enum: key, label, unit, least,
+  /// most and decimals.
+  static const _measures = [
+    ('weight', 'Weight', 'kg', 20.0, 400.0, 1),
+    ('height', 'Height', 'cm', 50.0, 250.0, 1),
+    ('body_fat', 'Body fat', '%', 2.0, 75.0, 1),
+    ('muscle_mass', 'Muscle mass', 'kg', 5.0, 200.0, 1),
+    ('waist', 'Waist', 'cm', 30.0, 250.0, 1),
+    ('chest', 'Chest', 'cm', 40.0, 250.0, 1),
+    ('hips', 'Hips', 'cm', 40.0, 250.0, 1),
+    ('arm', 'Arm', 'cm', 10.0, 100.0, 1),
+    ('thigh', 'Thigh', 'cm', 20.0, 150.0, 1),
+    ('resting_heart_rate', 'Resting heart rate', 'bpm', 25.0, 220.0, 0),
+  ];
+
+  /// [trainingPhone]'s measurements at Bole Iron Gym, the middle ones by
+  /// Dawit; empty for anyone else.
+  List<_Measurement> _measurementsFor(String phone, String gym) => _measurements.putIfAbsent(_key(phone, gym), () {
+    if (phone != trainingPhone || gym != _boleIronGym['id']) return [];
+    final today = DateTime(_today.year, _today.month, _today.day);
+    DateTime day(int offset) => today.add(Duration(days: offset));
+    return [
+      _Measurement(301, day(-60), {'weight': 82.0, 'height': 175.0, 'waist': 92.0}),
+      _Measurement(
+        302,
+        day(-30),
+        {'weight': 80.4, 'body_fat': 24.5, 'waist': 90.0},
+        note: 'After the first month',
+        recordedBy: _dawit,
+      ),
+      _Measurement(303, day(-5), {'weight': 79.1, 'waist': 88.5}),
+    ];
+  });
+
+  /// Dawit's weight goal for [trainingPhone], and their own waist goal,
+  /// reached.
+  List<_Goal> _goalsFor(String phone, String gym) => _goals.putIfAbsent(_key(phone, gym), () {
+    if (phone != trainingPhone || gym != _boleIronGym['id']) return [];
+    final today = DateTime(_today.year, _today.month, _today.day);
+    return [
+      _Goal(40, 'waist', 92.0, 90.0)..reachedAt = today.subtract(const Duration(days: 30)),
+      _Goal(41, 'weight', 82.0, 76.0, byOn: today.add(const Duration(days: 60)), setBy: _dawit),
+    ];
+  });
+
+  /// Each measure's latest (and first) value: (taken on, value).
+  Map<String, ((DateTime, double), (DateTime, double))> _latestOf(String phone, String gym) {
+    final ordered = [..._measurementsFor(phone, gym)]..sort((a, b) => a.compareTo(b));
+    final result = <String, ((DateTime, double), (DateTime, double))>{};
+    for (final measurement in ordered) {
+      for (final MapEntry(:key, :value) in measurement.values.entries) {
+        final first = result[key]?.$2 ?? (measurement.takenOn, value);
+        result[key] = ((measurement.takenOn, value), first);
+      }
+    }
+    return result;
+  }
+
+  Map<String, Object?> _progressOverview(String phone, String gym) {
+    final latest = _latestOf(phone, gym);
+    final weight = latest['weight']?.$1.$2;
+    final height = latest['height']?.$1.$2;
+    return {
+      'measures': [
+        for (final (key, label, unit, least, most, decimals) in _measures)
+          {'key': key, 'label': label, 'unit': unit, 'least': least, 'most': most, 'decimals': decimals},
+      ],
+      'latest': {
+        for (final MapEntry(:key, value: ((takenOn, value), (firstOn, firstValue))) in latest.entries)
+          key: {
+            'value': value,
+            'taken_on': _iso(takenOn),
+            'first_value': firstValue,
+            'first_taken_on': _iso(firstOn),
+            'change': double.parse((value - firstValue).toStringAsFixed(1)),
+          },
+      },
+      'bmi': weight != null && height != null ? double.parse((weight / pow(height / 100, 2)).toStringAsFixed(1)) : null,
+      'goals': [
+        for (final goal in _goalsFor(phone, gym))
+          if (goal.isOpen) _goalJson(phone, gym, goal),
+      ],
+    };
+  }
+
+  Map<String, Object?> _goalJson(String phone, String gym, _Goal goal) {
+    final latest = _latestOf(phone, gym)[goal.measure]?.$1.$2;
+    final today = DateTime(_today.year, _today.month, _today.day);
+    final span = goal.start - goal.target;
+    return {
+      'id': goal.id,
+      'measure': goal.measure,
+      'unit': _measures.firstWhere((measure) => measure.$1 == goal.measure).$3,
+      'start_value': goal.start,
+      'target': goal.target,
+      'latest_value': latest,
+      'progress': goal.reachedAt != null
+          ? 1.0
+          : latest == null || span == 0
+          ? 0.0
+          : ((goal.start - latest) / span).clamp(0.0, 1.0),
+      'by_on': goal.byOn == null ? null : _iso(goal.byOn!),
+      'status': goal.reachedAt != null
+          ? 'reached'
+          : goal.stoppedAt != null
+          ? 'stopped'
+          : goal.byOn != null && goal.byOn!.isBefore(today)
+          ? 'missed'
+          : 'active',
+      'set_by': goal.setBy,
+      'set_at': null,
+      'reached_at': goal.reachedAt?.toUtc().toIso8601String(),
+      'stopped_at': goal.stoppedAt?.toUtc().toIso8601String(),
+    };
+  }
+
+  ResponseBody _recordMeasurements(_Request request, String phone, String gym) {
+    ResponseBody refuse(String field, String message) =>
+        _error(422, 'VALIDATION_FAILED', message, request, errors: {field: [message]});
+    final day = DateTime.tryParse('${request.body['taken_on']}');
+    if (day == null) return refuse('taken_on', 'The taken on field must match the format Y-m-d.');
+    if (day.isAfter(DateTime(_today.year, _today.month, _today.day))) {
+      return refuse('taken_on', "The day can't be in the future.");
+    }
+    final values = <String, double>{};
+    for (final (key, label, unit, least, most, decimals) in _measures) {
+      final value = request.body[key];
+      if (value == null) continue;
+      if (value is! num) return refuse(key, 'The $key field must be a number.');
+      if (value < least || value > most) {
+        return refuse(key, '$label must be from ${least.toStringAsFixed(0)} to ${most.toStringAsFixed(0)} $unit.');
+      }
+      values[key] = double.parse(value.toStringAsFixed(decimals));
+    }
+    if (values.isEmpty) return refuse('measures', 'Fill in at least one measurement.');
+    final note = request.body['note'] is String ? request.body['note'] as String : null;
+    final measurement = _Measurement(_nextMeasurementId++, day, values, note: note);
+    _measurementsFor(phone, gym).add(measurement);
+    // A goal the latest value now reaches is marked, and the member told.
+    final latest = _latestOf(phone, gym);
+    for (final goal in _goalsFor(phone, gym).where((goal) => goal.isOpen)) {
+      final now = latest[goal.measure]?.$1.$2;
+      if (now == null) continue;
+      final reached = goal.target < goal.start ? now <= goal.target : now >= goal.target;
+      if (!reached) continue;
+      goal.reachedAt = _now();
+      final (_, label, unit, _, _, decimals) = _measures.firstWhere((measure) => measure.$1 == goal.measure);
+      _notify(
+        phone,
+        gym,
+        'progress_goal_reached',
+        'Goal reached',
+        'You reached your ${label.toLowerCase()} goal of ${goal.target.toStringAsFixed(decimals)} $unit. Well done!',
+        data: {'goal_id': '${goal.id}', 'measure': goal.measure},
+      );
+    }
+    return _json(201, {'data': measurement.toJson()});
+  }
+
+  ResponseBody _deleteMeasurement(_Request request, String phone, String gym, String id) {
+    final all = _measurementsFor(phone, gym);
+    final measurement = all.where((measurement) => '${measurement.id}' == id).firstOrNull;
+    if (measurement == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    if (measurement.recordedBy != null) {
+      return _error(403, 'FORBIDDEN', 'Only the staff member who recorded it, an owner or a manager can delete it.', request);
+    }
+    all.remove(measurement);
+    return _noContent();
+  }
+
+  ResponseBody _setGoal(_Request request, String phone, String gym) {
+    ResponseBody refuse(String field, String message) =>
+        _error(422, 'VALIDATION_FAILED', message, request, errors: {field: [message]});
+    final key = request.body['measure'];
+    final measure = _measures.where((measure) => measure.$1 == key).firstOrNull;
+    if (measure == null) return refuse('measure', 'The selected measure is invalid.');
+    final (_, label, unit, least, most, decimals) = measure;
+    final latest = _latestOf(phone, gym)[key]?.$1.$2;
+    if (latest == null) return refuse('measure', 'Record a measurement first: a goal starts from it.');
+    if (_goalsFor(phone, gym).any((goal) => goal.isOpen && goal.measure == key)) {
+      return refuse('measure', 'There is already an open goal for this. Stop it first.');
+    }
+    final target = request.body['target'];
+    if (target is! num) return refuse('target', 'The target field must be a number.');
+    if (target < least || target > most) {
+      return refuse('target', '$label must be from ${least.toStringAsFixed(0)} to ${most.toStringAsFixed(0)} $unit.');
+    }
+    if (double.parse(target.toStringAsFixed(decimals)) == latest) return refuse('target', 'This target is already reached.');
+    final byOn = request.body['by_on'] == null ? null : DateTime.tryParse('${request.body['by_on']}');
+    if (byOn != null && byOn.isBefore(DateTime(_today.year, _today.month, _today.day))) {
+      return refuse('by_on', 'Choose a day that hasn\'t passed.');
+    }
+    final goal = _Goal(_nextGoalId++, key as String, latest, target.toDouble(), byOn: byOn);
+    _goalsFor(phone, gym).add(goal);
+    return _json(201, {'data': _goalJson(phone, gym, goal)});
+  }
+
+  ResponseBody _stopGoalOf(_Request request, String phone, String gym, String id) {
+    final goal = _goalsFor(phone, gym).where((goal) => '${goal.id}' == id).firstOrNull;
+    if (goal == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    if (!goal.isOpen) {
+      const reason = 'This goal is no longer open.';
+      return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'goal': [reason]});
+    }
+    goal.stoppedAt = _now();
+    return _json(200, {'data': _goalJson(phone, gym, goal)});
   }
 
   // Group classes
@@ -2814,4 +3063,53 @@ final class _ClassPass {
   final int priceMinor;
   int used;
   int paidMinor;
+}
+
+/// A day's measurements in the fake; [recordedBy] is the staff member, or
+/// null when the member recorded them.
+final class _Measurement implements Comparable<_Measurement> {
+  _Measurement(this.id, this.takenOn, this.values, {this.note, this.recordedBy});
+
+  final int id;
+  final DateTime takenOn;
+  final Map<String, double> values;
+  final String? note;
+  final Map<String, Object?>? recordedBy;
+
+  /// Oldest first, by day then by id.
+  @override
+  int compareTo(_Measurement other) {
+    final byDay = takenOn.compareTo(other.takenOn);
+    return byDay != 0 ? byDay : id.compareTo(other.id);
+  }
+
+  Map<String, Object?> toJson() {
+    final weight = values['weight'];
+    final height = values['height'];
+    return {
+      'id': id,
+      'taken_on': FakeBackend._iso(takenOn),
+      'values': values,
+      'bmi': weight != null && height != null ? double.parse((weight / pow(height / 100, 2)).toStringAsFixed(1)) : null,
+      'note': note,
+      'recorded_by': recordedBy,
+      'created_at': takenOn.toUtc().toIso8601String(),
+    };
+  }
+}
+
+/// A goal in the fake: from [start] to [target], set by staff or not.
+final class _Goal {
+  _Goal(this.id, this.measure, this.start, this.target, {this.byOn, this.setBy});
+
+  final int id;
+  final String measure;
+  final double start;
+  final double target;
+  final DateTime? byOn;
+  final Map<String, Object?>? setBy;
+  DateTime? reachedAt;
+  DateTime? stoppedAt;
+
+  bool get isOpen => reachedAt == null && stoppedAt == null;
 }

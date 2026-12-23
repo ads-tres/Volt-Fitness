@@ -2271,7 +2271,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get topicTrainingHint =>
-      'የተያዙ፣ ውድቅ የተደረጉ ወይም የተሰረዙ ክፍለ ጊዜዎች እና ማስታወሻዎች';
+      'የተያዙ፣ ውድቅ የተደረጉ ወይም የተሰረዙ ክፍለ ጊዜዎች፣ ማስታወሻዎች እና የተሳኩ ግቦች';
 
   @override
   String get classesTitle => 'የቡድን ስልጠናዎች';
@@ -2429,4 +2429,116 @@ class AppLocalizationsAm extends AppLocalizations {
   String promoUntil(String date) {
     return 'እስከ $date';
   }
+
+  @override
+  String get progressTitle => 'እድገት';
+
+  @override
+  String get progressCardEmpty => 'ክብደትዎን፣ ወገብዎንና ሌሎችንም ይከታተሉ፤ ግቦችም ያስቀምጡ።';
+
+  @override
+  String progressSince(String date) {
+    return 'ከ$date ጀምሮ';
+  }
+
+  @override
+  String progressBmi(String bmi) {
+    return 'BMI $bmi';
+  }
+
+  @override
+  String get progressRecord => 'ልኬቶችን መዝግብ';
+
+  @override
+  String get progressDay => 'ቀን';
+
+  @override
+  String get progressNote => 'ማስታወሻ (አማራጭ)';
+
+  @override
+  String get progressSave => 'አስቀምጥ';
+
+  @override
+  String get progressSaved => 'ልኬቶቹ ተመዝግበዋል።';
+
+  @override
+  String get progressMore => 'ሌሎች ልኬቶች';
+
+  @override
+  String get progressGoals => 'ግቦች';
+
+  @override
+  String get progressSetGoal => 'ግብ አስቀምጥ';
+
+  @override
+  String get progressStopGoal => 'ግቡን አቁም';
+
+  @override
+  String get progressStopGoalTitle => 'ይህን ግብ መከታተል ያቆማሉ?';
+
+  @override
+  String get progressGoalStopped => 'ግቡ ቆሟል።';
+
+  @override
+  String get progressGoalSet => 'ግቡ ተቀምጧል።';
+
+  @override
+  String progressGoalBy(String date) {
+    return 'እስከ $date';
+  }
+
+  @override
+  String progressGoalSetBy(String name) {
+    return 'በ$name የተቀመጠ';
+  }
+
+  @override
+  String get progressGoalActive => 'በሂደት ላይ';
+
+  @override
+  String get progressGoalReached => 'ግቡ ተሳክቷል';
+
+  @override
+  String get progressGoalMissed => 'አልተሳካም';
+
+  @override
+  String get progressGoalStatusStopped => 'ቆሟል';
+
+  @override
+  String get progressGoalMeasure => 'ልኬት';
+
+  @override
+  String get progressGoalTarget => 'ዒላማ';
+
+  @override
+  String get progressGoalByOptional => 'እስከ ቀን (አማራጭ)';
+
+  @override
+  String get progressGoalNoDay => 'ቀን የለም';
+
+  @override
+  String get progressGoalNeedsMeasurement => 'መጀመሪያ ልኬት ይመዝግቡ፤ ግቡ ከእሱ ይጀምራል።';
+
+  @override
+  String get progressMeasurements => 'ልኬቶች';
+
+  @override
+  String get progressNoMeasurements => 'እስካሁን ምንም ልኬት የለም።';
+
+  @override
+  String progressRecordedBy(String name) {
+    return 'በ$name የተመዘገበ';
+  }
+
+  @override
+  String get progressDelete => 'አጥፋ';
+
+  @override
+  String get progressDeleteTitle => 'ይህን ልኬት ያጠፋሉ?';
+
+  @override
+  String get progressDeleted => 'ልኬቱ ጠፍቷል።';
+
+  @override
+  String get progressOverTime => 'በጊዜ ሂደት';
 }

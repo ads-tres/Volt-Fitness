@@ -10,6 +10,7 @@ String? notificationRoute(String type, Map<String, String> data) => switch (topi
   // A branch closing, keeping other hours or reopening: its hours.
   _ when type.startsWith('branch_') => AppRoutes.branches,
   NotificationTopic.membership => AppRoutes.membership,
+  NotificationTopic.training when type.startsWith('progress_') => AppRoutes.progress,
   NotificationTopic.training => switch (data['training_pack_id']) {
     final trainingId? => AppRoutes.training(trainingId),
     null => AppRoutes.membership,
