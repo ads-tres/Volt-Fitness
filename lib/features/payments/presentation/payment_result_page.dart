@@ -75,7 +75,11 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
           ..invalidate(trainingsProvider)
           ..invalidate(classPassesProvider)
           ..invalidate(timetableProvider)
+          ..invalidate(memberPromoCodesProvider)
           ..invalidate(plansProvider);
+        // A code bought with may now be used up (a member's own is used
+        // once), so it isn't kept for the next purchase.
+        ref.read(promoCodeProvider.notifier).remove();
         if (attempt.trainingId case final trainingId?) ref.invalidate(trainingProvider(trainingId));
         if (attempt.memberInvoiceId case final invoiceId?) ref.invalidate(memberInvoiceProvider(invoiceId));
       }

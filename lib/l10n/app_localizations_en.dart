@@ -2458,4 +2458,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String classPassBooked(int count) {
     return '$count booked';
   }
+
+  @override
+  String get promoYourCodes => 'Your codes';
+
+  @override
+  String promoOff(String discount) {
+    return '$discount off';
+  }
+
+  @override
+  String promoUntil(String date) {
+    return 'until $date';
+  }
 }

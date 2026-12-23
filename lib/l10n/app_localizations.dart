@@ -4042,6 +4042,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} booked'**
   String classPassBooked(int count);
+
+  /// No description provided for @promoYourCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your codes'**
+  String get promoYourCodes;
+
+  /// No description provided for @promoOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{discount} off'**
+  String promoOff(String discount);
+
+  /// No description provided for @promoUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {date}'**
+  String promoUntil(String date);
 }
 
 class _AppLocalizationsDelegate

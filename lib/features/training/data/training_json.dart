@@ -81,6 +81,7 @@ TrainingPackage trainingPackageFromJson(Map<String, dynamic> json) => TrainingPa
   pricePerSession: _money(json.optional<Map<String, dynamic>>('price_per_session')),
   yourPrice: _money(json.optional<Map<String, dynamic>>('your_price')),
   discountName: json.optional<Map<String, dynamic>>('your_discount')?.optional<String>('name'),
+  discountFromCode: json.optional<Map<String, dynamic>>('your_discount')?.optional<String>('source') == 'promo_code',
   branches: [
     for (final branch in json.objects('branches'))
       TrainingBranch(

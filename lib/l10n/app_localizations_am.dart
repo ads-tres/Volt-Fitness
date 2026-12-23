@@ -2416,4 +2416,17 @@ class AppLocalizationsAm extends AppLocalizations {
   String classPassBooked(int count) {
     return '$count ተይዟል';
   }
+
+  @override
+  String get promoYourCodes => 'የእርስዎ ኮዶች';
+
+  @override
+  String promoOff(String discount) {
+    return '$discount ቅናሽ';
+  }
+
+  @override
+  String promoUntil(String date) {
+    return 'እስከ $date';
+  }
 }

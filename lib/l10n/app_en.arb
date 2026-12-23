@@ -836,5 +836,10 @@
   "classPassLeftToBook": "{left} of {count} classes left to book",
   "@classPassLeftToBook": {"placeholders": {"left": {"type": "int"}, "count": {"type": "int"}}},
   "classPassBooked": "{count} booked",
-  "@classPassBooked": {"placeholders": {"count": {"type": "int"}}}
+  "@classPassBooked": {"placeholders": {"count": {"type": "int"}}},
+  "promoYourCodes": "Your codes",
+  "promoOff": "{discount} off",
+  "@promoOff": {"placeholders": {"discount": {"type": "String"}}},
+  "promoUntil": "until {date}",
+  "@promoUntil": {"placeholders": {"date": {"type": "String"}}}
 }

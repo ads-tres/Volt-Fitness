@@ -108,6 +108,7 @@ ClassPassType classPassTypeFromJson(Map<String, dynamic> json) => ClassPassType(
   pricePerClass: _money(json.optional<Map<String, dynamic>>('price_per_class')),
   yourPrice: _money(json.optional<Map<String, dynamic>>('your_price')),
   discountName: json.optional<Map<String, dynamic>>('your_discount')?.optional<String>('name'),
+  discountFromCode: json.optional<Map<String, dynamic>>('your_discount')?.optional<String>('source') == 'promo_code',
   coversEveryClass: json.optional<bool>('covers_every_class') ?? true,
   classTypes: _names(json),
   branches: [
