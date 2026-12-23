@@ -106,7 +106,7 @@ void main() {
     expect(find.textContaining('Pay link texted to'), findsOneWidget);
 
     await openPayment(tester);
-    expect(find.text('A pay link for this membership is already open.'), findsOneWidget);
+    expect(find.text('A pay link for this is already open.'), findsOneWidget);
     await tester.ensureVisible(find.text('Text the pay link again'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Text the pay link again'));

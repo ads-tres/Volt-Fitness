@@ -19,10 +19,16 @@ import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/paged_list.dart';
 import '../../desk/data/member_search.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../desk/presentation/member_photo_sheet.dart';
 import '../../desk/presentation/new_member_sheet.dart';
+import '../../invoices/data/desk_invoices_repository.dart';
+import '../../invoices/domain/desk_invoice.dart';
+import '../../invoices/presentation/invoice_sheet.dart';
+import '../../invoices/presentation/invoice_tile.dart';
+import '../../invoices/presentation/raise_invoice_sheet.dart';
 import '../../memberships/data/desk_memberships_repository.dart';
 import '../../memberships/presentation/membership_sheet.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
@@ -39,8 +45,11 @@ final memberHistoryProvider = FutureProvider.autoDispose.family<List<DeskMembers
   (ref, memberId) => ref.read(deskMembershipsRepositoryProvider).history(memberId),
 );
 
+/// All of the member's invoices.
+InvoiceQuery _invoicesOf(int memberId) => (memberId: memberId, filter: InvoiceFilter.all);
+
 /// One member in full: who they are, what they can do at the desk, and
-/// their memberships, payments and visits. Each part loads on its own, so
+/// their memberships, invoices, payments and visits. Each part loads on its own, so
 /// one failing doesn't hide the others.
 class MemberPage extends ConsumerStatefulWidget {
   const MemberPage({super.key, required this.memberId});
@@ -60,7 +69,8 @@ class _MemberPageState extends ConsumerState<MemberPage> {
   void _reload() {
     ref
       ..invalidate(memberProfileProvider(_id))
-      ..invalidate(memberHistoryProvider(_id));
+      ..invalidate(memberHistoryProvider(_id))
+      ..invalidate(deskInvoicesProvider(_invoicesOf(_id)));
     unawaited(ref.read(memberPaymentsProvider(_id).notifier).refresh());
     unawaited(ref.read(memberVisitsProvider(_id).notifier).refresh());
   }
@@ -136,7 +146,10 @@ class _MemberPageState extends ConsumerState<MemberPage> {
               const SizedBox(height: 16),
               _Actions(profile: value, checkingIn: _checkingIn, onCheckIn: _checkIn, onChanged: _reload),
               _Memberships(memberId: _id),
-              if (ref.watch(deskRolesProvider).maySeePayments) _Payments(memberId: _id),
+              if (ref.watch(deskRolesProvider).maySeePayments) ...[
+                _Invoices(memberId: _id, onChanged: _reload),
+                _Payments(memberId: _id),
+              ],
               _Visits(memberId: _id),
               _Details(profile: value),
             ],
@@ -309,6 +322,14 @@ class _Actions extends ConsumerWidget {
             icon: const Icon(Icons.autorenew_rounded, size: 18),
             label: Text(l10n.deskSellPlan),
           ),
+        if (roles.maySell)
+          OutlinedButton.icon(
+            key: const Key('member-page-invoice'),
+            style: style,
+            onPressed: () => showRaiseInvoiceSheet(context, member, onChanged: onChanged),
+            icon: const Icon(Icons.request_quote_outlined, size: 18),
+            label: Text(l10n.deskRaiseInvoice),
+          ),
         if (roles.mayCancel)
           OutlinedButton.icon(
             key: const Key('member-page-data'),
@@ -358,11 +379,6 @@ class _Section extends StatelessWidget {
   );
 }
 
-const _sectionLoading = Padding(
-  padding: EdgeInsets.all(16),
-  child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
-);
-
 class _Memberships extends ConsumerWidget {
   const _Memberships({required this.memberId});
 
@@ -407,8 +423,37 @@ class _Memberships extends ConsumerWidget {
             onRetry: () => ref.invalidate(memberHistoryProvider(memberId)),
           ),
         ],
-        _ => const [_sectionLoading],
+        _ => const [listLoading],
       },
+    );
+  }
+}
+
+class _Invoices extends ConsumerWidget {
+  const _Invoices({required this.memberId, required this.onChanged});
+
+  final int memberId;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final invoices = ref.watch(deskInvoicesProvider(_invoicesOf(memberId)));
+    final notifier = ref.read(deskInvoicesProvider(_invoicesOf(memberId)).notifier);
+    return _Section(
+      title: l10n.invoicesTitle,
+      icon: Icons.request_quote_outlined,
+      children: [
+        if (invoices.items.isEmpty && !invoices.isLoading && invoices.failure == null)
+          Text(l10n.deskInvoiceNone, style: Theme.of(context).textTheme.bodyMedium),
+        for (final invoice in invoices.items)
+          DeskInvoiceTile(
+            key: Key('invoice-${invoice.id}'),
+            invoice: invoice,
+            onTap: () => showDeskInvoiceSheet(context, invoice, onChanged: onChanged),
+          ),
+        ...pagedFooter(context, invoices, notifier.loadMore, notifier.refresh),
+      ],
     );
   }
 }
@@ -444,14 +489,20 @@ class _Payments extends ConsumerWidget {
               ].join(' · '),
             ),
             subtitle: Text(
-              [dates.date(receipt.paidOn), paymentMethodName(l10n, receipt.method), ?receipt.planName].join(' · '),
+              [
+                dates.date(receipt.paidOn),
+                paymentMethodName(l10n, receipt.method),
+                ?receipt.paidFor,
+                if (receipt.invoiceNumber case final number?) l10n.invoiceTitle(number),
+                if (receipt.saleNumber case final number?) l10n.receiptShopSale(number),
+              ].join(' · '),
             ),
             trailing: Text(
               '${receipt.isRefund ? '−' : ''}${receipt.amount.format(languageCode)}',
               style: textTheme.titleSmall?.copyWith(decoration: receipt.voided ? TextDecoration.lineThrough : null),
             ),
           ),
-        ..._pageFooter(context, payments, notifier.loadMore, notifier.refresh),
+        ...pagedFooter(context, payments, notifier.loadMore, notifier.refresh),
       ],
     );
   }
@@ -487,22 +538,11 @@ class _Visits extends ConsumerWidget {
             ),
             subtitle: Text([?visit.branchName, if (!visit.letIn) deskReason(l10n, visit.reasonCode)].join(' · ')),
           ),
-        ..._pageFooter(context, visits, notifier.loadMore, notifier.refresh),
+        ...pagedFooter(context, visits, notifier.loadMore, notifier.refresh),
       ],
     );
   }
 }
-
-/// The loading spinner, error card or Load more under a paged list.
-List<Widget> _pageFooter<T>(BuildContext context, PagedList<T> list, VoidCallback loadMore, VoidCallback retry) => [
-  if (list.failure case final failure?) LoadFailedCard(failure: failure, onRetry: retry),
-  if (list.isLoading) _sectionLoading,
-  if (!list.isLoading && list.failure == null && list.nextPage != null && list.items.isNotEmpty)
-    Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton(onPressed: loadMore, child: Text(context.l10n.memberLoadMore)),
-    ),
-];
 
 class _Details extends ConsumerWidget {
   const _Details({required this.profile});

@@ -6,6 +6,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/paged_list.dart';
 import '../../scan/domain/desk_check_in.dart';
 
 /// Everything the desk shows about one member.
@@ -60,7 +61,8 @@ final class DeskMemberProfile {
   final LocalDate? registeredOn;
 }
 
-/// A payment or refund on one of the member's memberships.
+/// A payment or refund on something of the member's: a membership, training,
+/// a class pass, an invoice or a sale at the desk shop.
 final class DeskReceipt {
   const DeskReceipt({
     required this.id,
@@ -70,7 +72,9 @@ final class DeskReceipt {
     required this.method,
     required this.paidOn,
     required this.voided,
-    this.planName,
+    this.paidFor,
+    this.invoiceNumber,
+    this.saleNumber,
     this.branchName,
   });
 
@@ -84,12 +88,15 @@ final class DeskReceipt {
   final String method;
   final LocalDate paidOn;
   final bool voided;
-  final String? planName;
+
+  /// The plan's, training package's or class pass's name.
+  final String? paidFor;
+
+  /// `INV-7`, or a shop sale's number, when it paid for one.
+  final String? invoiceNumber;
+  final String? saleNumber;
   final String? branchName;
 }
-
-/// One page of a list, and whether there is another.
-typedef DeskPage<T> = ({List<T> items, bool hasMore});
 
 DeskMemberProfile deskMemberProfileFromJson(Map<String, dynamic> json) {
   final membership = json.optional<Map<String, dynamic>>('membership');
@@ -129,7 +136,15 @@ DeskReceipt deskReceiptFromJson(Map<String, dynamic> json) => DeskReceipt(
   method: json.optional<String>('method') ?? '',
   paidOn: LocalDate.parse(json.field<String>('paid_on')),
   voided: json.optional<Map<String, dynamic>>('void') != null,
-  planName: json.optional<Map<String, dynamic>>('membership')?.optional<Map<String, dynamic>>('plan')?.optional<String>('name'),
+  paidFor:
+      json.optional<Map<String, dynamic>>('membership')?.optional<Map<String, dynamic>>('plan')?.optional<String>('name') ??
+      json
+          .optional<Map<String, dynamic>>('training_pack')
+          ?.optional<Map<String, dynamic>>('package')
+          ?.optional<String>('name') ??
+      json.optional<Map<String, dynamic>>('class_pass')?.optional<String>('name'),
+  invoiceNumber: json.optional<Map<String, dynamic>>('invoice')?.optional<String>('number'),
+  saleNumber: json.optional<Map<String, dynamic>>('shop_sale')?.optional<String>('number'),
   branchName: json.optional<Map<String, dynamic>>('branch')?.optional<String>('name'),
 );
 
@@ -157,13 +172,7 @@ final class MemberProfileRepository {
 
   Future<DeskPage<T>> _page<T>(String path, int memberId, int page, T Function(Map<String, dynamic>) read) async {
     final response = await _api.get(deskPath(_session(), path), query: {'member_id': memberId, 'page': page});
-    return readResponse(() {
-      final json = response! as Map<String, dynamic>;
-      return (
-        items: [for (final item in json.objects('data')) read(item)],
-        hasMore: json.optional<Map<String, dynamic>>('links')?.optional<String>('next') != null,
-      );
-    });
+    return deskPageFromJson(response, read);
   }
 }
 
@@ -176,68 +185,24 @@ final memberProfileProvider = FutureProvider.autoDispose.family<DeskMemberProfil
   (ref, memberId) => ref.read(memberProfileRepositoryProvider).member(memberId),
 );
 
-/// A list on the member's page, loaded a page at a time.
-final class PagedList<T> {
-  const PagedList({this.items = const [], this.nextPage = 1, this.isLoading = false, this.failure});
-
-  final List<T> items;
-
-  /// The page to load next, or null when all are loaded.
-  final int? nextPage;
-  final bool isLoading;
-  final Failure? failure;
-}
-
-/// Pages through one member's payments or visits, newest first.
-abstract base class MemberPages<T> extends Notifier<PagedList<T>> {
-  MemberPages(this.memberId);
+final class MemberPayments extends PagedNotifier<DeskReceipt> {
+  MemberPayments(this.memberId);
 
   final int memberId;
 
-  Future<DeskPage<T>> fetch(MemberProfileRepository repository, int page);
-
   @override
-  PagedList<T> build() {
-    Future.microtask(refresh);
-    return const PagedList(isLoading: true);
-  }
-
-  Future<void> refresh() async {
-    state = const PagedList(isLoading: true);
-    await _load(1, const []);
-  }
-
-  Future<void> loadMore() async {
-    final next = state.nextPage;
-    if (next == null || state.isLoading) return;
-    state = PagedList(items: state.items, nextPage: next, isLoading: true);
-    await _load(next, state.items);
-  }
-
-  Future<void> _load(int page, List<T> keep) async {
-    try {
-      final result = await fetch(ref.read(memberProfileRepositoryProvider), page);
-      if (ref.mounted) state = PagedList(items: [...keep, ...result.items], nextPage: result.hasMore ? page + 1 : null);
-    } on Failure catch (failure) {
-      if (ref.mounted) state = PagedList(items: keep, nextPage: page, failure: failure);
-    }
-  }
+  Future<DeskPage<DeskReceipt>> fetch(int page) =>
+      ref.read(memberProfileRepositoryProvider).payments(memberId, page: page);
 }
 
-final class MemberPayments extends MemberPages<DeskReceipt> {
-  MemberPayments(super.memberId);
+final class MemberVisits extends PagedNotifier<DeskCheckIn> {
+  MemberVisits(this.memberId);
+
+  final int memberId;
 
   @override
-  Future<DeskPage<DeskReceipt>> fetch(MemberProfileRepository repository, int page) =>
-      repository.payments(memberId, page: page);
-}
-
-final class MemberVisits extends MemberPages<DeskCheckIn> {
-  MemberVisits(super.memberId);
-
-  @override
-  Future<DeskPage<DeskCheckIn>> fetch(MemberProfileRepository repository, int page) =>
-      repository.visits(memberId, page: page);
+  Future<DeskPage<DeskCheckIn>> fetch(int page) =>
+      ref.read(memberProfileRepositoryProvider).visits(memberId, page: page);
 }
 
 final memberPaymentsProvider = NotifierProvider.autoDispose.family<MemberPayments, PagedList<DeskReceipt>, int>(

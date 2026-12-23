@@ -1330,7 +1330,7 @@ class AppLocalizationsAm extends AppLocalizations {
       'አባሉ በዴስኩ የከፈለውን ገንዘብ ይመዝግቡ፣ ወይም በመስመር ላይ እንዲከፍሉ ሊንክ በኤስኤምኤስ ይላኩ።';
 
   @override
-  String get payWhichMembership => 'የትኛው አባልነት';
+  String get payWhat => 'የሚከፍሉት ለምን እንደሆነ';
 
   @override
   String get payAmountLabel => 'መጠን';
@@ -1395,7 +1395,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get payTextAgain => 'የክፍያ ሊንኩን እንደገና ላክ';
 
   @override
-  String get payLinkOpen => 'ለዚህ አባልነት የተከፈተ የክፍያ ሊንክ አለ።';
+  String get payLinkOpen => 'ለዚህ የተከፈተ የክፍያ ሊንክ አለ።';
 
   @override
   String payLinkTexted(String phone) {
@@ -1404,7 +1404,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String payNothingDue(String name) {
-    return '$name የሚከፍሉት ነገር የለም።';
+    return '$name እዚህ የሚከፍሉት ነገር የለም። ዕዳቸው በሌላ ቅርንጫፍ ሊሆን ይችላል።';
   }
 
   @override
@@ -2541,4 +2541,91 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get progressOverTime => 'በጊዜ ሂደት';
+
+  @override
+  String get deskRaiseInvoice => 'የክፍያ መጠየቂያ ላክ';
+
+  @override
+  String deskInvoiceFor(String name) {
+    return 'የክፍያ መጠየቂያ ለ$name';
+  }
+
+  @override
+  String get deskInvoiceBody =>
+      'ከዕቅዶች ውጪ ላለ ነገር፦ ቁም ሳጥን፣ ፎጣ፣ የጠፋ ቁልፍ። ለአባሉ ይነገራል፤ እዚህ ወይም በመተግበሪያው ይከፍላሉ።';
+
+  @override
+  String get deskInvoicePriceList => 'ከዋጋ ዝርዝሩ';
+
+  @override
+  String get deskInvoiceSomethingElse => 'ሌላ ነገር';
+
+  @override
+  String get deskInvoiceLineFor => 'ለምን እንደሆነ';
+
+  @override
+  String get deskInvoiceLinePrice => 'የአንዱ ዋጋ';
+
+  @override
+  String get deskInvoiceMore => 'አንድ ጨምር';
+
+  @override
+  String get deskInvoiceFewer => 'አንድ ቀንስ';
+
+  @override
+  String get deskInvoiceRemoveLine => 'አስወግድ';
+
+  @override
+  String get deskInvoiceNoDueDate => 'የመክፈያ ቀን የለም';
+
+  @override
+  String get deskInvoiceNoteHelp => 'ከክፍያ መጠየቂያው ጋር ለአባሉ ይታያል';
+
+  @override
+  String deskInvoiceRaised(String number, String total) {
+    return 'የ$total የክፍያ መጠየቂያ $number ተልኳል።';
+  }
+
+  @override
+  String get deskInvoiceLineMissing => 'እያንዳንዱ መስመር ለምን እንደሆነና ዋጋውን ይጻፉ።';
+
+  @override
+  String get deskInvoiceNone => 'እስካሁን የክፍያ መጠየቂያ የለም።';
+
+  @override
+  String get deskInvoicesNoneHere => 'እዚህ የክፍያ መጠየቂያ የለም።';
+
+  @override
+  String get deskCancelInvoice => 'የክፍያ መጠየቂያውን ሰርዝ';
+
+  @override
+  String deskCancelInvoiceTitle(String number) {
+    return 'የክፍያ መጠየቂያ $number ይሰረዝ?';
+  }
+
+  @override
+  String get deskCancelInvoiceBody =>
+      'ከዚያ በኋላ ምንም አይጠየቅበትም፤ አባሉም የሚከፈል ሆኖ አያዩትም።';
+
+  @override
+  String get deskInvoiceCancelled => 'የክፍያ መጠየቂያው ተሰርዟል።';
+
+  @override
+  String numbersOverdueInvoices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'የመክፈያ ጊዜያቸው ያለፈ $count የክፍያ መጠየቂያዎች',
+      one: 'የመክፈያ ጊዜው ያለፈ 1 የክፍያ መጠየቂያ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get numbersSeeInvoices => 'የክፍያ መጠየቂያዎችን እይ';
+
+  @override
+  String receiptShopSale(String number) {
+    return 'የሱቅ ሽያጭ $number';
+  }
 }

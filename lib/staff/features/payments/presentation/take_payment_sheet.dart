@@ -23,15 +23,15 @@ import '../data/desk_payments_repository.dart';
 typedef PayingMember = ({int id, String name, String phone});
 
 /// Takes money from [member] at the desk: cash or a transfer recorded on
-/// the membership with money due, or a pay-online link texted to them.
-/// [onPaid] runs once the API has taken it, so the caller can refresh.
-/// [membershipId] is chosen first when it has money due, as after a sale,
-/// and [note] says what just happened.
+/// what they owe (a membership, training, a class pass or an invoice), or a
+/// pay-online link texted to them. [onPaid] runs once the API has taken it,
+/// so the caller can refresh. [payFor] is chosen first when it has money
+/// due, as after a sale, and [note] says what just happened.
 Future<void> showTakePaymentSheet(
   BuildContext context,
   PayingMember member, {
   required VoidCallback onPaid,
-  int? membershipId,
+  (DueKind, int)? payFor,
   String? note,
 }) {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
@@ -41,16 +41,16 @@ Future<void> showTakePaymentSheet(
     showDragHandle: true,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-    builder: (context) => TakePaymentSheet(member: member, onPaid: onPaid, membershipId: membershipId, note: note),
+    builder: (context) => TakePaymentSheet(member: member, onPaid: onPaid, payFor: payFor, note: note),
   );
 }
 
 class TakePaymentSheet extends ConsumerStatefulWidget {
-  const TakePaymentSheet({super.key, required this.member, required this.onPaid, this.membershipId, this.note});
+  const TakePaymentSheet({super.key, required this.member, required this.onPaid, this.payFor, this.note});
 
   final PayingMember member;
   final VoidCallback onPaid;
-  final int? membershipId;
+  final (DueKind, int)? payFor;
   final String? note;
 
   @override
@@ -60,9 +60,9 @@ class TakePaymentSheet extends ConsumerStatefulWidget {
 class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
   final _amount = TextEditingController();
   final _reference = TextEditingController();
-  List<OwingMembership>? _owing;
+  List<DueItem>? _owing;
   Failure? _loadFailure;
-  OwingMembership? _membership;
+  DueItem? _due;
   var _method = DeskPaymentMethod.cash;
   LocalDate? _paidOn;
   var _busy = false;
@@ -93,7 +93,7 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
       setState(() {
         _owing = owing;
         if (owing.isNotEmpty) {
-          _choose(owing.where((each) => each.id == widget.membershipId).firstOrNull ?? owing.first);
+          _choose(owing.where((each) => (each.kind, each.id) == widget.payFor).firstOrNull ?? owing.first);
         }
       });
     } on Failure catch (failure) {
@@ -101,21 +101,18 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     }
   }
 
-  void _choose(OwingMembership membership) {
-    _membership = membership;
-    _amount.text = DeskPaymentsRepository.amountText(membership.balanceDue);
+  void _choose(DueItem due) {
+    _due = due;
+    _amount.text = DeskPaymentsRepository.amountText(due.balanceDue);
     _fieldErrors = const {};
     _error = null;
   }
 
   /// What was typed, as money, or null when it isn't an amount.
-  Money? get _typedAmount {
-    final match = RegExp(r'^(\d+)(?:\.(\d{1,2}))?$').firstMatch(_amount.text.trim().replaceAll(',', ''));
-    final membership = _membership;
-    if (match == null || membership == null) return null;
-    final minor = int.parse(match.group(1)!) * 100 + int.parse((match.group(2) ?? '0').padRight(2, '0'));
-    return minor > 0 ? Money(minor, membership.balanceDue.currency) : null;
-  }
+  Money? get _typedAmount => switch (_due) {
+    final due? => DeskPaymentsRepository.typedAmount(_amount.text, currency: due.balanceDue.currency),
+    null => null,
+  };
 
   bool get _mayBackdate => switch (ref.read(deskSessionProvider)) {
     DeskSignedIn(gym: final gym?) => gym.role != 'receptionist',
@@ -173,7 +170,7 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     final l10n = context.l10n;
     final languageCode = ref.read(languageCodeProvider);
     final amount = _typedAmount;
-    final membership = _membership!;
+    final due = _due!;
     if (amount == null) {
       setState(() => _fieldErrors = {'amount': [l10n.payAmountInvalid]});
       return;
@@ -181,7 +178,8 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     unawaited(
       _send((payments) async {
         final receipt = await payments.record(
-          membership.id,
+          due.kind,
+          due.id,
           amount: amount,
           method: _method,
           reference: _reference.text,
@@ -195,7 +193,7 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
   void _textLink() {
     final l10n = context.l10n;
     final amount = _typedAmount;
-    final membership = _membership!;
+    final due = _due!;
     if (amount == null) {
       setState(() => _fieldErrors = {'amount': [l10n.payAmountInvalid]});
       return;
@@ -203,10 +201,10 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     final texted = l10n.payLinkTexted(EthiopianPhone.format(widget.member.phone));
     unawaited(
       _send((payments) async {
-        if (membership.openLinkId case final linkId?) {
+        if (due.openLinkId case final linkId?) {
           await payments.textLink(linkId);
         } else {
-          await payments.textNewLink(membership.id, amount: amount);
+          await payments.textNewLink(due.kind, due.id, amount: amount);
         }
         return texted;
       }),
@@ -233,7 +231,7 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     final languageCode = ref.watch(languageCodeProvider);
     final dates = ref.watch(dateTextProvider);
     final owing = _owing;
-    final membership = _membership;
+    final due = _due;
 
     final List<Widget> body;
     if (_loadFailure case final failure?) {
@@ -245,32 +243,29 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
           child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
         ),
       ];
-    } else if (owing.isEmpty || membership == null) {
+    } else if (owing.isEmpty || due == null) {
       body = [Text(l10n.payNothingDue(widget.member.name), style: textTheme.bodyMedium)];
     } else {
       final amount = _typedAmount;
-      final left = amount == null ? null : membership.balanceDue.amountMinor - amount.amountMinor;
+      final left = amount == null ? null : due.balanceDue.amountMinor - amount.amountMinor;
       body = [
         if (owing.length > 1) ...[
-          Text(l10n.payWhichMembership, style: textTheme.titleSmall),
+          Text(l10n.payWhat, style: textTheme.titleSmall),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final each in owing)
-                ChoiceChip(
-                  label: Text(
-                    '${each.planName} · ${dates.date(each.startsOn)} – ${dates.date(each.endsOn)} · '
-                    '${each.balanceDue.format(languageCode)}',
-                  ),
-                  selected: each == membership,
-                  onSelected: _busy ? null : (_) => setState(() => _choose(each)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
         ],
+        // The one thing due is shown too: what it is for matters now that it
+        // can be an invoice.
+        for (final each in owing)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _DueRow(
+              key: Key('due-${each.kind.name}-${each.id}'),
+              due: each,
+              selected: owing.length > 1 ? each == due : null,
+              onTap: _busy || owing.length == 1 ? null : () => setState(() => _choose(each)),
+            ),
+          ),
+        const SizedBox(height: 8),
         TextField(
           key: const Key('pay-amount'),
           controller: _amount,
@@ -280,8 +275,8 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
           onChanged: (_) => setState(() => _fieldErrors = const {}),
           decoration: InputDecoration(
             labelText: l10n.payAmountLabel,
-            suffixText: membership.balanceDue.currency,
-            helperText: l10n.payAmountHelp(membership.balanceDue.format(languageCode)),
+            suffixText: due.balanceDue.currency,
+            helperText: l10n.payAmountHelp(due.balanceDue.format(languageCode)),
             errorText: _fieldErrors['amount']?.firstOrNull,
           ),
         ),
@@ -355,12 +350,12 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
         const SizedBox(height: 20),
         PrimaryButton(label: l10n.payRecord, isLoading: _busy, onPressed: _busy ? null : _record),
         const SizedBox(height: 8),
-        if (membership.openLinkId != null)
+        if (due.openLinkId != null)
           Text(l10n.payLinkOpen, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
         TextButton.icon(
           onPressed: _busy ? null : _textLink,
           icon: const Icon(Icons.sms_rounded),
-          label: Text(membership.openLinkId == null ? l10n.payTextLink : l10n.payTextAgain),
+          label: Text(due.openLinkId == null ? l10n.payTextLink : l10n.payTextAgain),
         ),
       ];
     }
@@ -394,6 +389,73 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
               ],
               const SizedBox(height: 20),
               ...body,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One thing the member owes on, with its days or due date and what is left
+/// to pay. [selected] is null when there is nothing else to choose.
+class _DueRow extends ConsumerWidget {
+  const _DueRow({super.key, required this.due, required this.selected, required this.onTap});
+
+  final DueItem due;
+  final bool? selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final dates = ref.watch(dateTextProvider);
+    final chosen = selected ?? false;
+    final when = switch (due) {
+      DueItem(kind: DueKind.invoice, :final dueOn?) => l10n.dueOn(dates.date(dueOn)),
+      DueItem(kind: DueKind.invoice) => l10n.deskInvoiceNoDueDate,
+      DueItem(:final startsOn?, :final endsOn?) => '${dates.date(startsOn)} – ${dates.date(endsOn)}',
+      _ => null,
+    };
+    return Material(
+      color: chosen ? AppColors.canvasTop : AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        side: BorderSide(color: chosen ? AppColors.ink : AppColors.line, width: chosen ? 2 : 1),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              if (selected != null) ...[
+                Icon(
+                  chosen ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                  color: chosen ? AppColors.ink : AppColors.textSecondary,
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      due.kind == DueKind.invoice ? l10n.invoiceTitle(due.name) : due.name,
+                      style: textTheme.titleSmall,
+                    ),
+                    if (when != null)
+                      Text(
+                        [if (due.overdue) l10n.invoiceOverdue, when].join(' · '),
+                        style: textTheme.bodySmall?.copyWith(color: due.overdue ? AppColors.danger : null),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(due.balanceDue.format(ref.watch(languageCodeProvider)), style: textTheme.titleSmall),
             ],
           ),
         ),

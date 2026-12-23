@@ -95,6 +95,10 @@ DeskNumbers deskNumbersFromJson(Map<String, dynamic> json) {
         openLinksAmount: _money(money.field<Map<String, dynamic>>('open_payment_links'), 'amount'),
         refundsNeeded: money.optional<Map<String, dynamic>>('refunds_needed')?.optional<int>('count') ?? 0,
         refundsNeededAmount: _money(money.field<Map<String, dynamic>>('refunds_needed'), 'amount'),
+        overdueInvoices: switch (money.optional<Map<String, dynamic>>('overdue_invoices')) {
+          final overdue? => (count: overdue.optional<int>('count') ?? 0, amount: _money(overdue, 'amount')),
+          null => null,
+        },
       ),
       null => null,
     },

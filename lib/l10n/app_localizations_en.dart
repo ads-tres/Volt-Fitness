@@ -1357,7 +1357,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Record money the member paid at the desk, or text them a link to pay online.';
 
   @override
-  String get payWhichMembership => 'Which membership';
+  String get payWhat => 'What they are paying for';
 
   @override
   String get payAmountLabel => 'Amount';
@@ -1422,7 +1422,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payTextAgain => 'Text the pay link again';
 
   @override
-  String get payLinkOpen => 'A pay link for this membership is already open.';
+  String get payLinkOpen => 'A pay link for this is already open.';
 
   @override
   String payLinkTexted(String phone) {
@@ -1431,7 +1431,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String payNothingDue(String name) {
-    return 'Nothing is due for $name.';
+    return 'Nothing is due for $name here. What they owe may be at another branch.';
   }
 
   @override
@@ -2585,4 +2585,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progressOverTime => 'Over time';
+
+  @override
+  String get deskRaiseInvoice => 'Raise invoice';
+
+  @override
+  String deskInvoiceFor(String name) {
+    return 'Invoice to $name';
+  }
+
+  @override
+  String get deskInvoiceBody =>
+      'For anything besides plans: a locker, a towel, a lost key. The member is told, and pays here or in the app.';
+
+  @override
+  String get deskInvoicePriceList => 'From the price list';
+
+  @override
+  String get deskInvoiceSomethingElse => 'Something else';
+
+  @override
+  String get deskInvoiceLineFor => 'What it is for';
+
+  @override
+  String get deskInvoiceLinePrice => 'Price each';
+
+  @override
+  String get deskInvoiceMore => 'One more';
+
+  @override
+  String get deskInvoiceFewer => 'One fewer';
+
+  @override
+  String get deskInvoiceRemoveLine => 'Remove';
+
+  @override
+  String get deskInvoiceNoDueDate => 'No due date';
+
+  @override
+  String get deskInvoiceNoteHelp => 'Shown to the member with the invoice';
+
+  @override
+  String deskInvoiceRaised(String number, String total) {
+    return 'Invoice $number raised for $total.';
+  }
+
+  @override
+  String get deskInvoiceLineMissing =>
+      'Say what each line is for, and its price.';
+
+  @override
+  String get deskInvoiceNone => 'No invoices yet.';
+
+  @override
+  String get deskInvoicesNoneHere => 'No invoices here.';
+
+  @override
+  String get deskCancelInvoice => 'Cancel invoice';
+
+  @override
+  String deskCancelInvoiceTitle(String number) {
+    return 'Cancel invoice $number?';
+  }
+
+  @override
+  String get deskCancelInvoiceBody =>
+      'Nothing more is owed on it, and the member no longer sees it as due.';
+
+  @override
+  String get deskInvoiceCancelled => 'The invoice is cancelled.';
+
+  @override
+  String numbersOverdueInvoices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overdue invoices',
+      one: '1 overdue invoice',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get numbersSeeInvoices => 'See invoices';
+
+  @override
+  String receiptShopSale(String number) {
+    return 'Shop sale $number';
+  }
 }

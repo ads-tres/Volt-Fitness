@@ -55,6 +55,7 @@ final class DeskMoney {
     required this.openLinksAmount,
     required this.refundsNeeded,
     required this.refundsNeededAmount,
+    this.overdueInvoices,
   });
 
   final Money received;
@@ -67,6 +68,10 @@ final class DeskMoney {
   final Money openLinksAmount;
   final int refundsNeeded;
   final Money refundsNeededAmount;
+
+  /// Invoices past their due date and what is still owed on them, whatever
+  /// the period (the API's ADR 0072).
+  final ({int count, Money amount})? overdueInvoices;
 }
 
 final class DeskOwed {

@@ -2309,11 +2309,11 @@ abstract class AppLocalizations {
   /// **'Record money the member paid at the desk, or text them a link to pay online.'**
   String get payBody;
 
-  /// No description provided for @payWhichMembership.
+  /// No description provided for @payWhat.
   ///
   /// In en, this message translates to:
-  /// **'Which membership'**
-  String get payWhichMembership;
+  /// **'What they are paying for'**
+  String get payWhat;
 
   /// No description provided for @payAmountLabel.
   ///
@@ -2426,7 +2426,7 @@ abstract class AppLocalizations {
   /// No description provided for @payLinkOpen.
   ///
   /// In en, this message translates to:
-  /// **'A pay link for this membership is already open.'**
+  /// **'A pay link for this is already open.'**
   String get payLinkOpen;
 
   /// No description provided for @payLinkTexted.
@@ -2438,7 +2438,7 @@ abstract class AppLocalizations {
   /// No description provided for @payNothingDue.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is due for {name}.'**
+  /// **'Nothing is due for {name} here. What they owe may be at another branch.'**
   String payNothingDue(String name);
 
   /// No description provided for @deskSellPlan.
@@ -4264,6 +4264,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Over time'**
   String get progressOverTime;
+
+  /// No description provided for @deskRaiseInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise invoice'**
+  String get deskRaiseInvoice;
+
+  /// No description provided for @deskInvoiceFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice to {name}'**
+  String deskInvoiceFor(String name);
+
+  /// No description provided for @deskInvoiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For anything besides plans: a locker, a towel, a lost key. The member is told, and pays here or in the app.'**
+  String get deskInvoiceBody;
+
+  /// No description provided for @deskInvoicePriceList.
+  ///
+  /// In en, this message translates to:
+  /// **'From the price list'**
+  String get deskInvoicePriceList;
+
+  /// No description provided for @deskInvoiceSomethingElse.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get deskInvoiceSomethingElse;
+
+  /// No description provided for @deskInvoiceLineFor.
+  ///
+  /// In en, this message translates to:
+  /// **'What it is for'**
+  String get deskInvoiceLineFor;
+
+  /// No description provided for @deskInvoiceLinePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price each'**
+  String get deskInvoiceLinePrice;
+
+  /// No description provided for @deskInvoiceMore.
+  ///
+  /// In en, this message translates to:
+  /// **'One more'**
+  String get deskInvoiceMore;
+
+  /// No description provided for @deskInvoiceFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'One fewer'**
+  String get deskInvoiceFewer;
+
+  /// No description provided for @deskInvoiceRemoveLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get deskInvoiceRemoveLine;
+
+  /// No description provided for @deskInvoiceNoDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No due date'**
+  String get deskInvoiceNoDueDate;
+
+  /// No description provided for @deskInvoiceNoteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to the member with the invoice'**
+  String get deskInvoiceNoteHelp;
+
+  /// No description provided for @deskInvoiceRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {number} raised for {total}.'**
+  String deskInvoiceRaised(String number, String total);
+
+  /// No description provided for @deskInvoiceLineMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what each line is for, and its price.'**
+  String get deskInvoiceLineMissing;
+
+  /// No description provided for @deskInvoiceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No invoices yet.'**
+  String get deskInvoiceNone;
+
+  /// No description provided for @deskInvoicesNoneHere.
+  ///
+  /// In en, this message translates to:
+  /// **'No invoices here.'**
+  String get deskInvoicesNoneHere;
+
+  /// No description provided for @deskCancelInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel invoice'**
+  String get deskCancelInvoice;
+
+  /// No description provided for @deskCancelInvoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel invoice {number}?'**
+  String deskCancelInvoiceTitle(String number);
+
+  /// No description provided for @deskCancelInvoiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing more is owed on it, and the member no longer sees it as due.'**
+  String get deskCancelInvoiceBody;
+
+  /// No description provided for @deskInvoiceCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The invoice is cancelled.'**
+  String get deskInvoiceCancelled;
+
+  /// No description provided for @numbersOverdueInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 overdue invoice} other{{count} overdue invoices}}'**
+  String numbersOverdueInvoices(int count);
+
+  /// No description provided for @numbersSeeInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'See invoices'**
+  String get numbersSeeInvoices;
+
+  /// No description provided for @receiptShopSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop sale {number}'**
+  String receiptShopSale(String number);
 }
 
 class _AppLocalizationsDelegate
