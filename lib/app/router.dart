@@ -22,6 +22,7 @@ import '../features/payments/presentation/invoice_page.dart';
 import '../features/payments/presentation/member_invoice_page.dart';
 import '../features/payments/presentation/payment_result_page.dart';
 import '../features/payments/presentation/payments_page.dart';
+import '../features/classes/presentation/buy_class_pass_page.dart';
 import '../features/classes/presentation/timetable_page.dart';
 import '../features/training/presentation/buy_training_page.dart';
 import '../features/training/presentation/training_page.dart';
@@ -115,6 +116,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(path: 'training-packages', builder: (context, state) => const BuyTrainingPage()),
                   GoRoute(path: 'classes', builder: (context, state) => const TimetablePage()),
+                  GoRoute(
+                    path: 'class-pass-types',
+                    builder: (context, state) => BuyClassPassPage(openTypeId: state.uri.queryParameters['type']),
+                  ),
                   GoRoute(
                     path: 'training/:id',
                     builder: (context, state) => TrainingPage(trainingId: state.pathParameters['id']!),

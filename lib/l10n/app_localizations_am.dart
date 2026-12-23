@@ -2363,4 +2363,57 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get topicClassesHint =>
       'ከተጠባባቂ ዝርዝር የተገኘ ቦታ፣ የተዛወሩ ወይም የተሰረዙ ስልጠናዎች፣ ማስታወሻዎች እና ካርዶች';
+
+  @override
+  String get classPassesTitle => 'የቡድን ስልጠና ካርዶች';
+
+  @override
+  String get classPassBuy => 'የቡድን ስልጠና ካርድ ይግዙ';
+
+  @override
+  String get classPassNoneBody => 'እቅድዎ የማያካትታቸውን ስልጠናዎች ይያዙ።';
+
+  @override
+  String get classPassShopSubtitle =>
+      'በመረጡት ቅርንጫፍ በተወሰኑ ቀናት ውስጥ የሚይዟቸው ስልጠናዎች።';
+
+  @override
+  String classPassSummary(int classes, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      classes,
+      locale: localeName,
+      other: '$classes ስልጠና',
+    );
+    return '$_temp0 · በ$days ቀን ውስጥ';
+  }
+
+  @override
+  String classPassPerClass(String price) {
+    return 'በስልጠና $price';
+  }
+
+  @override
+  String classPassOnly(String classes) {
+    return '$classes ብቻ';
+  }
+
+  @override
+  String get classPassEveryClass => 'ሁሉም ስልጠናዎች';
+
+  @override
+  String get classPassBuyAtDesk =>
+      'ይህ ጂም እስካሁን በመተግበሪያው ክፍያ አይቀበልም። ካርዱን በእንግዳ መቀበያው ይግዙ።';
+
+  @override
+  String get classPassStartsWhenPaid => 'ካርድዎ የሚጀምረው በከፈሉበት ቀን ነው።';
+
+  @override
+  String classPassLeftToBook(int left, int count) {
+    return 'ከ$count ስልጠና $left ለመያዝ ቀርተዋል';
+  }
+
+  @override
+  String classPassBooked(int count) {
+    return '$count ተይዟል';
+  }
 }

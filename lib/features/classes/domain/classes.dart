@@ -1,4 +1,7 @@
+import '../../../core/money/money.dart';
 import '../../../core/time/gym_time.dart';
+import '../../../core/time/local_date.dart';
+import '../../payments/domain/billing.dart';
 
 export '../../../core/time/gym_time.dart';
 
@@ -100,4 +103,117 @@ final class ClassBooking {
   bool get isComing =>
       (status == ClassBookingStatus.booked || status == ClassBookingStatus.waiting) &&
       !(groupClass?.cancelled ?? false);
+}
+
+enum ClassPassStatus { active, usedUp, expired, cancelled, unknown }
+
+/// A branch where a class pass is sold and used.
+final class PassBranch {
+  const PassBranch({required this.id, required this.name});
+
+  final String id;
+  final String name;
+}
+
+/// Classes bought without a plan that includes them (ADR 0057): so many
+/// classes, to book between two dates. A pass of one class is a drop-in.
+final class ClassPass {
+  const ClassPass({
+    required this.id,
+    required this.name,
+    required this.status,
+    required this.classesCount,
+    required this.classesLeft,
+    required this.startsOn,
+    required this.endsOn,
+    this.classesBooked = 0,
+    this.coversEveryClass = true,
+    this.classTypes = const [],
+    this.branchName,
+    this.price,
+    this.amountPaid,
+    this.balanceDue,
+  });
+
+  final String id;
+  final String name;
+  final ClassPassStatus status;
+  final int classesCount;
+
+  /// Classes not used yet, those held by booked places included.
+  final int classesLeft;
+
+  /// Held by places still to come.
+  final int classesBooked;
+  final LocalDate startsOn;
+
+  /// Its last day; classes not used by then are lost.
+  final LocalDate endsOn;
+  final bool coversEveryClass;
+
+  /// The classes it covers, when not every class.
+  final List<String> classTypes;
+  final String? branchName;
+  final Money? price;
+  final Money? amountPaid;
+  final Money? balanceDue;
+
+  bool get isCurrent => status == ClassPassStatus.active;
+
+  /// Left to book: not used, and not held by a place booked.
+  int get leftToBook => (classesLeft - classesBooked).clamp(0, classesCount);
+
+  bool get owes => (balanceDue?.amountMinor ?? 0) > 0 && status != ClassPassStatus.cancelled;
+}
+
+/// A class pass the gym sells.
+final class ClassPassType {
+  const ClassPassType({
+    required this.id,
+    required this.name,
+    required this.classesCount,
+    required this.validDays,
+    required this.price,
+    this.description,
+    this.pricePerClass,
+    this.yourPrice,
+    this.discountName,
+    this.coversEveryClass = true,
+    this.classTypes = const [],
+    this.branches = const [],
+  });
+
+  final String id;
+  final String name;
+  final String? description;
+  final int classesCount;
+  final int validDays;
+  final Money price;
+  final Money? pricePerClass;
+
+  /// What this member pays, when less than [price], and why.
+  final Money? yourPrice;
+  final String? discountName;
+  final bool coversEveryClass;
+  final List<String> classTypes;
+
+  /// Where it is sold and used.
+  final List<PassBranch> branches;
+
+  Money get pays => yourPrice ?? price;
+
+  /// Its price as a [Plan], to show it as plans are shown.
+  Plan get pricing =>
+      Plan(id: id, name: name, durationDays: validDays, price: price, yourPrice: yourPrice, discountName: discountName);
+}
+
+/// The class passes on sale, and whether they can be bought in the app.
+final class ClassPassShop {
+  const ClassPassShop({required this.canBuy, required this.types});
+
+  /// False while the gym doesn't take online payments.
+  final bool canBuy;
+  final List<ClassPassType> types;
+
+  ClassPassType? type(String id) => types.where((type) => type.id == id).firstOrNull;
 }

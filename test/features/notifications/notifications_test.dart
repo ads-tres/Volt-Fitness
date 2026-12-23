@@ -32,10 +32,15 @@ void main() {
     expect(notificationRoute('invoice_overdue', {'invoice_id': '309'}), '/payments/invoices/309');
     expect(notificationRoute('payment_succeeded', {'payment_id': '88', 'invoice_id': '309'}), '/payments/receipts/88');
     expect(notificationRoute('visit_denied', {}), '/home/visits');
-    // A place given, a class moved or cancelled, a reminder, and class
-    // passes (ADR 0055 and 0059) open the timetable.
+    // A place given, a class moved or cancelled and a reminder (ADR 0055)
+    // open the timetable.
     expect(notificationRoute('class_place_given', {'group_class_id': '702'}), '/membership/classes');
-    expect(notificationRoute('class_pass_running_low', {'class_pass_id': '51'}), '/membership/classes');
+    // A pass running low offers to buy the same one again.
+    expect(
+      notificationRoute('class_pass_running_low', {'class_pass_id': '51', 'class_pass_type_id': '62'}),
+      '/membership/class-pass-types?type=62',
+    );
+    expect(notificationRoute('class_pass_used_up', {'class_pass_id': '51'}), '/membership/class-pass-types');
     expect(topicOf('class_cancelled'), NotificationTopic.classes);
     expect(notificationRoute('announcement', {}), isNull);
   });

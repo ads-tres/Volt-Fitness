@@ -4,6 +4,7 @@ import 'package:gym_mobile/features/classes/data/classes_json.dart';
 import 'package:gym_mobile/features/classes/data/classes_repository.dart';
 import 'package:gym_mobile/features/classes/domain/classes.dart';
 import 'package:gym_mobile/features/home/data/member_json.dart';
+import 'package:gym_mobile/features/payments/data/billing_json.dart';
 
 import '../../support/test_doubles.dart';
 
@@ -100,6 +101,58 @@ void main() {
       'visits_held': 1,
     });
     expect((membership.visitsRemaining, membership.visitsHeld), (7, 1));
+  });
+
+  test('reads a class pass, what it covers, and a link that buys one', () {
+    Map<String, Object?> money(int minor) => {'amount_minor': minor, 'currency': 'ETB', 'formatted': '…'};
+    final pass = classPassFromJson({
+      'id': 51,
+      'name': '5 classes',
+      'status': 'active',
+      'classes_count': 5,
+      'classes_left': 3,
+      'classes_booked': 1,
+      'starts_on': '2026-12-13',
+      'ends_on': '2027-01-11',
+      'covers_every_class': false,
+      'class_types': [
+        {'id': 5, 'name': 'Boxing'},
+        {'id': 3, 'name': 'Spinning'},
+      ],
+      'branch': {'id': 1, 'name': 'Bole'},
+      'price': money(120000),
+      'amount_paid': money(60000),
+      'balance_due': money(60000),
+    });
+    expect(pass.status, ClassPassStatus.active);
+    expect(pass.leftToBook, 2);
+    expect(pass.classTypes, ['Boxing', 'Spinning']);
+    expect(pass.owes, isTrue);
+
+    final everyClass = classPassFromJson({
+      'id': 48,
+      'name': 'Drop-in',
+      'status': 'used_up',
+      'classes_count': 1,
+      'classes_left': 0,
+      'starts_on': '2026-11-13',
+      'ends_on': '2026-11-19',
+      'covers_every_class': true,
+      'class_types': <Object>[],
+      'branch': {'id': 1, 'name': 'Bole'},
+      'balance_due': money(0),
+    });
+    expect((everyClass.status, everyClass.coversEveryClass, everyClass.owes), (ClassPassStatus.usedUp, true, false));
+
+    final link = paymentAttemptFromJson({
+      'id': 77,
+      'status': 'pending',
+      'amount': money(200000),
+      'checkout_url': 'https://checkout.chapa.co/checkout/payment/t',
+      'class_pass_id': null,
+      'class_pass_type': {'id': 63, 'name': '10 classes'},
+    });
+    expect((link.forClassPass, link.forTraining, link.forMembership), (true, false, false));
   });
 
   test('books, gives up and lists places in the gym\'s path', () async {

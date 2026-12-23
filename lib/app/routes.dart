@@ -32,6 +32,11 @@ abstract final class AppRoutes {
   /// The group class timetable, two weeks ahead.
   static const classes = '/membership/classes';
 
+  /// The class passes on sale; with [typeId], that one's sheet opens, as
+  /// when a pass runs low and the member may buy it again.
+  static const buyClassPass = '/membership/class-pass-types';
+  static String buyClassPassAgain(String typeId) => '$buyClassPass?type=$typeId';
+
   // Full-screen, above the tabs.
   static String checkout(String attemptId) => '/checkout/$attemptId';
 

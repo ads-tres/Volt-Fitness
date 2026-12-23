@@ -2404,4 +2404,58 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get topicClassesHint =>
       'A place from the waiting list, classes moved or cancelled, reminders and class passes';
+
+  @override
+  String get classPassesTitle => 'Class passes';
+
+  @override
+  String get classPassBuy => 'Buy a class pass';
+
+  @override
+  String get classPassNoneBody => 'Book classes your plan doesn\'t include.';
+
+  @override
+  String get classPassShopSubtitle =>
+      'Classes to book within so many days, at the branch you choose.';
+
+  @override
+  String classPassSummary(int classes, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      classes,
+      locale: localeName,
+      other: '$classes classes',
+      one: '1 class',
+    );
+    return '$_temp0 · use within $days days';
+  }
+
+  @override
+  String classPassPerClass(String price) {
+    return '$price a class';
+  }
+
+  @override
+  String classPassOnly(String classes) {
+    return 'Only $classes';
+  }
+
+  @override
+  String get classPassEveryClass => 'Every class';
+
+  @override
+  String get classPassBuyAtDesk =>
+      'This gym doesn\'t take payments in the app yet. Buy a class pass at the front desk.';
+
+  @override
+  String get classPassStartsWhenPaid => 'Your pass starts the day you pay.';
+
+  @override
+  String classPassLeftToBook(int left, int count) {
+    return '$left of $count classes left to book';
+  }
+
+  @override
+  String classPassBooked(int count) {
+    return '$count booked';
+  }
 }

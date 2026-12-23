@@ -4,6 +4,8 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
 import '../../../core/tenant/gym_path.dart';
 import '../../../core/tenant/selected_organization.dart';
+import '../../payments/data/billing_json.dart';
+import '../../payments/domain/billing.dart';
 import '../domain/classes.dart';
 import 'classes_json.dart';
 
@@ -49,6 +51,38 @@ final class ClassesRepository {
       () => [for (final booking in (response! as Map<String, dynamic>).objects('data')) classBookingFromJson(booking)],
     );
   }
+
+  /// The member's class passes, newest first.
+  Future<List<ClassPass>> passes() async {
+    final response = await _api.get(_path('/class-passes'));
+    return readResponse(
+      () => [for (final pass in (response! as Map<String, dynamic>).objects('data')) classPassFromJson(pass)],
+    );
+  }
+
+  /// The class passes on sale, cheapest first.
+  Future<ClassPassShop> passShop() async {
+    final response = await _api.get(_path('/class-pass-types'));
+    return readResponse(() => classPassShopFromJson(response! as Map<String, dynamic>));
+  }
+
+  /// Buys [typeId] at [branchId]; once paid, it is the member's pass from
+  /// that day.
+  Future<PaymentAttempt> buyPass(String typeId, {required String branchId}) async {
+    final data = dataObject(
+      await _api.post(
+        _path('/class-pass-types/$typeId/purchase'),
+        body: {'branch_id': int.tryParse(branchId) ?? branchId},
+      ),
+    );
+    return readResponse(() => paymentAttemptFromJson(data));
+  }
+
+  /// Pays what is owed on a pass sold at the desk: its open link or a new one.
+  Future<PaymentAttempt> payPass(String passId) async {
+    final data = dataObject(await _api.post(_path('/class-passes/$passId/payment-link')));
+    return readResponse(() => paymentAttemptFromJson(data));
+  }
 }
 
 final classesRepositoryProvider = Provider<ClassesRepository>(
@@ -63,4 +97,14 @@ final timetableProvider = FutureProvider.autoDispose<List<GroupClass>>((ref) {
 final classBookingsProvider = FutureProvider.autoDispose<List<ClassBooking>>((ref) {
   ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
   return ref.watch(classesRepositoryProvider).bookings();
+});
+
+final classPassesProvider = FutureProvider.autoDispose<List<ClassPass>>((ref) {
+  ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
+  return ref.watch(classesRepositoryProvider).passes();
+});
+
+final classPassShopProvider = FutureProvider.autoDispose<ClassPassShop>((ref) {
+  ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
+  return ref.watch(classesRepositoryProvider).passShop();
 });
