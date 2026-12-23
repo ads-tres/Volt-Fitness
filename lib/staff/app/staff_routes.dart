@@ -9,6 +9,7 @@ abstract final class StaffRoutes {
   static const numbers = '/numbers';
   static const insights = '/insights';
   static const cash = '/cash';
+  static const invoices = '/invoices';
   static const notificationSettings = '/notification-settings';
 
   /// One member's page: `/member/{id}`.

@@ -22,7 +22,8 @@ import '../core/network/api_headers.dart';
 /// internet, so the desk decides from its door list; offline scans sent
 /// later are recorded at the time they were made, flagged for review when
 /// the fake would have decided otherwise.
-/// At the desk, Tigist is turned away and anyone else let in. Today's list
+/// At the desk, Tigist is turned away and anyone else let in. Meron Bekele's
+/// plan is paid, but they owe on training, a class pass and two invoices. Today's list
 /// holds every check-in made here, newest first, after two from earlier.
 ///
 /// The inbox starts with one unread message of each staff type at each gym;
@@ -212,18 +213,15 @@ final class FakeFrontDesk implements HttpClientAdapter {
       }(),
       ('POST', '/check-ins/offline') => _offline(options, phone, gym),
       ('GET', final path) when RegExp(r'^/members/\d+/memberships$').hasMatch(path) => _memberships(int.parse(path.split('/')[2])),
-      ('POST', final path) when RegExp(r'^/memberships/\d+/payments$').hasMatch(path) => _pay(
-        options,
-        phone,
-        gym,
-        int.parse(path.split('/')[2]),
-      ),
-      ('POST', final path) when RegExp(r'^/memberships/\d+/payment-links$').hasMatch(path) => _openLink(
-        options,
-        phone,
-        gym,
-        int.parse(path.split('/')[2]),
-      ),
+      ('POST', final path) when _payPath.hasMatch(path) => _pay(options, phone, gym, _dueAt(_payPath.firstMatch(path)!)),
+      ('POST', final path) when _linkPath.hasMatch(path) => _openLink(options, phone, gym, _dueAt(_linkPath.firstMatch(path)!)),
+      ('GET', '/payment-links') => _openLinks(options),
+      ('GET', '/training-packs') => _json(200, {'data': _duesOf(options, 'training-packs')}),
+      ('GET', '/class-passes') => _json(200, {'data': _duesOf(options, 'class-passes')}),
+      ('GET', '/charges') => _json(200, {'data': _charges}),
+      ('GET', '/invoices') => _invoiceList(options),
+      ('POST', '/invoices') => _raiseInvoice(options, phone, gym),
+      ('POST', final path) when RegExp(r'^/invoices/\d+/cancel$').hasMatch(path) => _cancelInvoice(options, phone, int.parse(path.split('/')[2])),
       ('POST', final path) when RegExp(r'^/payment-links/\d+/sms$').hasMatch(path) => _textLink(int.parse(path.split('/')[2])),
       ('GET', '/notifications') => _inbox(phone, gym),
       ('POST', '/notifications/read-all') => _readAll(phone, gym),
@@ -276,18 +274,36 @@ final class FakeFrontDesk implements HttpClientAdapter {
     // Hana is away for three days next week, so her plan ends three days later.
     _FakeMembership(id: 103, memberId: 3, plan: _plans[0], startsOn: DateTime(2026, 10, 2), endsOn: DateTime(2026, 11, 4), priceMinor: 150000)
       ..freezes.add(_FakeFreeze(id: 301, startsOn: DateTime(2026, 10, 20), endsOn: DateTime(2026, 10, 22), reason: 'Travelling')),
+    _FakeMembership(id: 104, memberId: 4, plan: _plans[1], startsOn: DateTime(2026, 9, 1), endsOn: DateTime(2026, 11, 30), priceMinor: 400000),
   ];
+
+  /// What members owe on besides memberships, oldest first: Meron's
+  /// training, class pass and invoices, one of them overdue. Invoices raised
+  /// at the desk join them.
+  late final _otherDues = <_FakeDue>[
+    _FakeDue(kind: 'training-packs', id: 601, memberId: 4, name: '10 sessions', priceMinor: 500000, owedMinor: 200000, startsOn: _inDays(-20), endsOn: _inDays(40)),
+    _FakeDue(kind: 'class-passes', id: 51, memberId: 4, name: '5 classes', priceMinor: 100000, owedMinor: 60000, startsOn: _inDays(-10), endsOn: _inDays(20)),
+    _FakeInvoice(id: 304, number: 4, memberId: 4, lines: [_line(1, 'Locker for a month', 1, 30000)], owedMinor: 0, startsOn: _inDays(-45), dueOn: _inDays(-38)),
+    _FakeInvoice(id: 309, number: 9, memberId: 4, lines: [_line(1, 'Locker for a month', 1, 30000), _line(2, 'Towel', 2, 5000)], owedMinor: 30000, startsOn: _inDays(-15), dueOn: _inDays(-8), repeats: true),
+    _FakeInvoice(id: 312, number: 12, memberId: 4, lines: [_line(null, 'A lost locker key', 1, 15000)], owedMinor: 15000, startsOn: _inDays(-1), dueOn: _inDays(6), note: 'Lost on Monday.'),
+  ];
+
+  DateTime _inDays(int days) => _todayDate.add(Duration(days: days));
+
+  List<_Payable> get _payables => [..._sold, ..._otherDues];
   var _receipts = 0;
 
-  /// Pay-online links not paid yet, by id: the membership's id and when the
+  /// Pay-online links not paid yet, by id: what each pays for and when the
   /// link was last texted.
-  final _links = <int, ({int membershipId, int amountMinor, DateTime? textedAt})>{};
+  final _links = <int, ({_Payable due, int amountMinor, DateTime? textedAt})>{};
 
   DateTime get _todayDate => DateTime(_now().year, _now().month, _now().day);
 
-  /// Everything [member] owes, across their memberships.
-  int _owed(Map<String, Object?> member) =>
-      _sold.where((each) => each.memberId == member['id']).fold(0, (sum, each) => sum + each.owedMinor);
+  /// Everything [member] owes: on memberships, training, class passes and
+  /// invoices.
+  int _owed(Map<String, Object?> member) => _payables
+      .where((each) => each.memberId == member['id'] && each.cancelReason == null)
+      .fold(0, (sum, each) => sum + each.owedMinor);
 
   /// The member's membership today, or else their latest.
   _FakeMembership? _currentOf(Map<String, Object?> member) {
@@ -296,7 +312,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   }
 
   Map<String, Object?> _membershipJson(_FakeMembership membership, {bool withMoney = false}) {
-    final link = _links.entries.where((entry) => entry.value.membershipId == membership.id).firstOrNull;
+    final link = _links.entries.where((entry) => entry.value.due == membership).firstOrNull;
     return {
       'id': membership.id,
       'member_id': membership.memberId,
@@ -542,11 +558,19 @@ final class FakeFrontDesk implements HttpClientAdapter {
     },
   });
 
+  static final _payPath = RegExp(r'^/(memberships|training-packs|class-passes|invoices)/(\d+)/payments$');
+  static final _linkPath = RegExp(r'^/(memberships/\d+/payment-links|(?:training-packs|class-passes|invoices)/\d+/payment-link)$');
+
+  /// What a payment or link path is about.
+  _Payable? _dueAt(RegExpMatch match) {
+    final [kind, id, ...] = match.group(0)!.substring(1).split('/');
+    return _payables.where((each) => each.kind == kind && '${each.id}' == id).firstOrNull;
+  }
+
   /// Records cash or a transfer, with the API's rules.
-  ResponseBody _pay(RequestOptions options, String phone, String gym, int membershipId) {
+  ResponseBody _pay(RequestOptions options, String phone, String gym, _Payable? due) {
     final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
-    final membership = _sold.where((each) => each.id == membershipId).firstOrNull;
-    if (membership == null) return _json(404, {'message': 'Not found.'});
+    if (due == null) return _json(404, {'message': 'Not found.'});
     final amount = _minorOf(body['amount']);
     if (amount == null) return _refuse('amount', 'The amount must be an amount written as text, like "2,500" or "2500.50".');
     if (amount <= 0) return _refuse('amount', 'The amount must be more than zero.');
@@ -568,17 +592,17 @@ final class FakeFrontDesk implements HttpClientAdapter {
         return _refuse('paid_on', 'Only owners, managers and accountants can date a payment in the past.');
       }
     }
-    final owed = membership.owedMinor;
+    final owed = due.owedMinor;
     if (amount > owed) {
       return _refuse(
         'amount',
-        owed > 0 ? 'Only ${_money(owed)['formatted']} is still due on this membership.' : 'Nothing is due on this membership.',
+        owed > 0 ? 'Only ${_money(owed)['formatted']} is still due on this ${due.noun}.' : 'Nothing is due on this ${due.noun}.',
       );
     }
-    membership.owedMinor = owed - amount;
-    if (owed == amount) _links.removeWhere((_, link) => link.membershipId == membershipId);
+    due.owedMinor = owed - amount;
+    if (owed == amount) _links.removeWhere((_, link) => link.due == due);
     final payment = _receiptJson(
-      membership,
+      due,
       id: 900 + _receipts,
       number: 'R-${(++_receipts).toString().padLeft(6, '0')}',
       amountMinor: amount,
@@ -598,10 +622,14 @@ final class FakeFrontDesk implements HttpClientAdapter {
     _receiptJson(_sold[0], id: 890, number: 'R-2026-0090', amountMinor: 50000, method: 'cash', paidOn: '2026-10-02'),
     _receiptJson(_sold[1], id: 891, number: 'R-2026-0061', amountMinor: 150000, method: 'brought_in', paidOn: '2026-09-09'),
     _receiptJson(_sold[2], id: 892, number: 'R-2026-0091', amountMinor: 150000, method: 'telebirr', reference: 'TB7781', paidOn: '2026-10-02'),
+    _receiptJson(_sold[3], id: 893, number: 'R-2026-0052', amountMinor: 400000, method: 'cash', paidOn: '2026-09-01'),
+    _receiptJson(_otherDues[2], id: 894, number: 'R-2026-0070', amountMinor: 30000, method: 'cash', paidOn: _iso(_inDays(-40))),
+    _receiptJson(_otherDues[0], id: 895, number: 'R-2026-0084', amountMinor: 300000, method: 'telebirr', reference: 'TB6120', paidOn: _iso(_inDays(-20))),
+    _receiptJson(_otherDues[3], id: 896, number: 'R-2026-0096', amountMinor: 10000, method: 'cash', paidOn: _iso(_inDays(-12))),
   ];
 
   Map<String, Object?> _receiptJson(
-    _FakeMembership membership, {
+    _Payable due, {
     required int id,
     required String number,
     required int amountMinor,
@@ -610,7 +638,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     String? reference,
     Map<String, Object?>? branch,
   }) {
-    final member = _members.firstWhere((member) => member['id'] == membership.memberId);
+    final member = _members.firstWhere((member) => member['id'] == due.memberId);
     return {
       'id': id,
       'receipt_number': number,
@@ -621,10 +649,12 @@ final class FakeFrontDesk implements HttpClientAdapter {
       'paid_on': paidOn,
       'branch': branch ?? _branch(1, 'MAIN', 'Main Branch'),
       'member': {'id': member['id'], 'full_name': member['full_name'], 'phone': member['phone']},
-      'membership': {
-        'id': membership.id,
-        'plan': {'id': membership.plan.id, 'name': membership.plan.name},
-      },
+      'membership': null,
+      'training_pack': null,
+      'class_pass': null,
+      'invoice': null,
+      'shop_sale': null,
+      ...due.asPaidFor,
       'void': null,
     };
   }
@@ -677,27 +707,195 @@ final class FakeFrontDesk implements HttpClientAdapter {
         },
         'balance_due': _money(_owed(member)),
         'discount_group': abebe ? {'id': 1, 'name': 'Student', 'discount': '20%', 'until': null} : null,
-        'registered_at': memberId <= 3 ? '2026-09-01T07:00:00Z' : _now().toUtc().toIso8601String(),
+        'registered_at': memberId <= 4 ? '2026-09-01T07:00:00Z' : _now().toUtc().toIso8601String(),
       },
     });
   }
 
-  /// Opens a pay-online link; only Demo Gym has connected Chapa.
-  ResponseBody _openLink(RequestOptions options, String phone, String gym, int membershipId) {
+  /// The member's links not paid yet, with what each pays for.
+  ResponseBody _openLinks(RequestOptions options) {
+    final memberId = int.tryParse('${options.queryParameters['member_id'] ?? ''}');
+    return _json(200, {
+      'data': [
+        for (final MapEntry(key: id, value: link) in _links.entries)
+          if (memberId == null || link.due.memberId == memberId)
+            {
+              'id': id,
+              'status': 'pending',
+              'amount': _money(link.amountMinor),
+              'checkout_url': 'https://checkout.chapa.co/demo',
+              'membership': null,
+              'training_pack': null,
+              'class_pass': null,
+              'invoice': null,
+              ...link.due.asPaidFor,
+            },
+      ],
+      'links': {'next': null},
+      'meta': {'current_page': 1},
+    });
+  }
+
+  // Training, class passes and invoices
+
+  /// A member's training or class passes, newest first.
+  List<Map<String, Object?>> _duesOf(RequestOptions options, String kind) {
+    final memberId = int.tryParse('${options.queryParameters['member_id'] ?? ''}');
+    return [
+      for (final due in _otherDues.reversed)
+        if (due.kind == kind && (memberId == null || due.memberId == memberId))
+          {
+            'id': due.id,
+            'member': _memberJson(due.memberId),
+            if (kind == 'training-packs') 'package': {'id': 1, 'name': due.name},
+            if (kind == 'training-packs') 'trainer': {'id': 4, 'name': 'Dawit Tesfaye'},
+            if (kind == 'class-passes') 'pass_type': {'id': 1, 'name': due.name},
+            'branch': _branch(1, 'MAIN', 'Main Branch'),
+            'status': 'active',
+            'starts_on': _iso(due.startsOn),
+            'ends_on': _iso(due.endsOn!),
+            'price': _money(due.priceMinor),
+            'amount_paid': _money(due.priceMinor - due.owedMinor),
+            'balance_due': _money(due.owedMinor),
+            'cancelled': null,
+          },
+    ];
+  }
+
+  Map<String, Object?> _memberJson(int memberId) {
+    final member = _members.firstWhere((member) => member['id'] == memberId);
+    return {'id': memberId, 'full_name': member['full_name'], 'phone': member['phone']};
+  }
+
+  /// The gym's price list.
+  static final _charges = [
+    {'id': 3, 'name': 'Day guest', 'price': _money(20000)},
+    {'id': 1, 'name': 'Locker for a month', 'price': _money(30000)},
+    {'id': 2, 'name': 'Towel', 'price': _money(5000)},
+  ];
+
+  static _FakeLine _line(int? chargeId, String description, int quantity, int unitMinor) =>
+      (chargeId: chargeId, description: description, quantity: quantity, unitMinor: unitMinor);
+
+  bool _isOverdue(_FakeInvoice invoice) =>
+      invoice.cancelReason == null && invoice.owedMinor > 0 && (invoice.dueOn?.isBefore(_todayDate) ?? false);
+
+  Iterable<_FakeInvoice> get _invoices => _otherDues.whereType<_FakeInvoice>();
+
+  Map<String, Object?> _invoiceJson(_FakeInvoice invoice) => {
+    'id': invoice.id,
+    'number': invoice.name,
+    'member': _memberJson(invoice.memberId),
+    'branch': _branch(1, 'MAIN', 'Main Branch'),
+    'status': invoice.status,
+    'issued_on': _iso(invoice.startsOn),
+    'due_on': invoice.dueOn == null ? null : _iso(invoice.dueOn!),
+    'overdue': _isOverdue(invoice),
+    'lines': [
+      for (final (index, line) in invoice.lines.indexed)
+        {
+          'id': invoice.id * 10 + index,
+          'charge_id': line.chargeId,
+          'description': line.description,
+          'quantity': line.quantity,
+          'unit_price': _money(line.unitMinor),
+          'amount': _money(line.unitMinor * line.quantity),
+        },
+    ],
+    'total': _money(invoice.priceMinor),
+    'amount_paid': _money(invoice.priceMinor - invoice.owedMinor),
+    'balance_due': _money(invoice.owedMinor),
+    'note': invoice.note,
+    'repeating': invoice.repeats ? {'id': 1} : null,
+    'issued_by': {'id': 1, 'name': invoice.issuedBy},
+    'cancelled': invoice.cancelReason == null
+        ? null
+        : {'at': _now().toUtc().toIso8601String(), 'reason': invoice.cancelReason},
+  };
+
+  /// Invoices, newest first, by member, status or overdue.
+  ResponseBody _invoiceList(RequestOptions options) {
+    final query = options.queryParameters;
+    final memberId = int.tryParse('${query['member_id'] ?? ''}');
+    return _paged(options, [
+      for (final invoice in _invoices.toList().reversed)
+        if ((memberId == null || invoice.memberId == memberId) &&
+            (query['status'] == null || invoice.status == query['status']) &&
+            ('${query['overdue'] ?? 0}' != '1' || _isOverdue(invoice)))
+          _invoiceJson(invoice),
+    ]);
+  }
+
+  /// Raises an invoice, with the API's rules. Accountants may not.
+  ResponseBody _raiseInvoice(RequestOptions options, String phone, String gym) {
+    if (phone == accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
     final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
-    final membership = _sold.where((each) => each.id == membershipId).firstOrNull;
-    if (membership == null) return _json(404, {'message': 'Not found.'});
-    if (gym != 'demo-gym') return _refuse('chapa_account', "Connect the gym's Chapa account first.");
-    if (_links.values.any((link) => link.membershipId == membershipId)) {
-      return _refuse('membership', 'This membership already has an open payment link. Cancel it to create a new one.');
+    if (!_members.any((member) => member['id'] == body['member_id'])) return _json(404, {'message': 'Not found.'});
+    if (!_branches(phone, gym).any((branch) => branch['id'] == body['branch_id'])) {
+      return _refuse('branch_id', 'Choose a branch you work at.');
     }
-    final owed = membership.owedMinor;
+    final lines = <_FakeLine>[];
+    for (final (index, line) in (body['lines'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>().indexed) {
+      final charge = _charges.where((charge) => charge['id'] == line['charge_id']).firstOrNull;
+      final listed = charge?['price'] as Map<String, Object?>?;
+      final price = line['unit_price'] == null ? (listed?['amount_minor'] as int?) : _minorOf(line['unit_price']);
+      final description = '${line['description'] ?? charge?['name'] ?? ''}'.trim();
+      final quantity = line['quantity'] as int? ?? 1;
+      if (description.isEmpty) return _refuse('lines.$index.description', 'Say what each line is for.');
+      if (price == null || price <= 0) return _refuse('lines', 'Each line needs a price.');
+      if (quantity < 1 || quantity > 99) return _refuse('lines', "Each line's quantity is from 1 to 99.");
+      lines.add(_line(charge?['id'] as int?, description, quantity, price));
+    }
+    if (lines.isEmpty) return _refuse('lines', 'Add at least one line.');
+    final dueOn = body['due_on'] is String ? DateTime.parse(body['due_on']! as String) : null;
+    if (dueOn != null && dueOn.isBefore(_todayDate)) return _refuse('due_on', "The due date can't be before today.");
+    final number = _invoices.map((invoice) => invoice.number).fold(0, (most, each) => each > most ? each : most) + 1;
+    final invoice = _FakeInvoice(
+      id: 300 + number,
+      number: number,
+      memberId: body['member_id']! as int,
+      lines: lines,
+      owedMinor: lines.fold(0, (sum, line) => sum + line.unitMinor * line.quantity),
+      startsOn: _todayDate,
+      dueOn: dueOn,
+      note: body['note'] as String?,
+      issuedBy: _staffName(phone),
+    );
+    _otherDues.add(invoice);
+    return _json(201, {'data': _invoiceJson(invoice)});
+  }
+
+  /// Cancels an invoice nothing is paid on; owners only here.
+  ResponseBody _cancelInvoice(RequestOptions options, String phone, int id) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final invoice = _invoices.where((invoice) => invoice.id == id).firstOrNull;
+    if (invoice == null) return _json(404, {'message': 'Not found.'});
+    final reason = '${(options.data as Map?)?['reason'] ?? ''}'.trim();
+    if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
+    if (invoice.cancelReason != null) return _refuse('invoice', 'This invoice is already cancelled.');
+    if (invoice.owedMinor < invoice.priceMinor) {
+      return _refuse('invoice', 'Something is paid on this invoice. Void the payments first.');
+    }
+    invoice.cancelReason = reason;
+    _links.removeWhere((_, link) => link.due == invoice);
+    return _json(200, {'data': _invoiceJson(invoice)});
+  }
+
+  /// Opens a pay-online link; only Demo Gym has connected Chapa.
+  ResponseBody _openLink(RequestOptions options, String phone, String gym, _Payable? due) {
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    if (due == null) return _json(404, {'message': 'Not found.'});
+    if (gym != 'demo-gym') return _refuse('chapa_account', "Connect the gym's Chapa account first.");
+    if (_links.values.any((link) => link.due == due)) {
+      return _refuse(due.field, 'This ${due.noun} already has an open payment link. Cancel it to create a new one.');
+    }
+    final owed = due.owedMinor;
     final amount = body['amount'] == null ? owed : _minorOf(body['amount']);
     if (amount == null) return _refuse('amount', 'The amount must be an amount written as text, like "2,500" or "2500.50".');
-    if (amount <= 0 || owed <= 0) return _refuse('amount', 'Nothing is due on this membership.');
-    if (amount > owed) return _refuse('amount', 'Only ${_money(owed)['formatted']} is still due on this membership.');
+    if (amount <= 0 || owed <= 0) return _refuse('amount', 'Nothing is due on this ${due.noun}.');
+    if (amount > owed) return _refuse('amount', 'Only ${_money(owed)['formatted']} is still due on this ${due.noun}.');
     final id = 700 + _links.length;
-    _links[id] = (membershipId: membershipId, amountMinor: amount, textedAt: null);
+    _links[id] = (due: due, amountMinor: amount, textedAt: null);
     return _json(201, {
       'data': {'id': id, 'status': 'pending', 'amount': _money(amount), 'checkout_url': 'https://checkout.chapa.co/demo'},
     });
@@ -714,7 +912,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
         'The link was texted to the member a moment ago. Wait a few minutes before sending it again.',
       );
     }
-    _links[linkId] = (membershipId: link.membershipId, amountMinor: link.amountMinor, textedAt: _now());
+    _links[linkId] = (due: link.due, amountMinor: link.amountMinor, textedAt: _now());
     return _json(202, {
       'data': {'id': linkId, 'status': 'pending', 'amount': _money(link.amountMinor)},
     });
@@ -1130,9 +1328,18 @@ final class FakeFrontDesk implements HttpClientAdapter {
                 'by_method': {'telebirr': _money(300000), 'cash': _money(150000)},
                 'open_payment_links': {'count': 1, 'amount': _money(100000)},
                 'refunds_needed': {'count': 1, 'amount': _money(150000)},
+                'overdue_invoices': {
+                  'count': _invoices.where(_isOverdue).length,
+                  'amount': _money(_invoices.where(_isOverdue).fold(0, (sum, invoice) => sum + invoice.owedMinor)),
+                },
               }
             : null,
-        'owed': seesMoney ? {'total': _money(100000), 'members': 1} : null,
+        'owed': seesMoney
+            ? {
+                'total': _money(_members.fold(0, (sum, member) => sum + _owed(member))),
+                'members': _members.where((member) => _owed(member) > 0).length,
+              }
+            : null,
         'check_ins': {'allowed': allowed, 'denied': denied.values.fold(0, (a, b) => a + b), 'denied_by_reason': denied},
         'members': {
           'active': 3,
@@ -1360,8 +1567,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
     });
   }
 
-  /// Everyone at the gym: the three demo members, then any added here.
-  final _members = <Map<String, Object?>>[{..._abebe}, {..._tigist}, {..._hana}];
+  /// Everyone at the gym: the four demo members, then any added here.
+  final _members = <Map<String, Object?>>[{..._abebe}, {..._tigist}, {..._hana}, {..._meron}];
 
   /// Adds a member at the desk's branch, with the API's rules: a name, a
   /// phone no other member of the gym has, both halves of an emergency
@@ -1453,6 +1660,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _member(memberId);
   }
 
+  static const _meron = {'id': 4, 'full_name': 'Meron Bekele', 'phone': '+251944567890'};
   static const _hana = {'id': 3, 'full_name': 'Hana Girma', 'phone': '+251933456789'};
   static const _tigist = {'id': 2, 'full_name': 'Tigist Haile', 'phone': '+251922345678'};
   static const _abebe = {'id': 1, 'full_name': 'Abebe Kebede', 'phone': '+251911234567'};
@@ -1539,8 +1747,119 @@ final class _FakePlan {
   final List<int>? branchIds;
 }
 
+/// Something a member of the fake gym owes on or has paid for.
+abstract interface class _Payable {
+  int get id;
+  int get memberId;
+
+  /// Its path in the API: `memberships`, `training-packs`, `class-passes` or
+  /// `invoices`.
+  String get kind;
+
+  /// What the API's refusals call it, and the field they are on.
+  String get noun;
+  String get field;
+  String? get cancelReason;
+  abstract int owedMinor;
+
+  /// How a payment or link for it names it.
+  Map<String, Object?> get asPaidFor;
+}
+
+typedef _FakeLine = ({int? chargeId, String description, int quantity, int unitMinor});
+
+/// Training or a class pass the fake sold, and what is still owed on it.
+base class _FakeDue implements _Payable {
+  _FakeDue({
+    required this.kind,
+    required this.id,
+    required this.memberId,
+    required this.name,
+    required this.priceMinor,
+    required this.owedMinor,
+    required this.startsOn,
+    this.endsOn,
+  });
+
+  @override
+  final String kind;
+  @override
+  final int id;
+  @override
+  final int memberId;
+  final String name;
+  final int priceMinor;
+  final DateTime startsOn;
+  final DateTime? endsOn;
+  @override
+  int owedMinor;
+  @override
+  String? cancelReason;
+
+  @override
+  String get noun => switch (kind) {
+    'training-packs' => 'training',
+    'class-passes' => 'class pass',
+    _ => 'invoice',
+  };
+
+  @override
+  String get field => switch (kind) {
+    'training-packs' => 'training_pack',
+    'class-passes' => 'class_pass',
+    _ => 'invoice',
+  };
+
+  @override
+  Map<String, Object?> get asPaidFor => {
+    field: switch (kind) {
+      'training-packs' => {
+        'id': id,
+        'package': {'id': 1, 'name': name},
+      },
+      'class-passes' => {'id': id, 'name': name},
+      _ => {'id': id, 'number': name},
+    },
+  };
+}
+
+/// An invoice of the fake gym, raised on [startsOn].
+final class _FakeInvoice extends _FakeDue {
+  _FakeInvoice({
+    required super.id,
+    required this.number,
+    required super.memberId,
+    required this.lines,
+    required super.owedMinor,
+    required super.startsOn,
+    this.dueOn,
+    this.note,
+    this.repeats = false,
+    this.issuedBy = 'Demo Owner',
+  }) : super(
+         kind: 'invoices',
+         name: 'INV-$number',
+         priceMinor: lines.fold(0, (sum, line) => sum + line.unitMinor * line.quantity),
+       );
+
+  final int number;
+  final List<_FakeLine> lines;
+  final DateTime? dueOn;
+  final String? note;
+  final bool repeats;
+  final String issuedBy;
+
+  String get status => cancelReason != null
+      ? 'cancelled'
+      : owedMinor == 0
+      ? 'paid'
+      : owedMinor < priceMinor
+      ? 'part_paid'
+      : 'open';
+}
+
 /// A membership the fake sold, and what is still owed on it.
-final class _FakeMembership {
+final class _FakeMembership implements _Payable {
   _FakeMembership({
     required this.id,
     required this.memberId,
@@ -1552,17 +1871,38 @@ final class _FakeMembership {
     this.discountReason,
   });
 
+  @override
   final int id;
+  @override
   final int memberId;
   final _FakePlan plan;
   final DateTime startsOn;
   DateTime endsOn;
   final int priceMinor;
   final String? discountReason;
+  @override
   int owedMinor;
   final freezes = <_FakeFreeze>[];
   final freezeDaysAllowed = 7;
+  @override
   String? cancelReason;
+
+  @override
+  String get kind => 'memberships';
+
+  @override
+  String get noun => 'membership';
+
+  @override
+  String get field => 'membership';
+
+  @override
+  Map<String, Object?> get asPaidFor => {
+    'membership': {
+      'id': id,
+      'plan': {'id': plan.id, 'name': plan.name},
+    },
+  };
 
   int get freezeDaysUsed => freezes.fold(0, (sum, freeze) => sum + freeze.days);
 

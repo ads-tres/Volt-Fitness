@@ -90,7 +90,7 @@ void main() {
     expect(receipts.hasMore, isTrue);
     expect(receipts.items.single.isRefund, isTrue);
     expect(receipts.items.single.voided, isTrue);
-    expect(receipts.items.single.planName, 'Monthly');
+    expect(receipts.items.single.paidFor, 'Monthly');
   });
 
   test('the fake lists a member\'s payments and visits, newest first, with those made at the desk', () async {
@@ -100,7 +100,7 @@ void main() {
     expect([for (final receipt in (await repository.payments(1)).items) receipt.receiptNumber], ['R-2026-0090']);
     expect((await repository.payments(2)).items.single.method, 'brought_in');
 
-    await container.read(deskPaymentsRepositoryProvider).record(101, amount: const Money(30000, 'ETB'), method: DeskPaymentMethod.cash);
+    await container.read(deskPaymentsRepositoryProvider).record(DueKind.membership, 101, amount: const Money(30000, 'ETB'), method: DeskPaymentMethod.cash);
     expect([for (final receipt in (await repository.payments(1)).items) receipt.receiptNumber], ['R-000001', 'R-2026-0090']);
     expect((await repository.member(1)).balanceDue, const Money(70000, 'ETB'));
 

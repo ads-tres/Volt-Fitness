@@ -15,6 +15,7 @@ import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../core/desk_session.dart';
+import '../../payments/data/desk_payments_repository.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_plans_repository.dart';
 
@@ -50,7 +51,7 @@ Future<void> showSellPlanSheet(
   );
   if (sold.balanceDue.amountMinor > 0) {
     // The payment sheet says it was sold, and takes what is due.
-    await showTakePaymentSheet(context, member, onPaid: onSold, membershipId: sold.id, note: done);
+    await showTakePaymentSheet(context, member, onPaid: onSold, payFor: (DueKind.membership, sold.id), note: done);
   } else {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
   }

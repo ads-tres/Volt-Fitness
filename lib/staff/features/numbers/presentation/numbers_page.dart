@@ -144,6 +144,15 @@ class _Figures extends ConsumerWidget {
           _Card(
             title: l10n.numbersOwed,
             figures: [(l10n.numbersOwedMembers(owed.members), format(owed.total))],
+            details: [
+              if (numbers.money?.overdueInvoices case final overdue? when overdue.count > 0)
+                (l10n.numbersOverdueInvoices(overdue.count), format(overdue.amount)),
+            ],
+            action: TextButton(
+              key: const Key('see-invoices'),
+              onPressed: () => context.push(StaffRoutes.invoices),
+              child: Text(l10n.numbersSeeInvoices),
+            ),
           ),
         _Card(
           title: l10n.numbersMembers,
@@ -165,11 +174,12 @@ class _Figures extends ConsumerWidget {
 
 /// A titled card: big figures side by side, then label and value lines.
 class _Card extends StatelessWidget {
-  const _Card({super.key, required this.title, required this.figures, this.details = const []});
+  const _Card({super.key, required this.title, required this.figures, this.details = const [], this.action});
 
   final String title;
   final List<(String, String)> figures;
   final List<(String, String)> details;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -214,6 +224,7 @@ class _Card extends StatelessWidget {
                   ],
                 ),
               ),
+            ?action,
           ],
         ),
       ),

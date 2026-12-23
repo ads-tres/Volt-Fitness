@@ -45,46 +45,120 @@ void main() {
     return null;
   }
 
-  test('reads only the memberships with money due, with any open link', () async {
+  test('reads everything the member owes on, with any open link, overdue invoices first', () async {
+    Map<String, Object?> membership(int id, String plan, int due, {Object? cancellation}) => {
+      'id': id,
+      'plan': {'id': 2, 'name': plan},
+      'starts_on': '2026-10-02',
+      'ends_on': '2026-11-01',
+      'balance_due': money(due),
+      'cancellation': cancellation,
+      if (id == 7) 'open_payment_link': {'id': 40, 'amount': money(due)},
+    };
+    Map<String, Object?> invoice(int id, {bool overdue = false}) => {
+      'id': id,
+      'number': 'INV-$id',
+      'due_on': overdue ? '2026-10-06' : null,
+      'overdue': overdue,
+      'balance_due': money(30000),
+      'cancelled': null,
+    };
     final adapter = StubAdapter(
-      (_) => jsonResponse(200, {
-        'data': [
-          {
-            'id': 7,
-            'plan': {'id': 2, 'name': 'Monthly'},
-            'starts_on': '2026-10-02',
-            'ends_on': '2026-11-01',
-            'balance_due': money(50000),
-            'cancellation': null,
-            'open_payment_link': {'id': 40, 'amount': money(50000)},
-          },
-          {
-            'id': 6,
-            'plan': {'id': 2, 'name': 'Monthly'},
-            'starts_on': '2026-09-02',
-            'ends_on': '2026-10-01',
-            'balance_due': money(0),
-            'cancellation': null,
-          },
-          {
-            'id': 5,
-            'plan': {'id': 3, 'name': 'Yearly'},
-            'starts_on': '2026-01-01',
-            'ends_on': '2026-12-31',
-            'balance_due': money(90000),
-            'cancellation': {'cancelled_at': '2026-02-01T00:00:00Z', 'reason': null},
-          },
-        ],
+      (request) => jsonResponse(200, {
+        'data': switch ((request.path.split('/').last, request.queryParameters['status'])) {
+          ('memberships', _) => [
+            membership(7, 'Monthly', 50000),
+            membership(6, 'Monthly', 0),
+            membership(5, 'Yearly', 90000, cancellation: {'cancelled_at': '2026-02-01T00:00:00Z', 'reason': null}),
+          ],
+          ('training-packs', _) => [
+            {
+              'id': 601,
+              'package': {'id': 1, 'name': '10 sessions'},
+              'starts_on': '2026-10-01',
+              'ends_on': '2026-11-30',
+              'balance_due': money(200000),
+              'cancelled': null,
+            },
+          ],
+          ('class-passes', _) => [
+            {
+              'id': 51,
+              'pass_type': {'id': 1, 'name': '5 classes'},
+              'starts_on': '2026-10-01',
+              'ends_on': '2026-10-31',
+              'balance_due': money(60000),
+              'cancelled': {'at': '2026-10-02T00:00:00Z', 'reason': 'Moved'},
+            },
+          ],
+          ('invoices', 'open') => [invoice(312)],
+          ('invoices', 'part_paid') => [invoice(309, overdue: true)],
+          ('payment-links', 'pending') => [
+            {
+              'id': 41,
+              'membership': null,
+              'training_pack': {'id': 601, 'package': '10 sessions'},
+              'invoice': null,
+            },
+            {
+              'id': 42,
+              'training_pack': null,
+              'invoice': {'id': 312, 'number': 'INV-312'},
+            },
+          ],
+          final other => throw StateError('$other'),
+        },
       }),
     );
     final owing = await (await desk(adapter: adapter)).owing(3);
 
-    expect(adapter.requests.single.path, '/organizations/demo-gym/members/3/memberships');
-    expect(owing, hasLength(1));
-    expect(owing.single.id, 7);
-    expect(owing.single.planName, 'Monthly');
-    expect(owing.single.balanceDue, const Money(50000, 'ETB'));
-    expect(owing.single.openLinkId, 40);
+    expect(adapter.requests.map((request) => request.path.replaceFirst('/organizations/demo-gym', '')).toSet(), {
+      '/members/3/memberships',
+      '/training-packs',
+      '/class-passes',
+      '/invoices',
+      '/payment-links',
+    });
+    expect(
+      adapter.requests.skip(1).every((request) => request.queryParameters['member_id'] == 3),
+      isTrue,
+      reason: "never another member's",
+    );
+    expect(owing.map((due) => (due.kind, due.id, due.name, due.openLinkId)), [
+      (DueKind.invoice, 309, 'INV-309', null),
+      (DueKind.membership, 7, 'Monthly', 40),
+      (DueKind.training, 601, '10 sessions', 41),
+      (DueKind.invoice, 312, 'INV-312', 42),
+    ]);
+    expect(owing.first.overdue, isTrue);
+    expect(owing[1].balanceDue, const Money(50000, 'ETB'));
+  });
+
+  test('each thing owed is paid, and texted a link, at its own path', () async {
+    final adapter = StubAdapter(
+      (_) => jsonResponse(201, {
+        'data': {'id': 9, 'receipt_number': 'R-000042', 'amount': money(10000)},
+      }),
+    );
+    final payments = await desk(adapter: adapter);
+    for (final kind in DueKind.values) {
+      await payments.record(kind, 7, amount: const Money(10000, 'ETB'), method: DeskPaymentMethod.cash);
+      await payments.textNewLink(kind, 7, amount: const Money(10000, 'ETB'));
+    }
+    expect(adapter.requests.map((request) => request.path.replaceFirst('/organizations/demo-gym', '')), [
+      for (final (path, link) in const [
+        ('memberships', 'payment-links'),
+        ('training-packs', 'payment-link'),
+        ('class-passes', 'payment-link'),
+        ('invoices', 'payment-link'),
+      ]) ...['/$path/7/payments', '/$path/7/$link', '/payment-links/9/sms'],
+    ]);
+  });
+
+  test('reads what was typed as money', () {
+    expect(DeskPaymentsRepository.typedAmount(' 1,000.5 '), const Money(100050, 'ETB'));
+    expect(DeskPaymentsRepository.typedAmount('0'), isNull);
+    expect(DeskPaymentsRepository.typedAmount('.'), isNull);
   });
 
   test('sends a payment as the API reads it, at the desk\'s branch', () async {
@@ -95,9 +169,9 @@ void main() {
     );
     final payments = await desk(adapter: adapter);
 
-    final cash = await payments.record(7, amount: const Money(50050, 'ETB'), method: DeskPaymentMethod.cash, reference: 'x');
+    final cash = await payments.record(DueKind.membership, 7, amount: const Money(50050, 'ETB'), method: DeskPaymentMethod.cash, reference: 'x');
     await payments.record(
-      7,
+      DueKind.membership, 7,
       amount: const Money(100000, 'ETB'),
       method: DeskPaymentMethod.telebirr,
       reference: ' TB123 ',
@@ -122,29 +196,29 @@ void main() {
     expect(abebe.balanceDue, const Money(100000, 'ETB'));
 
     expect(
-      await refusal(() => payments.record(abebe.id, amount: const Money(40000, 'ETB'), method: DeskPaymentMethod.telebirr), 'reference'),
+      await refusal(() => payments.record(DueKind.membership, abebe.id, amount: const Money(40000, 'ETB'), method: DeskPaymentMethod.telebirr), 'reference'),
       'Enter the transaction number from the payment confirmation.',
     );
     expect(
-      await refusal(() => payments.record(abebe.id, amount: const Money(100001, 'ETB'), method: DeskPaymentMethod.cash), 'amount'),
+      await refusal(() => payments.record(DueKind.membership, abebe.id, amount: const Money(100001, 'ETB'), method: DeskPaymentMethod.cash), 'amount'),
       'Only 1,000.00 ETB is still due on this membership.',
     );
 
-    final receipt = await payments.record(abebe.id, amount: const Money(40000, 'ETB'), method: DeskPaymentMethod.cash);
+    final receipt = await payments.record(DueKind.membership, abebe.id, amount: const Money(40000, 'ETB'), method: DeskPaymentMethod.cash);
     expect(receipt.receiptNumber, 'R-000001');
     expect((await payments.owing(1)).single.balanceDue, const Money(60000, 'ETB'));
 
-    await payments.record(abebe.id, amount: const Money(60000, 'ETB'), method: DeskPaymentMethod.cbeBirr, reference: 'FT1');
+    await payments.record(DueKind.membership, abebe.id, amount: const Money(60000, 'ETB'), method: DeskPaymentMethod.cbeBirr, reference: 'FT1');
     expect(await payments.owing(1), isEmpty);
   });
 
   test('the fake texts a pay link once every few minutes, and only where Chapa is connected', () async {
     final payments = await desk();
-    await payments.textNewLink(101, amount: const Money(100000, 'ETB'));
+    await payments.textNewLink(DueKind.membership, 101, amount: const Money(100000, 'ETB'));
     final linkId = (await payments.owing(1)).single.openLinkId!;
 
     expect(
-      await refusal(() => payments.textNewLink(101, amount: const Money(100000, 'ETB')), 'membership'),
+      await refusal(() => payments.textNewLink(DueKind.membership, 101, amount: const Money(100000, 'ETB')), 'membership'),
       'This membership already has an open payment link. Cancel it to create a new one.',
     );
     expect(
@@ -154,7 +228,7 @@ void main() {
 
     final bole = await desk(phone: FakeFrontDesk.twoGymsPhone, gym: 'bole-fitness');
     expect(
-      await refusal(() => bole.textNewLink(101, amount: const Money(100000, 'ETB')), 'chapa_account'),
+      await refusal(() => bole.textNewLink(DueKind.membership, 101, amount: const Money(100000, 'ETB')), 'chapa_account'),
       "Connect the gym's Chapa account first.",
     );
   });

@@ -348,7 +348,7 @@ The menu at the top changes the branch, opens **Numbers** or
 **Numbers.** The gym's figures from the staff dashboard
 (`GET /organizations/{gym}/dashboard`), for today or the last 7 or 30 days,
 at this branch or every branch: check-ins with the top reasons for turning
-away, money and what is owed, members and plans sold, the busy hours, and
+away, money and what is owed with the overdue invoices, members and plans sold, the busy hours, and
 the members to call, with a button to call each. The API leaves money out
 for roles that don't see it, so a receptionist sees no money cards.
 
@@ -421,16 +421,35 @@ server has `DOOR_LIST_SIGNING_KEY`. Without them (dev builds) the app
 fetches the key once and keeps it.
 
 **Taking payments.** A member who owes shows **Take payment** in Desk
-search and on their check-in result. The sheet finds the membership with
-money due (`GET members/{id}/memberships`, choosing when there are
-several), fills in the amount due and records it as cash, telebirr, CBE Birr
-or a bank transfer (`POST memberships/{id}/payments`, at the desk's branch;
-transfers need the transaction number). Owners, managers and accountants
+search and on their check-in result. The sheet lists everything they owe
+on, as their balance counts it: memberships, personal training
+(`GET training-packs`), class passes (`GET class-passes`) and invoices
+(`GET invoices`), an overdue invoice first. It fills in the amount due and
+records it as cash, telebirr, CBE Birr or a bank transfer (`POST
+memberships/{id}/payments`, and the same on `training-packs`,
+`class-passes` and `invoices`, at the desk's branch; transfers need the
+transaction number). Owners, managers and accountants
 can also date it earlier. The receipt number shows once recorded. **Text a
 pay link instead** opens a Chapa link for the amount and texts it to the
-member (`payment-links`, then `sms`), or texts the open one again. The
+member (`payment-links`, then `sms`), or texts the open one again (`GET
+payment-links?status=pending` finds it). The
 API's refusals (more than is due, no Chapa account, texted a moment ago)
 show where they belong.
+
+**Invoices.** What the gym charges for besides plans, such as a locker or a
+lost key (the gym platform's ADR 0071). Owners, managers and receptionists
+have **Raise invoice** on the member page: tap charges from the gym's price
+list (`GET charges`), or **Something else** for a line with its own price,
+with quantities, an optional due date and a note. `POST invoices` raises it
+at the desk's branch, the member is told, and the payment sheet opens on it.
+
+The member page lists the member's invoices. Tapping one shows its lines,
+what is paid and owed, and who raised it, with **Take payment**; owners and
+managers get **Cancel invoice** while nothing is paid on it (`POST
+invoices/{id}/cancel`, with a reason). **Invoices** in the menu, and **See
+invoices** on Numbers, list everyone's at the branches the staff member
+works at, opening on the overdue ones. Repeating invoices (ADR 0072) are set
+up in the staff panel; those they raise are marked.
 
 **Selling plans.** Every member in Desk search has **Sell a plan**, and a
 member turned away for an ended plan, no plan or used-up visits gets
@@ -459,9 +478,10 @@ page** on a check-in result, opens everything about them in one place:
 
 - **Header:** their photo (tap to take or remove), phone (tap to call),
   status and plan, discount group, what they owe, and when they joined.
-- **Actions:** **Check in**, **Take payment**, **Sell a plan** and
-  **Membership**, as their role allows.
-- **Lists:** every membership with its freezes, their payments (`GET
+- **Actions:** **Check in**, **Take payment**, **Sell a plan**, **Raise
+  invoice** and **Membership**, as their role allows.
+- **Lists:** every membership with its freezes, their invoices, their
+  payments and what each was for (`GET
   payments?member_id=`, not for trainers) and their visits (`GET
   check-ins?member_id=`), each 25 at a time with **Load more**.
 - **Details:** gender, birthday, email, emergency contact and message
@@ -552,7 +572,9 @@ choices start with push on and SMS off. Numbers counts the check-ins made
 in the fake; the owner sees money, the two-gyms receptionist doesn't.
 
 At the desk, search finds Abebe (owes 1,000 ETB), Tigist (turned away, plan
-ended) and Hana. Nobody has a photo until one is taken; the fake keeps it
+ended), Hana, and Meron, whose plan is paid but who owes 3,050 ETB on
+training, a class pass and two invoices, INV-9 overdue. The price list has a
+locker, a towel and a day guest. Nobody has a photo until one is taken; the fake keeps it
 until the app restarts and refuses one over 5 MB. Abebe's 1,000 ETB can be
 paid in parts, with receipts from R-000001. Demo Gym has Chapa connected, so
 pay links work and a second text within 5 minutes is refused; Bole Fitness

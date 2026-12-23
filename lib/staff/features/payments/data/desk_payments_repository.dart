@@ -23,22 +23,51 @@ enum DeskPaymentMethod {
   bool get hasReference => this != cash;
 }
 
-/// A membership of the member's that still has money due.
-final class OwingMembership {
-  const OwingMembership({
+/// The things a member can owe money on. Each has its own paths in the
+/// staff API.
+enum DueKind {
+  membership('memberships', 'payment-links'),
+  training('training-packs', 'payment-link'),
+  classPass('class-passes', 'payment-link'),
+  invoice('invoices', 'payment-link');
+
+  const DueKind(this.path, this.linkPath);
+
+  final String path;
+
+  /// Where a pay-online link for one is opened: `{path}/{id}/{linkPath}`.
+  final String linkPath;
+}
+
+/// Something the member still owes money on: a membership, personal
+/// training, a class pass or an invoice.
+final class DueItem {
+  const DueItem({
+    required this.kind,
     required this.id,
-    required this.planName,
-    required this.startsOn,
-    required this.endsOn,
+    required this.name,
     required this.balanceDue,
+    this.startsOn,
+    this.endsOn,
+    this.dueOn,
+    this.overdue = false,
     this.openLinkId,
   });
 
+  final DueKind kind;
   final int id;
-  final String planName;
-  final LocalDate startsOn;
-  final LocalDate endsOn;
+
+  /// The plan's, package's or pass's name, or the invoice's number.
+  final String name;
   final Money balanceDue;
+
+  /// The days it runs; an invoice has none.
+  final LocalDate? startsOn;
+  final LocalDate? endsOn;
+
+  /// An invoice's due date, when it has one, and whether it is past.
+  final LocalDate? dueOn;
+  final bool overdue;
 
   /// A pay-online link already sent and not paid yet.
   final int? openLinkId;
@@ -52,27 +81,56 @@ final class RecordedPayment {
   final Money amount;
 }
 
-/// A membership from the staff API, or null when nothing is due on it.
-OwingMembership? owingMembershipFromJson(Map<String, dynamic> json) {
+/// What the staff API lists as [kind], or null when nothing is due on it.
+/// [openLinks] are the member's links not paid yet, for the kinds that don't
+/// carry their own.
+DueItem? dueItemFromJson(DueKind kind, Map<String, dynamic> json, {Map<(DueKind, int), int> openLinks = const {}}) {
   final due = json.optional<Map<String, dynamic>>('balance_due');
   if (due == null) return null;
   final balanceDue = Money.fromJson(due);
-  if (balanceDue.amountMinor <= 0 || json.optional<Map<String, dynamic>>('cancellation') != null) return null;
-  return OwingMembership(
-    id: json.field<int>('id'),
-    planName: json.field<Map<String, dynamic>>('plan').field<String>('name'),
-    startsOn: LocalDate.parse(json.field<String>('starts_on')),
-    endsOn: LocalDate.parse(json.field<String>('ends_on')),
+  final cancelled = json[kind == DueKind.membership ? 'cancellation' : 'cancelled'] != null;
+  if (balanceDue.amountMinor <= 0 || cancelled) return null;
+  final id = json.field<int>('id');
+  LocalDate? day(String key) => switch (json.optional<String>(key)) {
+    final iso? => LocalDate.parse(iso),
+    null => null,
+  };
+  return DueItem(
+    kind: kind,
+    id: id,
+    name: switch (kind) {
+      DueKind.membership => json.field<Map<String, dynamic>>('plan').field<String>('name'),
+      DueKind.training => json.field<Map<String, dynamic>>('package').field<String>('name'),
+      DueKind.classPass => json.field<Map<String, dynamic>>('pass_type').field<String>('name'),
+      DueKind.invoice => json.field<String>('number'),
+    },
     balanceDue: balanceDue,
-    openLinkId: json.optional<Map<String, dynamic>>('open_payment_link')?.optional<int>('id'),
+    startsOn: day('starts_on'),
+    endsOn: day('ends_on'),
+    dueOn: day('due_on'),
+    overdue: json.optional<bool>('overdue') ?? false,
+    openLinkId: json.optional<Map<String, dynamic>>('open_payment_link')?.optional<int>('id') ?? openLinks[(kind, id)],
   );
 }
 
+/// The member's links not paid yet, by what each pays for. Memberships say
+/// theirs themselves.
+Map<(DueKind, int), int> openLinksFromJson(List<Map<String, dynamic>> links) => {
+  for (final link in links)
+    for (final (kind, key) in const [
+      (DueKind.training, 'training_pack'),
+      (DueKind.classPass, 'class_pass'),
+      (DueKind.invoice, 'invoice'),
+    ])
+      if (link.optional<Map<String, dynamic>>(key)?.optional<int>('id') case final id?) (kind, id): link.field<int>('id'),
+};
+
 /// Money taken at the desk, at the desk's branch: cash and transfers
-/// recorded (`POST memberships/{id}/payments`), or a pay-online link texted
-/// to the member (`POST memberships/{id}/payment-links`, then `sms`). Every
-/// call throws a [Failure]; the API's refusals are [ValidationFailure]s on
-/// the field they are about.
+/// recorded on what the member owes (`POST memberships/{id}/payments`, and
+/// the same on training, class passes and invoices), or a pay-online link
+/// texted to them (`POST …/payment-links`, then `sms`). Every call throws a
+/// [Failure]; the API's refusals are [ValidationFailure]s on the field they
+/// are about.
 final class DeskPaymentsRepository {
   const DeskPaymentsRepository(this._api, this._session);
 
@@ -86,26 +144,49 @@ final class DeskPaymentsRepository {
     _ => throw StateError('No branch is chosen'),
   };
 
-  /// The member's memberships with money due, newest first.
-  Future<List<OwingMembership>> owing(int memberId) async {
-    final response = await _api.get(_path('/members/$memberId/memberships'));
-    return readResponse(
-      () => [
-        for (final membership in (response! as Map<String, dynamic>).objects('data'))
-          ?owingMembershipFromJson(membership),
-      ],
-    );
+  /// Everything the member owes on, as their balance counts it: overdue
+  /// invoices first, then memberships, training, class passes and the other
+  /// invoices, each newest first.
+  Future<List<DueItem>> owing(int memberId) async {
+    Future<List<Map<String, dynamic>>> list(String path, {Map<String, Object?>? query}) async {
+      final response = await _api.get(_path(path), query: query);
+      return readResponse(() => (response! as Map<String, dynamic>).objects('data'));
+    }
+
+    final [memberships, training, passes, open, partPaid, links] = await Future.wait([
+      list('/members/$memberId/memberships'),
+      list('/training-packs', query: {'member_id': memberId}),
+      list('/class-passes', query: {'member_id': memberId}),
+      list('/invoices', query: {'member_id': memberId, 'status': 'open'}),
+      list('/invoices', query: {'member_id': memberId, 'status': 'part_paid'}),
+      list('/payment-links', query: {'member_id': memberId, 'status': 'pending'}),
+    ]);
+    return readResponse(() {
+      final openLinks = openLinksFromJson(links);
+      List<DueItem> due(DueKind kind, List<Map<String, dynamic>> items) => [
+        for (final item in items) ?dueItemFromJson(kind, item, openLinks: openLinks),
+      ];
+      final invoices = due(DueKind.invoice, [...open, ...partPaid])..sort((a, b) => b.id.compareTo(a.id));
+      return [
+        ...invoices.where((invoice) => invoice.overdue),
+        ...due(DueKind.membership, memberships),
+        ...due(DueKind.training, training),
+        ...due(DueKind.classPass, passes),
+        ...invoices.where((invoice) => !invoice.overdue),
+      ];
+    });
   }
 
   Future<RecordedPayment> record(
-    int membershipId, {
+    DueKind kind,
+    int id, {
     required Money amount,
     required DeskPaymentMethod method,
     String? reference,
     LocalDate? paidOn,
   }) async {
     final response = await _api.post(
-      _path('/memberships/$membershipId/payments'),
+      _path('/${kind.path}/$id/payments'),
       body: {
         'amount': amountText(amount),
         'method': method.api,
@@ -124,9 +205,9 @@ final class DeskPaymentsRepository {
   }
 
   /// Opens a pay-online link for [amount] and texts it to the member.
-  Future<void> textNewLink(int membershipId, {required Money amount}) async {
+  Future<void> textNewLink(DueKind kind, int id, {required Money amount}) async {
     final response = await _api.post(
-      _path('/memberships/$membershipId/payment-links'),
+      _path('/${kind.path}/$id/${kind.linkPath}'),
       body: {'amount': amountText(amount), 'branch_id': _branchId},
     );
     final linkId = readResponse(
@@ -141,6 +222,15 @@ final class DeskPaymentsRepository {
   /// The amount as the API reads it: "1000.50".
   static String amountText(Money amount) =>
       '${amount.amountMinor ~/ 100}.${(amount.amountMinor % 100).toString().padLeft(2, '0')}';
+
+  /// What was typed, "1,000.50" or "500", as money; null when it isn't an
+  /// amount more than zero.
+  static Money? typedAmount(String text, {String currency = 'ETB'}) {
+    final match = RegExp(r'^(\d+)(?:\.(\d{1,2}))?$').firstMatch(text.trim().replaceAll(',', ''));
+    if (match == null) return null;
+    final minor = int.parse(match.group(1)!) * 100 + int.parse((match.group(2) ?? '0').padRight(2, '0'));
+    return minor > 0 ? Money(minor, currency) : null;
+  }
 }
 
 final deskPaymentsRepositoryProvider = Provider<DeskPaymentsRepository>(

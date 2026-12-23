@@ -90,7 +90,7 @@ void main() {
     final main = (await cash.expected()).firstWhere((branch) => branch.branchId == 1);
     expect(main.expected, const Money(200000, 'ETB'));
 
-    await container.read(deskPaymentsRepositoryProvider).record(101, amount: const Money(50000, 'ETB'), method: DeskPaymentMethod.cash);
+    await container.read(deskPaymentsRepositoryProvider).record(DueKind.membership, 101, amount: const Money(50000, 'ETB'), method: DeskPaymentMethod.cash);
     expect((await cash.expected()).firstWhere((branch) => branch.branchId == 1).expected, const Money(250000, 'ETB'));
 
     expect(

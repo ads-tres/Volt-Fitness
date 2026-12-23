@@ -39,6 +39,8 @@ class DeskMenu extends ConsumerWidget {
             }
           case 'numbers':
             unawaited(context.push(StaffRoutes.numbers));
+          case 'invoices':
+            unawaited(context.push(StaffRoutes.invoices));
           case 'cash':
             unawaited(context.push(StaffRoutes.cash));
           case 'notifications':
@@ -58,6 +60,8 @@ class DeskMenu extends ConsumerWidget {
       itemBuilder: (context) => [
         PopupMenuItem(value: 'branch', child: Text(l10n.deskChangeBranch)),
         PopupMenuItem(value: 'numbers', child: Text(l10n.numbersTitle)),
+        if (ref.read(deskRolesProvider).maySeePayments)
+          PopupMenuItem(value: 'invoices', child: Text(l10n.invoicesTitle)),
         if (ref.read(deskRolesProvider).mayCloseCash) PopupMenuItem(value: 'cash', child: Text(l10n.cashMenu)),
         // Dev builds only: try the door list without turning the Wi-Fi off.
         if (ref.read(fakeBackendProvider) case final FakeFrontDesk fake when ref.read(envProvider).usesFakeBackend)
