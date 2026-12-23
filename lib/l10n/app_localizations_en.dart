@@ -2673,4 +2673,193 @@ class AppLocalizationsEn extends AppLocalizations {
   String receiptShopSale(String number) {
     return 'Shop sale $number';
   }
+
+  @override
+  String deskClassPlaces(int booked, int capacity) {
+    return '$booked of $capacity booked';
+  }
+
+  @override
+  String deskClassCameCount(int came, int booked) {
+    return '$came of $booked came';
+  }
+
+  @override
+  String get deskClassNoTrainer => 'No trainer yet';
+
+  @override
+  String get deskClassesNoneThisDay => 'No classes at this branch this day.';
+
+  @override
+  String get deskDayBefore => 'The day before';
+
+  @override
+  String get deskDayAfter => 'The day after';
+
+  @override
+  String get deskClassTitle => 'Group class';
+
+  @override
+  String get deskClassMembers => 'Members booked';
+
+  @override
+  String get deskClassNobody => 'Nobody booked yet.';
+
+  @override
+  String get deskClassWaitingList => 'Waiting list';
+
+  @override
+  String get deskClassInTheApp => 'Booked in the app';
+
+  @override
+  String get deskClassMarkHint =>
+      'Who came can be marked once the class has started.';
+
+  @override
+  String get deskClassCame => 'Came';
+
+  @override
+  String get deskClassNoShow => 'No-show';
+
+  @override
+  String get deskClassNotMarked => 'Not marked';
+
+  @override
+  String get deskClassMarkRest => 'Mark the rest no-show';
+
+  @override
+  String get deskClassBookMember => 'Book a member';
+
+  @override
+  String deskClassBookTitle(String name) {
+    return 'Book a member: $name';
+  }
+
+  @override
+  String get deskClassBookBody =>
+      'Their plan or a class pass has to include it.';
+
+  @override
+  String get deskClassBookFull =>
+      'It is full. They join the waiting list, and get a place if one frees up.';
+
+  @override
+  String get deskClassBook => 'Book';
+
+  @override
+  String get deskClassAlreadyIn => 'Already in this class';
+
+  @override
+  String deskClassMemberBooked(String name) {
+    return '$name is booked.';
+  }
+
+  @override
+  String deskClassMemberWaiting(String name) {
+    return '$name is on the waiting list.';
+  }
+
+  @override
+  String get deskClassGiveUp => 'Give up the place';
+
+  @override
+  String deskClassGiveUpTitle(String name) {
+    return 'Give up $name\'s place?';
+  }
+
+  @override
+  String get deskClassGiveUpBody =>
+      'It opens for another member. The first one waiting gets it.';
+
+  @override
+  String get deskClassTakeOffList => 'Take off the list';
+
+  @override
+  String deskClassTakeOffTitle(String name) {
+    return 'Take $name off the waiting list?';
+  }
+
+  @override
+  String get deskClassTakeOffBody =>
+      'They no longer get a place if one frees up.';
+
+  @override
+  String deskClassGivenUp(String name) {
+    return '$name\'s place is given up.';
+  }
+
+  @override
+  String deskClassPassedOn(String name, String next) {
+    return '$name\'s place goes to $next.';
+  }
+
+  @override
+  String deskClassTakenOff(String name) {
+    return '$name is off the waiting list.';
+  }
+
+  @override
+  String get deskCancelClass => 'Cancel class';
+
+  @override
+  String get deskCancelClassTitle => 'Cancel this class?';
+
+  @override
+  String get deskCancelClassBody =>
+      'Everyone booked or waiting is told. A cancelled class can\'t be put back.';
+
+  @override
+  String get deskClassCancelled => 'The class is cancelled.';
+
+  @override
+  String deskClassCancelledBecause(String reason) {
+    return 'Cancelled: $reason';
+  }
+
+  @override
+  String get deskOpenClass => 'Open the class';
+
+  @override
+  String get deskTopicClasses => 'Classes left without a trainer';
+
+  @override
+  String get deskSellClassPass => 'Sell class pass';
+
+  @override
+  String deskSellClassPassTitle(String name) {
+    return 'A class pass for $name';
+  }
+
+  @override
+  String get deskSellClassPassBody =>
+      'Group classes their plan doesn\'t include. Payment comes next.';
+
+  @override
+  String get deskNoClassPasses =>
+      'No class passes are on sale at this branch. Add one in the staff panel.';
+
+  @override
+  String get deskClassPass => 'Class pass';
+
+  @override
+  String get deskClassPassCovers => 'Covers';
+
+  @override
+  String get deskClassPassLeft => 'Classes left to book';
+
+  @override
+  String get deskClassPassUse => 'Used and booked';
+
+  @override
+  String get deskClassPassRuns => 'Runs';
+
+  @override
+  String get deskCancelClassPass => 'Cancel class pass';
+
+  @override
+  String get deskCancelClassPassBody =>
+      'It books no more classes and owes nothing. Places already booked stay. Any refund is made in the staff panel.';
+
+  @override
+  String get deskClassPassCancelled => 'The class pass is cancelled.';
 }

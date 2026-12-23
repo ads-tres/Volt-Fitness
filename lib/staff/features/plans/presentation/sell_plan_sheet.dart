@@ -15,6 +15,7 @@ import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/sale_price.dart';
 import '../../payments/data/desk_payments_repository.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_plans_repository.dart';
@@ -83,9 +84,7 @@ class SellPlanSheet extends ConsumerStatefulWidget {
 }
 
 class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
-  final _promoCode = TextEditingController();
-  final _discount = TextEditingController();
-  final _discountReason = TextEditingController();
+  final _price = SalePriceEntry();
   int? _planId;
   LocalDate? _startsOn;
   var _selling = false;
@@ -94,9 +93,7 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
 
   @override
   void dispose() {
-    _promoCode.dispose();
-    _discount.dispose();
-    _discountReason.dispose();
+    _price.dispose();
     super.dispose();
   }
 
@@ -140,14 +137,14 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
             widget.member.id,
             plan.id,
             startsOn: _startsOn,
-            promoCode: _promoCode.text,
-            discount: _ownerOrManager ? _discount.text : null,
-            discountReason: _discountReason.text,
+            promoCode: _price.promoCode.text,
+            discount: _ownerOrManager ? _price.discount.text : null,
+            discountReason: _price.discountReason.text,
           );
       navigator.pop(sold);
     } on ValidationFailure catch (failure) {
       if (!mounted) return;
-      const shownByField = {'plan_id', 'starts_on', 'promo_code', 'discount', 'discount_reason'};
+      const shownByField = {'plan_id', 'starts_on', ...SalePriceEntry.fields};
       setState(() {
         _selling = false;
         _fieldErrors = failure.fieldErrors;
@@ -161,24 +158,6 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
       });
     }
   }
-
-  Widget _section(IconData icon, String title, List<Widget> children) => Padding(
-    padding: const EdgeInsets.only(top: 20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 20, color: AppColors.textSecondary),
-            const SizedBox(width: 8),
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
-          ],
-        ),
-        const SizedBox(height: 10),
-        ...children,
-      ],
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -204,17 +183,22 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
             list.where((plan) => plan.id == _planId).firstOrNull ??
             list.where((plan) => plan.name == widget.currentPlanName).firstOrNull ??
             list.first;
-        final hasDiscount = _discount.text.trim().isNotEmpty;
         body = [
-          _section(Icons.card_membership_rounded, l10n.sellPlan, [
-            for (final plan in list)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _PlanCard(
+          SaleSection(
+            icon: Icons.card_membership_rounded,
+            title: l10n.sellPlan,
+            children: [
+              for (final plan in list)
+                SaleChoice(
                   key: Key('plan-${plan.id}'),
-                  plan: plan,
+                  name: plan.name,
+                  badge: plan.name == widget.currentPlanName ? l10n.sellCurrentPlan : null,
+                  details: [
+                    deskPlanLength(l10n, plan),
+                    if (plan.branchNames.isNotEmpty) plan.branchNames.join(', '),
+                  ].join(' · '),
+                  price: plan.price,
                   selected: plan == chosen,
-                  isCurrent: plan.name == widget.currentPlanName,
                   onTap: _selling
                       ? null
                       : () => setState(() {
@@ -222,102 +206,71 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
                           _clearErrors();
                         }),
                 ),
-              ),
-            if (_fieldErrors['plan_id']?.firstOrNull case final error?)
-              Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-          ]),
-          _section(Icons.event_rounded, l10n.sellStarts, [
-            Material(
-              color: AppColors.canvasTop,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.control),
-                side: BorderSide(color: _fieldErrors['starts_on'] == null ? AppColors.line : AppColors.danger),
-              ),
-              child: InkWell(
-                key: const Key('sell-starts'),
-                onTap: _selling ? null : _pickDay,
-                borderRadius: BorderRadius.circular(AppRadii.control),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _startsOn == null ? l10n.sellFirstFreeDay : dates.date(_startsOn!),
-                          style: textTheme.titleSmall,
-                        ),
-                      ),
-                      if (_startsOn != null)
-                        IconButton(
-                          tooltip: l10n.sellFirstFreeDay,
-                          onPressed: _selling ? null : () => setState(() => _startsOn = null),
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                        ),
-                      const Icon(Icons.calendar_today_rounded, size: 18, color: AppColors.textSecondary),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _fieldErrors['starts_on']?.firstOrNull ?? l10n.sellStartsHelp,
-              style: textTheme.bodySmall?.copyWith(
-                color: _fieldErrors['starts_on'] == null ? AppColors.textSecondary : AppColors.danger,
-              ),
-            ),
-          ]),
-          _section(Icons.sell_rounded, l10n.sellPrice, [
-            TextField(
-              key: const Key('sell-promo-code'),
-              controller: _promoCode,
-              enabled: !_selling && !hasDiscount,
-              maxLength: 30,
-              textCapitalization: TextCapitalization.characters,
-              onChanged: (_) => setState(_clearErrors),
-              decoration: InputDecoration(
-                labelText: l10n.sellPromoCode,
-                hintText: l10n.sellPromoCodeHint,
-                counterText: '',
-                prefixIcon: const Icon(Icons.local_offer_outlined),
-                errorText: _fieldErrors['promo_code']?.firstOrNull,
-              ),
-            ),
-            if (_ownerOrManager) ...[
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('sell-discount'),
-                controller: _discount,
-                enabled: !_selling && _promoCode.text.trim().isEmpty,
-                onChanged: (_) => setState(_clearErrors),
-                decoration: InputDecoration(
-                  labelText: l10n.sellDiscount,
-                  hintText: l10n.sellDiscountHint,
-                  helperText: l10n.sellDiscountHelp,
-                  prefixIcon: const Icon(Icons.percent_rounded),
-                  errorText: _fieldErrors['discount']?.firstOrNull,
-                ),
-              ),
-              if (hasDiscount) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('sell-discount-reason'),
-                  controller: _discountReason,
-                  enabled: !_selling,
-                  maxLength: 500,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: l10n.sellDiscountReason,
-                    counterText: '',
-                    errorText: _fieldErrors['discount_reason']?.firstOrNull,
-                  ),
-                ),
-              ],
+              if (_fieldErrors['plan_id']?.firstOrNull case final error?)
+                Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
             ],
-          ]),
+          ),
+          SaleSection(
+            icon: Icons.event_rounded,
+            title: l10n.sellStarts,
+            children: [
+              Material(
+                color: AppColors.canvasTop,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.control),
+                  side: BorderSide(color: _fieldErrors['starts_on'] == null ? AppColors.line : AppColors.danger),
+                ),
+                child: InkWell(
+                  key: const Key('sell-starts'),
+                  onTap: _selling ? null : _pickDay,
+                  borderRadius: BorderRadius.circular(AppRadii.control),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _startsOn == null ? l10n.sellFirstFreeDay : dates.date(_startsOn!),
+                            style: textTheme.titleSmall,
+                          ),
+                        ),
+                        if (_startsOn != null)
+                          IconButton(
+                            tooltip: l10n.sellFirstFreeDay,
+                            onPressed: _selling ? null : () => setState(() => _startsOn = null),
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                        const Icon(Icons.calendar_today_rounded, size: 18, color: AppColors.textSecondary),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _fieldErrors['starts_on']?.firstOrNull ?? l10n.sellStartsHelp,
+                style: textTheme.bodySmall?.copyWith(
+                  color: _fieldErrors['starts_on'] == null ? AppColors.textSecondary : AppColors.danger,
+                ),
+              ),
+            ],
+          ),
+          SaleSection(
+            icon: Icons.sell_rounded,
+            title: l10n.sellPrice,
+            children: [
+              SalePriceFields(
+                entry: _price,
+                enabled: !_selling,
+                mayDiscount: _ownerOrManager,
+                errors: _fieldErrors,
+                onChanged: () => setState(_clearErrors),
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
           Text(
-            hasDiscount
+            _price.hasDiscount
                 ? l10n.sellSummaryDiscount(chosen.name, widget.member.name, chosen.price.format(languageCode))
                 : l10n.sellSummary(chosen.name, widget.member.name, chosen.price.format(languageCode)),
             style: textTheme.titleSmall,
@@ -356,71 +309,6 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
               const SizedBox(height: 6),
               Text(l10n.sellBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
               ...body,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One plan to choose, with its price and length.
-class _PlanCard extends ConsumerWidget {
-  const _PlanCard({super.key, required this.plan, required this.selected, required this.isCurrent, required this.onTap});
-
-  final DeskPlan plan;
-  final bool selected;
-  final bool isCurrent;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    final languageCode = ref.watch(languageCodeProvider);
-    return Material(
-      color: selected ? AppColors.canvasTop : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        side: BorderSide(color: selected ? AppColors.ink : AppColors.line, width: selected ? 2 : 1),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Icon(
-                selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                color: selected ? AppColors.ink : AppColors.textSecondary,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(plan.name, style: textTheme.titleSmall),
-                        if (isCurrent)
-                          Text(l10n.sellCurrentPlan, style: textTheme.labelSmall?.copyWith(color: AppColors.textSecondary)),
-                      ],
-                    ),
-                    Text(
-                      [
-                        deskPlanLength(l10n, plan),
-                        if (plan.branchNames.isNotEmpty) plan.branchNames.join(', '),
-                      ].join(' · '),
-                      style: textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(plan.price.format(languageCode), style: textTheme.titleSmall),
             ],
           ),
         ),

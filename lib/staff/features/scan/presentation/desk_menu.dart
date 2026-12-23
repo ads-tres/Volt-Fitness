@@ -39,6 +39,8 @@ class DeskMenu extends ConsumerWidget {
             }
           case 'numbers':
             unawaited(context.push(StaffRoutes.numbers));
+          case 'classes':
+            unawaited(context.push(StaffRoutes.classes));
           case 'invoices':
             unawaited(context.push(StaffRoutes.invoices));
           case 'cash':
@@ -60,6 +62,7 @@ class DeskMenu extends ConsumerWidget {
       itemBuilder: (context) => [
         PopupMenuItem(value: 'branch', child: Text(l10n.deskChangeBranch)),
         PopupMenuItem(value: 'numbers', child: Text(l10n.numbersTitle)),
+        PopupMenuItem(value: 'classes', child: Text(l10n.classesTitle)),
         if (ref.read(deskRolesProvider).maySeePayments)
           PopupMenuItem(value: 'invoices', child: Text(l10n.invoicesTitle)),
         if (ref.read(deskRolesProvider).mayCloseCash) PopupMenuItem(value: 'cash', child: Text(l10n.cashMenu)),

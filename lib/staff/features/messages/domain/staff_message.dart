@@ -18,6 +18,9 @@ final class StaffMessage {
   /// A member turned away at the door (ADR 0050); `data.member_id` says who.
   static const turnedAway = 'staff_turned_away';
 
+  /// Classes left without a trainer; `data.group_class_id` is the first.
+  static const classesNeedATrainer = 'staff_classes_need_a_trainer';
+
   final String id;
   final String type;
   final String title;
@@ -26,6 +29,9 @@ final class StaffMessage {
   /// The ids of what it is about, such as `payment_id`, kept for the screens
   /// the desk may gain.
   final Map<String, Object?> data;
+
+  /// An id in [data], which the API sends as text.
+  int? idOf(String key) => int.tryParse('${data[key] ?? ''}');
 
   /// In UTC.
   final DateTime createdAt;
@@ -43,7 +49,8 @@ enum StaffTopic {
   refunds('refunds'),
   appFreezes('app_freezes'),
   membersToCall('members_to_call'),
-  turnedAway('turned_away');
+  turnedAway('turned_away'),
+  classes('classes');
 
   const StaffTopic(this.apiName);
 

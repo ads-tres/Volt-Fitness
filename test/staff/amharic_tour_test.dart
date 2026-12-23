@@ -149,6 +149,71 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('group classes and class passes fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+
+      await visit(tester, errors, StaffRoutes.classes);
+      errors.screen = 'classes: a cancelled one';
+      router(tester).go(StaffRoutes.classes);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('classes-day-after')));
+      await tester.pumpAndSettle();
+      await visit(tester, errors, StaffRoutes.groupClass(2151));
+      // Yoga has started, with some to mark.
+      await visit(tester, errors, StaffRoutes.groupClass(2141));
+      await tester.tap(find.text(am.deskClassCame).first);
+      await tester.pumpAndSettle();
+      // Zumba is full, with a waiting list.
+      await visit(tester, errors, StaffRoutes.groupClass(2144));
+      // Back to the top, then down the page: what scrolls away is unloaded.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      for (final (name, button) in [
+        ('book on a full class', find.byKey(const Key('book-member'))),
+        ('give up a place', find.byTooltip(am.deskClassGiveUp)),
+        ('take off the waiting list', find.byTooltip(am.deskClassTakeOffList)),
+        ('cancel a class', find.byKey(const Key('cancel-class'))),
+      ]) {
+        errors.screen = name;
+        if (button.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(button, 200, scrollable: find.byType(Scrollable).first);
+        }
+        await peek(tester, errors, name, button.first);
+      }
+
+      errors.screen = 'book a member';
+      router(tester).go(StaffRoutes.groupClass(2143));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('book-member')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('book-search')), 'tig');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('book-2')));
+      await tester.pumpAndSettle();
+      errors.screen = 'sell a class pass';
+      await tester.ensureVisible(find.byKey(const Key('sell-pass-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sell-pass-2')));
+      await tester.pumpAndSettle();
+      await scrollToEnd(tester, within: find.byType(BottomSheet).last);
+      await closeTop(tester);
+      await closeTop(tester);
+
+      errors.screen = 'a class pass';
+      router(tester).go(StaffRoutes.member(4));
+      await tester.pumpAndSettle();
+      await bringIntoView(tester, find.byKey(const Key('class-pass-51')));
+      await tester.tap(find.byKey(const Key('class-pass-51')));
+      await tester.pumpAndSettle();
+      await peek(tester, errors, 'cancel a class pass', find.byKey(const Key('cancel-pass')));
+      errors.expectNoOverflow();
+    });
+
     testWidgets('search, the member page and every member sheet fit in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       await startDesk(tester, language: 'am', textScale: textScale);

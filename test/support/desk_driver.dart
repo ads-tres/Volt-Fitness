@@ -81,3 +81,18 @@ Future<void> openScanner(WidgetTester tester) async {
   await tester.tap(find.text('Main Branch'));
   await tester.pumpAndSettle();
 }
+
+/// Scrolls until [finder] is built and in the middle of the screen.
+Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+  }
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapInView(WidgetTester tester, Finder finder) async {
+  await bringIntoView(tester, finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}

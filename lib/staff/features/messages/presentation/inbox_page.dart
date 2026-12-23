@@ -138,6 +138,20 @@ class _MessageSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final panel = message.type == StaffMessage.membersToCall ? _panel(ref) : null;
+    // What it is about, when the desk has a page for it.
+    final opens = switch ((message.type, message.idOf('member_id'), message.idOf('group_class_id'))) {
+      (StaffMessage.turnedAway, final memberId?, _) => (
+        l10n.memberOpenPage,
+        Icons.person_rounded,
+        StaffRoutes.member(memberId),
+      ),
+      (StaffMessage.classesNeedATrainer, _, final classId?) => (
+        l10n.deskOpenClass,
+        Icons.groups_rounded,
+        StaffRoutes.groupClass(classId),
+      ),
+      _ => null,
+    };
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -153,16 +167,16 @@ class _MessageSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(message.body, style: textTheme.bodyLarge),
-            if ((message.type, message.data['member_id']) case (StaffMessage.turnedAway, final int memberId)) ...[
+            if (opens case (final label, final icon, final route)) ...[
               const SizedBox(height: 20),
               FilledButton.icon(
-                key: const Key('message-open-member'),
+                key: const Key('message-open'),
                 onPressed: () {
                   Navigator.of(context).pop();
-                  unawaited(GoRouter.of(context).push(StaffRoutes.member(memberId)));
+                  unawaited(GoRouter.of(context).push(route));
                 },
-                icon: const Icon(Icons.person_rounded),
-                label: Text(l10n.memberOpenPage),
+                icon: Icon(icon),
+                label: Text(label),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ],

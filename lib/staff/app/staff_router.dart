@@ -9,6 +9,8 @@ import '../features/gym/presentation/choose_gym_page.dart';
 import '../features/messages/presentation/desk_notification_settings_page.dart';
 import '../features/messages/presentation/inbox_page.dart';
 import '../features/cash/presentation/cash_page.dart';
+import '../features/classes/presentation/class_page.dart';
+import '../features/classes/presentation/classes_page.dart';
 import '../features/invoices/presentation/invoices_page.dart';
 import '../features/member/presentation/member_page.dart';
 import '../features/numbers/presentation/insights_page.dart';
@@ -53,6 +55,11 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: StaffRoutes.insights, builder: (context, state) => const InsightsPage()),
       GoRoute(path: StaffRoutes.cash, builder: (context, state) => const CashPage()),
       GoRoute(path: StaffRoutes.invoices, builder: (context, state) => const InvoicesPage()),
+      GoRoute(path: StaffRoutes.classes, builder: (context, state) => const ClassesPage()),
+      GoRoute(
+        path: '/classes/:id',
+        builder: (context, state) => ClassPage(classId: int.parse(state.pathParameters['id']!)),
+      ),
       GoRoute(
         path: '/member/:id',
         builder: (context, state) => MemberPage(memberId: int.parse(state.pathParameters['id']!)),
