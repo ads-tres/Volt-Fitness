@@ -33,3 +33,10 @@ String failureMessage(AppLocalizations l10n, Failure failure) => switch (failure
   ServerFailure() => l10n.errorServer,
   CancelledFailure() || UnexpectedFailure() => l10n.errorUnexpected,
 };
+
+/// The API's own words for what it refused, already in the request's
+/// language, or else [failureMessage].
+String refusalMessage(AppLocalizations l10n, Failure failure) => switch (failure) {
+  ValidationFailure(:final fieldErrors) when fieldErrors.isNotEmpty => fieldErrors.values.first.first,
+  _ => failureMessage(l10n, failure),
+};

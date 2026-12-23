@@ -7,20 +7,6 @@ import '../support/desk_driver.dart';
 /// Meron Bekele owes 3,050 ETB, on training, a class pass and two invoices,
 /// INV-9 overdue and part paid and INV-12 due next week.
 void main() {
-  Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
-    if (finder.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
-    }
-    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> tapInView(WidgetTester tester, Finder finder) async {
-    await bringIntoView(tester, finder);
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
-
   Future<void> openMember(WidgetTester tester, String name) async {
     await tester.tap(find.text('Desk'));
     await tester.pumpAndSettle();

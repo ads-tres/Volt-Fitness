@@ -3,11 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
 import '../../../../core/design/widgets/controls.dart';
-import '../../../../core/errors/failure.dart';
-import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
+import '../../../core/cancel_with_reason.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../payments/data/desk_payments_repository.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
@@ -52,13 +51,19 @@ class _InvoiceSheet extends ConsumerWidget {
 
   final DeskInvoice invoice;
 
-  Future<void> _cancel(BuildContext context) async {
+  Future<void> _cancel(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
     final navigator = Navigator.of(context);
-    final cancelled = await showDialog<bool>(
-      context: context,
-      builder: (context) => _CancelInvoiceDialog(invoice: invoice),
+    final invoices = ref.read(deskInvoicesRepositoryProvider);
+    final cancelled = await askToCancel(
+      context,
+      name: 'cancel-invoice',
+      title: l10n.deskCancelInvoiceTitle(invoice.number),
+      body: l10n.deskCancelInvoiceBody,
+      confirmLabel: l10n.deskCancelInvoice,
+      cancel: (reason) => invoices.cancel(invoice.id, reason: reason),
     );
-    if (cancelled ?? false) navigator.pop(_Next.cancelled);
+    if (cancelled) navigator.pop(_Next.cancelled);
   }
 
   @override
@@ -130,7 +135,7 @@ class _InvoiceSheet extends ConsumerWidget {
               TextButton.icon(
                 key: const Key('cancel-invoice'),
                 style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                onPressed: () => _cancel(context),
+                onPressed: () => _cancel(context, ref),
                 icon: const Icon(Icons.cancel_outlined, size: 18),
                 label: Text(l10n.deskCancelInvoice),
               ),
@@ -138,93 +143,6 @@ class _InvoiceSheet extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Asks why, and cancels; the API's refusal shows in the dialog.
-class _CancelInvoiceDialog extends ConsumerStatefulWidget {
-  const _CancelInvoiceDialog({required this.invoice});
-
-  final DeskInvoice invoice;
-
-  @override
-  ConsumerState<_CancelInvoiceDialog> createState() => _CancelInvoiceDialogState();
-}
-
-class _CancelInvoiceDialogState extends ConsumerState<_CancelInvoiceDialog> {
-  final _reason = TextEditingController();
-  var _cancelling = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
-  Future<void> _cancel() async {
-    final l10n = context.l10n;
-    final navigator = Navigator.of(context);
-    setState(() {
-      _cancelling = true;
-      _error = null;
-    });
-    try {
-      await ref.read(deskInvoicesRepositoryProvider).cancel(widget.invoice.id, reason: _reason.text);
-      navigator.pop(true);
-    } on Failure catch (failure) {
-      if (!mounted) return;
-      setState(() {
-        _cancelling = false;
-        _error = switch (failure) {
-          ValidationFailure(:final fieldErrors) when fieldErrors.isNotEmpty => fieldErrors.values.first.first,
-          _ => failureMessage(l10n, failure),
-        };
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return AlertDialog(
-      icon: const Icon(Icons.cancel_outlined, color: AppColors.danger),
-      title: Text(l10n.deskCancelInvoiceTitle(widget.invoice.number)),
-      scrollable: true,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l10n.deskCancelInvoiceBody),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('cancel-invoice-reason'),
-            controller: _reason,
-            enabled: !_cancelling,
-            maxLength: 500,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: l10n.deskCancelReason,
-              counterText: '',
-              errorText: _error,
-              errorMaxLines: 3,
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: _cancelling ? null : () => Navigator.of(context).pop(false),
-          child: Text(l10n.deskKeepMembership),
-        ),
-        FilledButton(
-          key: const Key('confirm-cancel-invoice'),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-          onPressed: _cancelling ? null : _cancel,
-          child: Text(l10n.deskCancelInvoice),
-        ),
-      ],
     );
   }
 }

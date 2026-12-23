@@ -4402,6 +4402,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shop sale {number}'**
   String receiptShopSale(String number);
+
+  /// No description provided for @deskClassPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'{booked} of {capacity} booked'**
+  String deskClassPlaces(int booked, int capacity);
+
+  /// No description provided for @deskClassCameCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{came} of {booked} came'**
+  String deskClassCameCount(int came, int booked);
+
+  /// No description provided for @deskClassNoTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'No trainer yet'**
+  String get deskClassNoTrainer;
+
+  /// No description provided for @deskClassesNoneThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes at this branch this day.'**
+  String get deskClassesNoneThisDay;
+
+  /// No description provided for @deskDayBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'The day before'**
+  String get deskDayBefore;
+
+  /// No description provided for @deskDayAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'The day after'**
+  String get deskDayAfter;
+
+  /// No description provided for @deskClassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group class'**
+  String get deskClassTitle;
+
+  /// No description provided for @deskClassMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members booked'**
+  String get deskClassMembers;
+
+  /// No description provided for @deskClassNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody booked yet.'**
+  String get deskClassNobody;
+
+  /// No description provided for @deskClassWaitingList.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting list'**
+  String get deskClassWaitingList;
+
+  /// No description provided for @deskClassInTheApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked in the app'**
+  String get deskClassInTheApp;
+
+  /// No description provided for @deskClassMarkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Who came can be marked once the class has started.'**
+  String get deskClassMarkHint;
+
+  /// No description provided for @deskClassCame.
+  ///
+  /// In en, this message translates to:
+  /// **'Came'**
+  String get deskClassCame;
+
+  /// No description provided for @deskClassNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'No-show'**
+  String get deskClassNoShow;
+
+  /// No description provided for @deskClassNotMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not marked'**
+  String get deskClassNotMarked;
+
+  /// No description provided for @deskClassMarkRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the rest no-show'**
+  String get deskClassMarkRest;
+
+  /// No description provided for @deskClassBookMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a member'**
+  String get deskClassBookMember;
+
+  /// No description provided for @deskClassBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a member: {name}'**
+  String deskClassBookTitle(String name);
+
+  /// No description provided for @deskClassBookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Their plan or a class pass has to include it.'**
+  String get deskClassBookBody;
+
+  /// No description provided for @deskClassBookFull.
+  ///
+  /// In en, this message translates to:
+  /// **'It is full. They join the waiting list, and get a place if one frees up.'**
+  String get deskClassBookFull;
+
+  /// No description provided for @deskClassBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get deskClassBook;
+
+  /// No description provided for @deskClassAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in this class'**
+  String get deskClassAlreadyIn;
+
+  /// No description provided for @deskClassMemberBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is booked.'**
+  String deskClassMemberBooked(String name);
+
+  /// No description provided for @deskClassMemberWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on the waiting list.'**
+  String deskClassMemberWaiting(String name);
+
+  /// No description provided for @deskClassGiveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up the place'**
+  String get deskClassGiveUp;
+
+  /// No description provided for @deskClassGiveUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up {name}\'s place?'**
+  String deskClassGiveUpTitle(String name);
+
+  /// No description provided for @deskClassGiveUpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It opens for another member. The first one waiting gets it.'**
+  String get deskClassGiveUpBody;
+
+  /// No description provided for @deskClassTakeOffList.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off the list'**
+  String get deskClassTakeOffList;
+
+  /// No description provided for @deskClassTakeOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name} off the waiting list?'**
+  String deskClassTakeOffTitle(String name);
+
+  /// No description provided for @deskClassTakeOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They no longer get a place if one frees up.'**
+  String get deskClassTakeOffBody;
+
+  /// No description provided for @deskClassGivenUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s place is given up.'**
+  String deskClassGivenUp(String name);
+
+  /// No description provided for @deskClassPassedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s place goes to {next}.'**
+  String deskClassPassedOn(String name, String next);
+
+  /// No description provided for @deskClassTakenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is off the waiting list.'**
+  String deskClassTakenOff(String name);
+
+  /// No description provided for @deskCancelClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel class'**
+  String get deskCancelClass;
+
+  /// No description provided for @deskCancelClassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this class?'**
+  String get deskCancelClassTitle;
+
+  /// No description provided for @deskCancelClassBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone booked or waiting is told. A cancelled class can\'t be put back.'**
+  String get deskCancelClassBody;
+
+  /// No description provided for @deskClassCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The class is cancelled.'**
+  String get deskClassCancelled;
+
+  /// No description provided for @deskClassCancelledBecause.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled: {reason}'**
+  String deskClassCancelledBecause(String reason);
+
+  /// No description provided for @deskOpenClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the class'**
+  String get deskOpenClass;
+
+  /// No description provided for @deskTopicClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes left without a trainer'**
+  String get deskTopicClasses;
+
+  /// No description provided for @deskSellClassPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell class pass'**
+  String get deskSellClassPass;
+
+  /// No description provided for @deskSellClassPassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A class pass for {name}'**
+  String deskSellClassPassTitle(String name);
+
+  /// No description provided for @deskSellClassPassBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Group classes their plan doesn\'t include. Payment comes next.'**
+  String get deskSellClassPassBody;
+
+  /// No description provided for @deskNoClassPasses.
+  ///
+  /// In en, this message translates to:
+  /// **'No class passes are on sale at this branch. Add one in the staff panel.'**
+  String get deskNoClassPasses;
+
+  /// No description provided for @deskClassPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class pass'**
+  String get deskClassPass;
+
+  /// No description provided for @deskClassPassCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers'**
+  String get deskClassPassCovers;
+
+  /// No description provided for @deskClassPassLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes left to book'**
+  String get deskClassPassLeft;
+
+  /// No description provided for @deskClassPassUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Used and booked'**
+  String get deskClassPassUse;
+
+  /// No description provided for @deskClassPassRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs'**
+  String get deskClassPassRuns;
+
+  /// No description provided for @deskCancelClassPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel class pass'**
+  String get deskCancelClassPass;
+
+  /// No description provided for @deskCancelClassPassBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It books no more classes and owes nothing. Places already booked stay. Any refund is made in the staff panel.'**
+  String get deskCancelClassPassBody;
+
+  /// No description provided for @deskClassPassCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The class pass is cancelled.'**
+  String get deskClassPassCancelled;
 }
 
 class _AppLocalizationsDelegate

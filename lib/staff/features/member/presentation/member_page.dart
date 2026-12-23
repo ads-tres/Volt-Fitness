@@ -20,6 +20,9 @@ import '../../../../core/time/local_date.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../core/desk_session.dart';
 import '../../../core/paged_list.dart';
+import '../../class_passes/data/desk_class_passes_repository.dart';
+import '../../class_passes/presentation/class_pass_sheet.dart';
+import '../../class_passes/presentation/sell_class_pass_sheet.dart';
 import '../../desk/data/member_search.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../desk/presentation/member_photo_sheet.dart';
@@ -49,8 +52,8 @@ final memberHistoryProvider = FutureProvider.autoDispose.family<List<DeskMembers
 InvoiceQuery _invoicesOf(int memberId) => (memberId: memberId, filter: InvoiceFilter.all);
 
 /// One member in full: who they are, what they can do at the desk, and
-/// their memberships, invoices, payments and visits. Each part loads on its own, so
-/// one failing doesn't hide the others.
+/// their memberships, class passes, invoices, payments and visits. Each part
+/// loads on its own, so one failing doesn't hide the others.
 class MemberPage extends ConsumerStatefulWidget {
   const MemberPage({super.key, required this.memberId});
 
@@ -70,6 +73,7 @@ class _MemberPageState extends ConsumerState<MemberPage> {
     ref
       ..invalidate(memberProfileProvider(_id))
       ..invalidate(memberHistoryProvider(_id))
+      ..invalidate(memberClassPassesProvider(_id))
       ..invalidate(deskInvoicesProvider(_invoicesOf(_id)));
     unawaited(ref.read(memberPaymentsProvider(_id).notifier).refresh());
     unawaited(ref.read(memberVisitsProvider(_id).notifier).refresh());
@@ -147,6 +151,7 @@ class _MemberPageState extends ConsumerState<MemberPage> {
               _Actions(profile: value, checkingIn: _checkingIn, onCheckIn: _checkIn, onChanged: _reload),
               _Memberships(memberId: _id),
               if (ref.watch(deskRolesProvider).maySeePayments) ...[
+                _ClassPasses(memberId: _id, onChanged: _reload),
                 _Invoices(memberId: _id, onChanged: _reload),
                 _Payments(memberId: _id),
               ],
@@ -324,6 +329,14 @@ class _Actions extends ConsumerWidget {
           ),
         if (roles.maySell)
           OutlinedButton.icon(
+            key: const Key('member-page-sell-pass'),
+            style: style,
+            onPressed: () => showSellClassPassSheet(context, member, onChanged: onChanged),
+            icon: const Icon(Icons.confirmation_number_outlined, size: 18),
+            label: Text(l10n.deskSellClassPass),
+          ),
+        if (roles.maySell)
+          OutlinedButton.icon(
             key: const Key('member-page-invoice'),
             style: style,
             onPressed: () => showRaiseInvoiceSheet(context, member, onChanged: onChanged),
@@ -369,7 +382,7 @@ class _Section extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: AppColors.textSecondary),
             const SizedBox(width: 8),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
           ],
         ),
         const SizedBox(height: 8),
@@ -426,6 +439,38 @@ class _Memberships extends ConsumerWidget {
         _ => const [listLoading],
       },
     );
+  }
+}
+
+/// The member's class passes; nothing for the many who never bought one.
+class _ClassPasses extends ConsumerWidget {
+  const _ClassPasses({required this.memberId, required this.onChanged});
+
+  final int memberId;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final passes = ref.watch(memberClassPassesProvider(memberId));
+    final children = switch (passes) {
+      AsyncData(:final value) => [
+        for (final pass in value)
+          DeskClassPassTile(
+            key: Key('class-pass-${pass.id}'),
+            pass: pass,
+            onTap: () => showDeskClassPassSheet(context, pass, onChanged: onChanged),
+          ),
+      ],
+      AsyncError(:final error) => [
+        LoadFailedCard(
+          failure: error is Failure ? error : const UnexpectedFailure(),
+          onRetry: () => ref.invalidate(memberClassPassesProvider(memberId)),
+        ),
+      ],
+      _ => const <Widget>[],
+    };
+    if (children.isEmpty) return const SizedBox.shrink();
+    return _Section(title: context.l10n.classPassesTitle, icon: Icons.confirmation_number_outlined, children: children);
   }
 }
 

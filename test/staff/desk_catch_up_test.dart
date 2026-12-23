@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Turned away at the door'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('message-open-member')));
+    await tester.tap(find.byKey(const Key('message-open')));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Tigist Haile'), findsOneWidget);
 

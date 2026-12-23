@@ -6,6 +6,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/sale_price.dart';
 
 /// A plan the gym sells.
 final class DeskPlan {
@@ -105,15 +106,12 @@ final class DeskPlansRepository {
     String? discount,
     String? discountReason,
   }) async {
-    final code = promoCode?.trim() ?? '';
-    final off = discount?.trim() ?? '';
     final response = await _api.post(
       deskPath(_session(), '/members/$memberId/memberships'),
       body: {
         'plan_id': planId,
         'starts_on': ?startsOn?.toIso(),
-        if (code.isNotEmpty) 'promo_code': code,
-        if (off.isNotEmpty) ...{'discount': off, 'discount_reason': discountReason?.trim()},
+        ...salePriceToApi(promoCode: promoCode, discount: discount, discountReason: discountReason),
       },
     );
     return readResponse(

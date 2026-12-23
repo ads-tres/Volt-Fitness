@@ -9,7 +9,7 @@ void main() {
   testWidgets('the bell counts unread messages; opening one shows it and marks it read', (tester) async {
     await startDesk(tester);
     await openScanner(tester);
-    expect(badge('5'), findsOneWidget);
+    expect(badge('6'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('messages')));
     await tester.pumpAndSettle();
@@ -32,7 +32,19 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(badge('3'), findsOneWidget);
+    expect(badge('4'), findsOneWidget);
+  });
+
+  testWidgets('a message about a class left without a trainer opens that class', (tester) async {
+    await startDesk(tester);
+    await openScanner(tester);
+    await tester.tap(find.byKey(const Key('messages')));
+    await tester.pumpAndSettle();
+    await tapInView(tester, find.text('A class needs a trainer'));
+    await tester.tap(find.byKey(const Key('message-open')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Zumba'), findsOneWidget);
+    expect(find.textContaining('No trainer yet'), findsOneWidget);
   });
 
   testWidgets('mark all read clears the bell', (tester) async {
@@ -47,7 +59,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(badge('5'), findsNothing);
+    expect(badge('6'), findsNothing);
     expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
   });
 }

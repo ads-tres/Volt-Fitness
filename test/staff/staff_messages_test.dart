@@ -92,17 +92,32 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10), () {});
     }
 
-    expect(container.read(staffInboxProvider).messages, hasLength(5));
-    expect(container.read(staffInboxProvider).unreadCount, 5);
+    expect(container.read(staffInboxProvider).messages, hasLength(6));
+    expect(container.read(staffInboxProvider).unreadCount, 6);
 
     await inbox.markRead(container.read(staffInboxProvider).messages.first.id);
-    expect(container.read(staffInboxProvider).unreadCount, 4);
+    expect(container.read(staffInboxProvider).unreadCount, 5);
     await inbox.refresh();
-    expect(container.read(staffInboxProvider).unreadCount, 4, reason: 'the API kept it read');
+    expect(container.read(staffInboxProvider).unreadCount, 5, reason: 'the API kept it read');
 
     await inbox.markAllRead();
     await inbox.refresh();
     expect(container.read(staffInboxProvider).unreadCount, 0);
     expect(container.read(staffInboxProvider).messages.every((message) => message.isRead), isTrue);
+  });
+
+  test('the ids in a message come as text from the API, and are read either way', () {
+    StaffMessage about(Object? memberId) => staffMessageFromJson({
+      'id': 'm-1',
+      'type': 'staff_turned_away',
+      'title': 'Turned away at the door',
+      'body': '…',
+      'data': {'member_id': memberId},
+      'created_at': '2026-10-14T06:00:00Z',
+    });
+    expect(about('2').idOf('member_id'), 2);
+    expect(about(2).idOf('member_id'), 2);
+    expect(about(null).idOf('member_id'), isNull);
+    expect(about('2').idOf('group_class_id'), isNull);
   });
 }

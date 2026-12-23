@@ -2628,4 +2628,189 @@ class AppLocalizationsAm extends AppLocalizations {
   String receiptShopSale(String number) {
     return 'የሱቅ ሽያጭ $number';
   }
+
+  @override
+  String deskClassPlaces(int booked, int capacity) {
+    return 'ከ$capacity ቦታ $booked ተይዟል';
+  }
+
+  @override
+  String deskClassCameCount(int came, int booked) {
+    return 'ከ$booked $came መጥተዋል';
+  }
+
+  @override
+  String get deskClassNoTrainer => 'አሰልጣኝ ገና አልተመደበም';
+
+  @override
+  String get deskClassesNoneThisDay => 'በዚህ ቀን በዚህ ቅርንጫፍ የቡድን ስልጠና የለም።';
+
+  @override
+  String get deskDayBefore => 'ያለፈው ቀን';
+
+  @override
+  String get deskDayAfter => 'ቀጣዩ ቀን';
+
+  @override
+  String get deskClassTitle => 'የቡድን ስልጠና';
+
+  @override
+  String get deskClassMembers => 'ቦታ የያዙ አባላት';
+
+  @override
+  String get deskClassNobody => 'እስካሁን ቦታ የያዘ የለም።';
+
+  @override
+  String get deskClassWaitingList => 'ተጠባባቂ ዝርዝር';
+
+  @override
+  String get deskClassInTheApp => 'በመተግበሪያው የተያዘ';
+
+  @override
+  String get deskClassMarkHint => 'የመጡትን ምልክት ማድረግ የሚቻለው ስልጠናው ከጀመረ በኋላ ነው።';
+
+  @override
+  String get deskClassCame => 'መጥቷል';
+
+  @override
+  String get deskClassNoShow => 'አልመጣም';
+
+  @override
+  String get deskClassNotMarked => 'ምልክት አልተደረገም';
+
+  @override
+  String get deskClassMarkRest => 'የቀሩትን «አልመጣም» በል';
+
+  @override
+  String get deskClassBookMember => 'ለአባል ቦታ ያዝ';
+
+  @override
+  String deskClassBookTitle(String name) {
+    return 'ለአባል ቦታ ያዝ፦ $name';
+  }
+
+  @override
+  String get deskClassBookBody => 'ዕቅዳቸው ወይም ካርዳቸው ይህን ስልጠና ማካተት አለበት።';
+
+  @override
+  String get deskClassBookFull => 'ሞልቷል። ወደ ተጠባባቂ ዝርዝር ይገባሉ፤ ቦታ ከተለቀቀ ያገኛሉ።';
+
+  @override
+  String get deskClassBook => 'ያዝ';
+
+  @override
+  String get deskClassAlreadyIn => 'በዚህ ስልጠና አስቀድሞ አለ';
+
+  @override
+  String deskClassMemberBooked(String name) {
+    return 'ለ$name ቦታ ተይዟል።';
+  }
+
+  @override
+  String deskClassMemberWaiting(String name) {
+    return '$name ወደ ተጠባባቂ ዝርዝሩ ገብተዋል።';
+  }
+
+  @override
+  String get deskClassGiveUp => 'ቦታውን ልቀቅ';
+
+  @override
+  String deskClassGiveUpTitle(String name) {
+    return 'የ$name ቦታ ይለቀቅ?';
+  }
+
+  @override
+  String get deskClassGiveUpBody =>
+      'ቦታው ለሌላ አባል ይከፈታል። በተጠባባቂ ዝርዝሩ ላይ ቀዳሚ የሆነው ያገኘዋል።';
+
+  @override
+  String get deskClassTakeOffList => 'ከዝርዝሩ አውጣ';
+
+  @override
+  String deskClassTakeOffTitle(String name) {
+    return '$name ከተጠባባቂ ዝርዝሩ ይውጡ?';
+  }
+
+  @override
+  String get deskClassTakeOffBody => 'ቦታ ቢለቀቅም ከእንግዲህ አያገኙም።';
+
+  @override
+  String deskClassGivenUp(String name) {
+    return 'የ$name ቦታ ተለቋል።';
+  }
+
+  @override
+  String deskClassPassedOn(String name, String next) {
+    return 'የ$name ቦታ ለ$next ተሰጥቷል።';
+  }
+
+  @override
+  String deskClassTakenOff(String name) {
+    return '$name ከተጠባባቂ ዝርዝሩ ወጥተዋል።';
+  }
+
+  @override
+  String get deskCancelClass => 'ስልጠናውን ሰርዝ';
+
+  @override
+  String get deskCancelClassTitle => 'ይህ ስልጠና ይሰረዝ?';
+
+  @override
+  String get deskCancelClassBody =>
+      'ቦታ ለያዙና ለሚጠባበቁ ሁሉ ይነገራቸዋል። የተሰረዘ ስልጠና መመለስ አይቻልም።';
+
+  @override
+  String get deskClassCancelled => 'ስልጠናው ተሰርዟል።';
+
+  @override
+  String deskClassCancelledBecause(String reason) {
+    return 'ተሰርዟል፦ $reason';
+  }
+
+  @override
+  String get deskOpenClass => 'ስልጠናውን ክፈት';
+
+  @override
+  String get deskTopicClasses => 'አሰልጣኝ ያጡ የቡድን ስልጠናዎች';
+
+  @override
+  String get deskSellClassPass => 'ካርድ ሽጥ';
+
+  @override
+  String deskSellClassPassTitle(String name) {
+    return 'የቡድን ስልጠና ካርድ ለ$name';
+  }
+
+  @override
+  String get deskSellClassPassBody =>
+      'ዕቅዳቸው የማያካትታቸው የቡድን ስልጠናዎች። ክፍያው ቀጥሎ ይመጣል።';
+
+  @override
+  String get deskNoClassPasses =>
+      'በዚህ ቅርንጫፍ የሚሸጥ የቡድን ስልጠና ካርድ የለም። በሰራተኞች ፓነል ላይ ይጨምሩ።';
+
+  @override
+  String get deskClassPass => 'የቡድን ስልጠና ካርድ';
+
+  @override
+  String get deskClassPassCovers => 'የሚሸፍናቸው';
+
+  @override
+  String get deskClassPassLeft => 'ለመያዝ የቀሩ ስልጠናዎች';
+
+  @override
+  String get deskClassPassUse => 'የተጠቀሙበትና የተያዘ';
+
+  @override
+  String get deskClassPassRuns => 'የሚሰራበት ጊዜ';
+
+  @override
+  String get deskCancelClassPass => 'ካርዱን ሰርዝ';
+
+  @override
+  String get deskCancelClassPassBody =>
+      'ከእንግዲህ ስልጠና አይያዝበትም፤ ዕዳም አይኖረውም። አስቀድሞ የተያዙ ቦታዎች ይቆያሉ። ተመላሽ ገንዘብ ካለ በሰራተኞች ፓነል ይሰጣል።';
+
+  @override
+  String get deskClassPassCancelled => 'ካርዱ ተሰርዟል።';
 }

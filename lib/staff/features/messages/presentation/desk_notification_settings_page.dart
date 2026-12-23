@@ -18,6 +18,7 @@ String staffTopicName(AppLocalizations l10n, StaffTopic topic) => switch (topic)
   StaffTopic.appFreezes => l10n.deskTopicAppFreezes,
   StaffTopic.membersToCall => l10n.deskTopicMembersToCall,
   StaffTopic.turnedAway => l10n.deskTopicTurnedAway,
+  StaffTopic.classes => l10n.deskTopicClasses,
 };
 
 /// How the staff member hears about each topic at this gym: by push, SMS,

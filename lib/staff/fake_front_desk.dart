@@ -13,7 +13,8 @@ import '../core/network/api_headers.dart';
 ///
 /// Sign in with [staffPhone] (Demo Gym, both branches), [twoGymsPhone]
 /// (Demo Gym's Main Branch, and Bole Fitness) or [accountantPhone] (Demo
-/// Gym's Main Branch, who may not add members), password [password].
+/// Gym's Main Branch, who may not add members) or [trainerPhone] (Dawit
+/// Tesfaye, who teaches Spinning at Main Branch), password [password].
 ///
 /// Any GQ1 code lets Hana Girma in; one with `EXPIRED` in it is Tigist
 /// Haile's ended membership, and one with `OWES` lets Abebe Kebede in with
@@ -35,6 +36,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   static const staffPhone = '+251911000001';
   static const twoGymsPhone = '+251911000002';
   static const accountantPhone = '+251911000003';
+  static const trainerPhone = '+251911000004';
   static const password = 'password';
 
   static const _tokenPrefix = 'fake-desk-token:';
@@ -115,7 +117,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
   ResponseBody _signIn(Map<String, dynamic> body) {
     final phone = body['phone'];
-    if (!const [staffPhone, twoGymsPhone, accountantPhone].contains(phone) || body['password'] != password) {
+    if (!const [staffPhone, twoGymsPhone, accountantPhone, trainerPhone].contains(phone) || body['password'] != password) {
       return _json(422, {
         'message': 'These credentials do not match our records.',
         'errors': {
@@ -132,11 +134,13 @@ final class FakeFrontDesk implements HttpClientAdapter {
     'id': switch (phone) {
       staffPhone => 1,
       twoGymsPhone => 2,
+      trainerPhone => 4,
       _ => 3,
     },
     'name': switch (phone) {
       staffPhone => 'Demo Owner',
       twoGymsPhone => 'Demo Receptionist',
+      trainerPhone => 'Dawit Tesfaye',
       _ => 'Demo Accountant',
     },
     'email': null,
@@ -151,6 +155,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
         'role': switch (phone) {
           staffPhone => 'owner',
           twoGymsPhone => 'receptionist',
+          trainerPhone => 'trainer',
           _ => 'accountant',
         },
         'works_at_all_branches': phone == staffPhone,
@@ -170,6 +175,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return switch ((options.method, path)) {
       ('GET', '/branches') => _json(200, {'data': _branches(phone, gym)}),
       ('GET', '/plans') => _planList(phone, gym),
+      ('GET', '/payments' || '/training-packs' || '/invoices' || '/payment-links') when phone == trainerPhone => _json(403, {
+        'message': 'This action is unauthorized.',
+      }),
       ('GET', '/payments') => _payments(options),
       ('GET', '/cash-counts/expected') => _expectedCash(phone, gym),
       ('GET', '/cash-counts') => _cashCounts(options, phone),
@@ -217,7 +225,30 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('POST', final path) when _linkPath.hasMatch(path) => _openLink(options, phone, gym, _dueAt(_linkPath.firstMatch(path)!)),
       ('GET', '/payment-links') => _openLinks(options),
       ('GET', '/training-packs') => _json(200, {'data': _duesOf(options, 'training-packs')}),
-      ('GET', '/class-passes') => _json(200, {'data': _duesOf(options, 'class-passes')}),
+      ('GET', '/class-passes') => phone == trainerPhone
+          ? _json(403, {'message': 'This action is unauthorized.'})
+          : _json(200, {'data': _duesOf(options, 'class-passes')}),
+      ('GET', '/class-pass-types') => _passTypeList(options),
+      ('POST', '/class-passes') => _sellClassPass(options, phone, gym),
+      ('POST', final path) when RegExp(r'^/class-passes/\d+/cancel$').hasMatch(path) => _cancelClassPass(options, phone, int.parse(path.split('/')[2])),
+      ('GET', '/group-classes') => _classList(options, phone, gym),
+      ('GET', final path) when RegExp(r'^/group-classes/\d+$').hasMatch(path) => _onClass(phone, gym, int.parse(path.split('/')[2]), _classWithPlaces),
+      ('POST', final path) when RegExp(r'^/group-classes/\d+/(bookings|mark-rest-no-show|cancel)$').hasMatch(path) => _onClass(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (groupClass) => switch (path.split('/')[3]) {
+          'bookings' => _bookClass(options, phone, groupClass),
+          'cancel' => _cancelClass(options, phone, groupClass),
+          _ => _markRestNoShow(phone, groupClass),
+        },
+      ),
+      ('POST', final path) when RegExp(r'^/class-bookings/\d+/(cancel|mark)$').hasMatch(path) => _onPlace(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        path.endsWith('/mark') ? (groupClass, place) => _markPlace(options, groupClass, place) : _giveUpPlace,
+      ),
       ('GET', '/charges') => _json(200, {'data': _charges}),
       ('GET', '/invoices') => _invoiceList(options),
       ('POST', '/invoices') => _raiseInvoice(options, phone, gym),
@@ -231,6 +262,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
       _ => _json(404, {'message': 'Not found.'}),
     };
   }
+
+  /// Owners, managers and receptionists, who sell and book for members.
+  static bool _isAtTheDesk(String phone) => phone == staffPhone || phone == twoGymsPhone;
 
   // Photos
 
@@ -282,7 +316,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// at the desk join them.
   late final _otherDues = <_FakeDue>[
     _FakeDue(kind: 'training-packs', id: 601, memberId: 4, name: '10 sessions', priceMinor: 500000, owedMinor: 200000, startsOn: _inDays(-20), endsOn: _inDays(40)),
-    _FakeDue(kind: 'class-passes', id: 51, memberId: 4, name: '5 classes', priceMinor: 100000, owedMinor: 60000, startsOn: _inDays(-10), endsOn: _inDays(20)),
+    _FakeClassPass(id: 51, memberId: 4, type: _passTypes[1], priceMinor: 100000, owedMinor: 60000, startsOn: _inDays(-10), endsOn: _inDays(19), usedBefore: 2),
     _FakeInvoice(id: 304, number: 4, memberId: 4, lines: [_line(1, 'Locker for a month', 1, 30000)], owedMinor: 0, startsOn: _inDays(-45), dueOn: _inDays(-38)),
     _FakeInvoice(id: 309, number: 9, memberId: 4, lines: [_line(1, 'Locker for a month', 1, 30000), _line(2, 'Towel', 2, 5000)], owedMinor: 30000, startsOn: _inDays(-15), dueOn: _inDays(-8), repeats: true),
     _FakeInvoice(id: 312, number: 12, memberId: 4, lines: [_line(null, 'A lost locker key', 1, 15000)], owedMinor: 15000, startsOn: _inDays(-1), dueOn: _inDays(6), note: 'Lost on Monday.'),
@@ -373,7 +407,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// and within the plan's freeze days unless an owner, one freeze at a time,
   /// while the membership runs. Its end moves later by the frozen days.
   ResponseBody _freeze(RequestOptions options, String phone, int membershipId) {
-    if (phone == accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
     final membership = _sold.where((each) => each.id == membershipId).firstOrNull;
     if (membership == null) return _json(404, {'message': 'Not found.'});
     final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
@@ -416,7 +450,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// Ends a freeze early: one that started stops yesterday, one still to come
   /// is removed, and the membership ends that many days sooner.
   ResponseBody _endFreeze(String phone, int membershipId, int freezeId) {
-    if (phone == accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
     final membership = _sold.where((each) => each.id == membershipId).firstOrNull;
     final freeze = membership?.freezes.where((each) => each.id == freezeId).firstOrNull;
     if (membership == null || freeze == null) return _json(404, {'message': 'Not found.'});
@@ -497,30 +531,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
     if (startsOn.isBefore(_todayDate) && !owner) {
       return _refuse('starts_on', 'Only owners and managers can start a membership on a past date.');
     }
-    final discount = '${body['discount'] ?? ''}'.trim();
-    final promo = '${body['promo_code'] ?? ''}'.trim();
-    if (discount.isNotEmpty && !owner) return _refuse('discount', 'Only owners and managers can give a discount.');
-    if (discount.isNotEmpty && promo.isNotEmpty) return _refuse('promo_code', 'The promo code field prohibits discount from being present.');
-    if (discount.isNotEmpty && '${body['discount_reason'] ?? ''}'.trim().isEmpty) {
-      return _refuse('discount_reason', 'The discount reason field is required when discount is present.');
-    }
-    var price = plan.priceMinor;
-    String? reason;
-    if (discount.isNotEmpty) {
-      final percent = RegExp(r'^(\d+)%$').firstMatch(discount);
-      final off = percent == null ? _minorOf(discount) : plan.priceMinor * int.parse(percent.group(1)!) ~/ 100;
-      if (off == null) {
-        return _refuse('discount', 'Cannot read [$discount] as a discount. Expected an amount like 500 or a percentage like 10%.');
-      }
-      if (off <= 0) return _refuse('discount', 'A discount must be more than zero, not [$discount].');
-      if (off > plan.priceMinor) return _refuse('discount', 'The discount is more than the price of ${_money(plan.priceMinor)['formatted']}.');
-      price -= off;
-      reason = '${body['discount_reason']}'.trim();
-    } else if (promo.isNotEmpty) {
-      if (promo.toUpperCase() != 'VOLT10') return _refuse('promo_code', "This promo code doesn't exist. Check how it is spelled.");
-      price -= plan.priceMinor ~/ 10;
-      reason = 'Promo code VOLT10';
-    }
+    final sale = _salePrice(body, plan.priceMinor, owner: owner);
+    if (sale.refusal case final refusal?) return refusal;
     final endsOn = DateTime(startsOn.year, startsOn.month + plan.months, startsOn.day).subtract(const Duration(days: 1));
     final clash = theirs.where((each) => !startsOn.isAfter(each.endsOn) && !endsOn.isBefore(each.startsOn)).firstOrNull;
     if (clash != null) {
@@ -536,12 +548,45 @@ final class FakeFrontDesk implements HttpClientAdapter {
       plan: plan,
       startsOn: startsOn,
       endsOn: endsOn,
-      priceMinor: price,
-      owedMinor: price,
-      discountReason: reason,
+      priceMinor: sale.priceMinor,
+      owedMinor: sale.priceMinor,
+      discountReason: sale.reason,
     );
     _sold.add(membership);
     return _json(201, {'data': _membershipJson(membership, withMoney: true)});
+  }
+
+  /// What a sale costs, with the API's rules for its promo code or discount,
+  /// the same for a plan and a class pass.
+  ({int priceMinor, String? reason, ResponseBody? refusal}) _salePrice(
+    Map<String, dynamic> body,
+    int listMinor, {
+    required bool owner,
+  }) {
+    final discount = '${body['discount'] ?? ''}'.trim();
+    final promo = '${body['promo_code'] ?? ''}'.trim();
+    ({int priceMinor, String? reason, ResponseBody? refusal}) refuse(String field, String message) =>
+        (priceMinor: listMinor, reason: null, refusal: _refuse(field, message));
+    if (discount.isNotEmpty && !owner) return refuse('discount', 'Only owners and managers can give a discount.');
+    if (discount.isNotEmpty && promo.isNotEmpty) return refuse('promo_code', 'The promo code field prohibits discount from being present.');
+    if (discount.isNotEmpty && '${body['discount_reason'] ?? ''}'.trim().isEmpty) {
+      return refuse('discount_reason', 'The discount reason field is required when discount is present.');
+    }
+    if (discount.isNotEmpty) {
+      final percent = RegExp(r'^(\d+)%$').firstMatch(discount);
+      final off = percent == null ? _minorOf(discount) : listMinor * int.parse(percent.group(1)!) ~/ 100;
+      if (off == null) {
+        return refuse('discount', 'Cannot read [$discount] as a discount. Expected an amount like 500 or a percentage like 10%.');
+      }
+      if (off <= 0) return refuse('discount', 'A discount must be more than zero, not [$discount].');
+      if (off > listMinor) return refuse('discount', 'The discount is more than the price of ${_money(listMinor)['formatted']}.');
+      return (priceMinor: listMinor - off, reason: '${body['discount_reason']}'.trim(), refusal: null);
+    }
+    if (promo.isNotEmpty) {
+      if (promo.toUpperCase() != 'VOLT10') return refuse('promo_code', "This promo code doesn't exist. Check how it is spelled.");
+      return (priceMinor: listMinor - listMinor ~/ 10, reason: 'Promo code VOLT10', refusal: null);
+    }
+    return (priceMinor: listMinor, reason: null, refusal: null);
   }
 
   /// "1,000.50" as santim, or null when it isn't an amount.
@@ -749,15 +794,16 @@ final class FakeFrontDesk implements HttpClientAdapter {
             'member': _memberJson(due.memberId),
             if (kind == 'training-packs') 'package': {'id': 1, 'name': due.name},
             if (kind == 'training-packs') 'trainer': {'id': 4, 'name': 'Dawit Tesfaye'},
-            if (kind == 'class-passes') 'pass_type': {'id': 1, 'name': due.name},
+            if (due is _FakeClassPass) ..._passJson(due),
             'branch': _branch(1, 'MAIN', 'Main Branch'),
             'status': 'active',
             'starts_on': _iso(due.startsOn),
             'ends_on': _iso(due.endsOn!),
             'price': _money(due.priceMinor),
             'amount_paid': _money(due.priceMinor - due.owedMinor),
-            'balance_due': _money(due.owedMinor),
-            'cancelled': null,
+            'balance_due': _money(due.cancelReason == null ? due.owedMinor : 0),
+            'cancelled': due.cancelReason == null ? null : {'at': _now().toUtc().toIso8601String(), 'reason': due.cancelReason},
+            if (due is _FakeClassPass) 'status': _passStatus(due),
           },
     ];
   }
@@ -828,7 +874,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
   /// Raises an invoice, with the API's rules. Accountants may not.
   ResponseBody _raiseInvoice(RequestOptions options, String phone, String gym) {
-    if (phone == accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
     final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
     if (!_members.any((member) => member['id'] == body['member_id'])) return _json(404, {'message': 'Not found.'});
     if (!_branches(phone, gym).any((branch) => branch['id'] == body['branch_id'])) {
@@ -916,6 +962,340 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _json(202, {
       'data': {'id': linkId, 'status': 'pending', 'amount': _money(link.amountMinor)},
     });
+  }
+
+  // Group classes and class passes
+
+  /// Yoga and Zumba are in every plan; Spinning only in 3 months.
+  static const _yoga = (id: 1, name: 'Yoga'), _zumba = (id: 2, name: 'Zumba'), _spinning = (id: 3, name: 'Spinning');
+
+  static const _passTypes = [
+    _FakePassType(id: 1, name: 'Drop-in', classes: 1, days: 7, priceMinor: 25000),
+    _FakePassType(id: 2, name: '5 classes', classes: 5, days: 30, priceMinor: 100000),
+    _FakePassType(id: 3, name: '10 Spinning', classes: 10, days: 60, priceMinor: 180000, covers: [(id: 3, name: 'Spinning')]),
+  ];
+
+  /// Two weeks back and ahead, the same every day. At Main Branch Yoga at
+  /// 07:00 has Abebe and Hana to mark, Spinning at 18:00 has Meron, and Zumba
+  /// at 19:30 is full, with Meron waiting; tomorrow's Yoga is cancelled.
+  late final _classes = <_FakeClass>[
+    for (var day = -14; day <= 14; day++) ..._classesOn(day),
+  ];
+
+  /// Bookings are numbered as they are made, across all classes.
+  var _placeIds = 5000;
+
+  List<_FakeClass> _classesOn(int day) {
+    final date = _inDays(day);
+    final first = 2000 + (day + 14) * 10;
+    DateTime at(int hour, [int minute = 0]) => DateTime(date.year, date.month, date.day, hour, minute);
+    _FakePlace place(int memberId, {bool inTheApp = false, String status = 'booked'}) =>
+        _FakePlace(id: ++_placeIds, memberId: memberId, status: status, inTheApp: inTheApp);
+    // Classes over before today are marked already.
+    final past = day < 0 ? 'attended' : 'booked';
+    return [
+      _FakeClass(id: first + 1, type: _yoga, branchId: 1, startsAt: at(7), minutes: 60, capacity: 12, trainer: (id: 5, name: 'Sara Alemu'), room: 'Studio', cancelReason: day == 1 ? 'Sara is ill.' : null)
+        ..places.addAll([place(1, inTheApp: true, status: past), place(3, status: past)]),
+      _FakeClass(id: first + 2, type: _yoga, branchId: 2, startsAt: at(17), minutes: 60, capacity: 12, trainer: (id: 5, name: 'Sara Alemu')),
+      _FakeClass(id: first + 3, type: _spinning, branchId: 1, startsAt: at(18), minutes: 45, capacity: 10, trainer: (id: 4, name: 'Dawit Tesfaye'), room: 'Bike room')
+        ..places.add(place(4, inTheApp: true, status: past)),
+      _FakeClass(id: first + 4, type: _zumba, branchId: 1, startsAt: at(19, 30), minutes: 45, capacity: 2)
+        ..places.addAll([place(1, inTheApp: true, status: past), place(3, status: past), if (day >= 0) place(4, inTheApp: true, status: 'waiting')]),
+    ];
+  }
+
+  /// A moment as the API writes it, with the gym's offset; the gym's clock
+  /// here is the phone's.
+  static String _withOffset(DateTime at) {
+    final offset = at.timeZoneOffset;
+    String two(int number) => number.abs().toString().padLeft(2, '0');
+    return '${at.toIso8601String().substring(0, 19)}${offset.isNegative ? '-' : '+'}${two(offset.inHours)}:${two(offset.inMinutes.remainder(60))}';
+  }
+
+  Map<String, Object?> _classJson(_FakeClass groupClass) => {
+    'id': groupClass.id,
+    'class_type': {'id': groupClass.type.id, 'name': groupClass.type.name},
+    'branch': {'id': groupClass.branchId, 'name': groupClass.branchId == 1 ? 'Main Branch' : 'Bole Branch'},
+    'trainer': groupClass.trainer == null ? null : {'id': groupClass.trainer!.id, 'name': groupClass.trainer!.name},
+    'starts_at': _withOffset(groupClass.startsAt),
+    'minutes': groupClass.minutes,
+    'capacity': groupClass.capacity,
+    'booked': groupClass.taken,
+    'waiting': groupClass.places.where((place) => place.status == 'waiting').length,
+    'room': groupClass.room,
+    'class_schedule_id': groupClass.type.id,
+    'cancelled': groupClass.cancelReason == null ? null : {'at': _now().toUtc().toIso8601String(), 'reason': groupClass.cancelReason},
+  };
+
+  ResponseBody _classWithPlaces(_FakeClass groupClass, {int status = 200}) => _json(status, {
+    'data': {
+      ..._classJson(groupClass),
+      'bookings': [
+        for (final place in groupClass.places)
+          if (place.status != 'cancelled')
+            {'id': place.id, 'member': _memberJson(place.memberId), 'status': place.status, 'in_the_app': place.inTheApp},
+      ],
+    },
+  });
+
+  /// Everyone sees the classes at their branches, a trainer those they teach.
+  bool _seesClass(String phone, String gym, _FakeClass groupClass) =>
+      gym == 'demo-gym' &&
+      _branches(phone, gym).any((branch) => branch['id'] == groupClass.branchId) &&
+      (phone != trainerPhone || groupClass.trainer?.id == _staffId(phone));
+
+  ResponseBody _classList(RequestOptions options, String phone, String gym) {
+    final query = options.queryParameters;
+    final from = DateTime.tryParse('${query['from'] ?? ''}') ?? _todayDate;
+    final to = DateTime.tryParse('${query['to'] ?? ''}');
+    final branchId = int.tryParse('${query['branch_id'] ?? ''}');
+    final found = [
+      for (final groupClass in _classes)
+        if (_seesClass(phone, gym, groupClass) &&
+            (branchId == null || groupClass.branchId == branchId) &&
+            !groupClass.startsAt.isBefore(from) &&
+            (to == null || groupClass.startsAt.isBefore(to.add(const Duration(days: 1)))))
+          groupClass,
+    ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final page = int.tryParse('${query['page'] ?? ''}') ?? 1;
+    return _json(200, {
+      'data': [for (final groupClass in found.skip((page - 1) * 50).take(50)) _classJson(groupClass)],
+      'meta': {'current_page': page, 'last_page': found.isEmpty ? 1 : (found.length / 50).ceil(), 'total': found.length},
+    });
+  }
+
+  ResponseBody _onClass(String phone, String gym, int id, ResponseBody Function(_FakeClass groupClass) respond) {
+    final groupClass = _classes.where((groupClass) => groupClass.id == id).firstOrNull;
+    if (groupClass == null) return _json(404, {'message': 'Not found.'});
+    if (!_seesClass(phone, gym, groupClass)) return _json(403, {'message': 'This action is unauthorized.'});
+    return respond(groupClass);
+  }
+
+  /// Accountants see classes, but don't run them.
+  ResponseBody _onPlace(
+    String phone,
+    String gym,
+    int id,
+    ResponseBody Function(_FakeClass groupClass, _FakePlace place) respond,
+  ) {
+    for (final groupClass in _classes) {
+      for (final place in groupClass.places) {
+        if (place.id != id) continue;
+        if (phone == accountantPhone || !_seesClass(phone, gym, groupClass)) {
+          return _json(403, {'message': 'This action is unauthorized.'});
+        }
+        return respond(groupClass, place);
+      }
+    }
+    return _json(404, {'message': 'Not found.'});
+  }
+
+  bool _started(_FakeClass groupClass) => !groupClass.startsAt.isAfter(_now());
+
+  /// Whether a plan of the member's running that day includes the class.
+  bool _planIncludes(int memberId, _FakeClass groupClass) {
+    final day = DateTime(groupClass.startsAt.year, groupClass.startsAt.month, groupClass.startsAt.day);
+    return _sold.any(
+      (each) =>
+          each.memberId == memberId &&
+          each.covers(day) &&
+          each.statusOn(day) == 'active' &&
+          (groupClass.type != _spinning || each.plan.id == 3),
+    );
+  }
+
+  int _passUsed(_FakeClassPass pass) =>
+      pass.usedBefore + _placesWith(pass).where((place) => place.status == 'attended' || place.status == 'no_show').length;
+  int _passHeld(_FakeClassPass pass) => _placesWith(pass).where((place) => place.status == 'booked').length;
+  int _passLeft(_FakeClassPass pass) => (pass.type.classes - _passUsed(pass) - _passHeld(pass)).clamp(0, pass.type.classes);
+  Iterable<_FakePlace> _placesWith(_FakeClassPass pass) =>
+      _classes.expand((groupClass) => groupClass.places).where((place) => place.pass == pass);
+
+  String _passStatus(_FakeClassPass pass) => pass.cancelReason != null
+      ? 'cancelled'
+      : _passUsed(pass) >= pass.type.classes
+      ? 'used_up'
+      : _todayDate.isAfter(pass.endsOn!)
+      ? 'expired'
+      : 'active';
+
+  /// The member's passes that cover the class, the one ending soonest first.
+  List<_FakeClassPass> _passesFor(int memberId, _FakeClass groupClass) => [
+    for (final pass in _otherDues.whereType<_FakeClassPass>())
+      if (pass.memberId == memberId &&
+          pass.cancelReason == null &&
+          !groupClass.startsAt.isBefore(pass.startsOn) &&
+          groupClass.startsAt.isBefore(pass.endsOn!.add(const Duration(days: 1))) &&
+          (pass.type.covers.isEmpty || pass.type.covers.contains(groupClass.type)))
+        pass,
+  ]..sort((a, b) => a.endsOn!.compareTo(b.endsOn!));
+
+  ResponseBody _bookClass(RequestOptions options, String phone, _FakeClass groupClass) {
+    if (phone == accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final memberId = (options.data as Map?)?['member_id'];
+    if (memberId is! int || !_members.any((member) => member['id'] == memberId)) return _json(404, {'message': 'Not found.'});
+    if (groupClass.cancelReason != null) return _refuse('group_class', 'This class is cancelled.');
+    if (_started(groupClass)) return _refuse('group_class', 'This class has already started.');
+    if (groupClass.places.any((place) => place.memberId == memberId && place.status != 'cancelled')) {
+      return _refuse('member_id', 'This member already has a place in this class.');
+    }
+    final inPlan = _planIncludes(memberId, groupClass);
+    final passes = _passesFor(memberId, groupClass);
+    final pass = passes.where((pass) => _passLeft(pass) > 0).firstOrNull;
+    if (!inPlan && passes.isEmpty) {
+      return _refuse('member_id', 'No valid membership or class pass that day includes this class at this branch.');
+    }
+    if (!inPlan && pass == null) {
+      return _refuse('member_id', "No class is left on the member's class pass. Sell another, or cancel a place booked with it.");
+    }
+    final another = _classes.any(
+      (each) =>
+          each != groupClass &&
+          each.cancelReason == null &&
+          each.startsAt.isBefore(groupClass.endsAt) &&
+          each.endsAt.isAfter(groupClass.startsAt) &&
+          each.places.any((place) => place.memberId == memberId && (place.status == 'booked' || place.status == 'waiting')),
+    );
+    if (another) return _refuse('member_id', 'This member has another class then.');
+    final full = groupClass.taken >= groupClass.capacity;
+    groupClass.places.add(
+      _FakePlace(id: ++_placeIds, memberId: memberId, status: full ? 'waiting' : 'booked', inTheApp: false)
+        ..pass = full || inPlan ? null : pass,
+    );
+    return _classWithPlaces(groupClass, status: 201);
+  }
+
+  /// Gives up a place; the first member waiting who can gets it.
+  ResponseBody _giveUpPlace(_FakeClass groupClass, _FakePlace place) {
+    if (place.status != 'booked' && place.status != 'waiting') return _refuse('class_booking', "This place isn't booked.");
+    if (_started(groupClass)) return _refuse('group_class', 'This class has already started.');
+    final wasBooked = place.status == 'booked';
+    place.status = 'cancelled';
+    if (wasBooked) {
+      for (final waiting in groupClass.places.where((each) => each.status == 'waiting')) {
+        final pass = _passesFor(waiting.memberId, groupClass).where((pass) => _passLeft(pass) > 0).firstOrNull;
+        final inPlan = _planIncludes(waiting.memberId, groupClass);
+        if (!inPlan && pass == null) continue;
+        waiting
+          ..status = 'booked'
+          ..pass = inPlan ? null : pass;
+        break;
+      }
+    }
+    return _classWithPlaces(groupClass);
+  }
+
+  ResponseBody _markPlace(RequestOptions options, _FakeClass groupClass, _FakePlace place) {
+    final status = (options.data as Map?)?['status'];
+    if (status != 'attended' && status != 'no_show') return _refuse('status', 'The selected status is invalid.');
+    if (!const {'booked', 'attended', 'no_show'}.contains(place.status)) return _refuse('class_booking', "This place isn't booked.");
+    if (groupClass.cancelReason != null) return _refuse('group_class', 'This class is cancelled.');
+    if (!_started(groupClass)) return _refuse('group_class', 'Who came can be marked once the class has started.');
+    place.status = status as String;
+    return _classWithPlaces(groupClass);
+  }
+
+  ResponseBody _markRestNoShow(String phone, _FakeClass groupClass) {
+    if (phone == accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    if (groupClass.cancelReason != null) return _refuse('group_class', 'This class is cancelled.');
+    if (!_started(groupClass)) return _refuse('group_class', 'Who came can be marked once the class has started.');
+    for (final place in groupClass.places.where((place) => place.status == 'booked')) {
+      place.status = 'no_show';
+    }
+    return _classWithPlaces(groupClass);
+  }
+
+  /// Cancels a class still to come; owners only here.
+  ResponseBody _cancelClass(RequestOptions options, String phone, _FakeClass groupClass) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final reason = '${(options.data as Map?)?['reason'] ?? ''}'.trim();
+    if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
+    if (groupClass.cancelReason != null) return _refuse('group_class', 'This class is cancelled.');
+    if (_started(groupClass)) return _refuse('group_class', 'This class has already started.');
+    groupClass.cancelReason = reason;
+    return _classWithPlaces(groupClass);
+  }
+
+  /// Passes on sale, cheapest first; 10 Spinning only at Main Branch.
+  ResponseBody _passTypeList(RequestOptions options) {
+    final branchId = int.tryParse('${options.queryParameters['branch_id'] ?? ''}');
+    return _json(200, {
+      'data': [
+        for (final type in _passTypes)
+          if (type.covers.isEmpty || branchId == null || branchId == 1)
+            {
+              'id': type.id,
+              'name': type.name,
+              'description': null,
+              'classes_count': type.classes,
+              'valid_days': type.days,
+              'price': _money(type.priceMinor),
+              'covers_every_class': type.covers.isEmpty,
+              'class_types': [for (final covered in type.covers) {'id': covered.id, 'name': covered.name}],
+              'branch_ids': type.covers.isEmpty ? null : [1],
+            },
+      ],
+    });
+  }
+
+  /// What a class pass has beyond other things owed on.
+  Map<String, Object?> _passJson(_FakeClassPass pass) => {
+    'pass_type': {'id': pass.type.id, 'name': pass.type.name},
+    'covers_every_class': pass.type.covers.isEmpty,
+    'class_types': [for (final covered in pass.type.covers) {'id': covered.id, 'name': covered.name}],
+    'classes': {
+      'count': pass.type.classes,
+      'used': _passUsed(pass),
+      'booked': _passHeld(pass),
+      'left_to_book': _passLeft(pass),
+    },
+    'sold_in_app': false,
+    'list_price': _money(pass.type.priceMinor),
+    'discount_reason': pass.discountReason,
+  };
+
+  ResponseBody _onePass(_FakeClassPass pass, {int status = 200}) => _json(status, {
+    'data': _duesOf(RequestOptions(), 'class-passes').firstWhere((each) => each['id'] == pass.id),
+  });
+
+  ResponseBody _sellClassPass(RequestOptions options, String phone, String gym) {
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final type = _passTypes.where((type) => type.id == body['class_pass_type_id']).firstOrNull;
+    if (type == null || !_members.any((member) => member['id'] == body['member_id'])) return _json(404, {'message': 'Not found.'});
+    if (!_branches(phone, gym).any((branch) => branch['id'] == body['branch_id'])) {
+      return _refuse('branch_id', 'Choose a branch you work at.');
+    }
+    if (type.covers.isNotEmpty && body['branch_id'] != 1) {
+      return _refuse('class_pass_type_id', "This class pass isn't sold at this branch.");
+    }
+    final sale = _salePrice(body, type.priceMinor, owner: phone == staffPhone);
+    if (sale.refusal case final refusal?) return refusal;
+    final pass = _FakeClassPass(
+      id: 51 + _otherDues.whereType<_FakeClassPass>().length,
+      memberId: body['member_id']! as int,
+      type: type,
+      priceMinor: sale.priceMinor,
+      owedMinor: sale.priceMinor,
+      startsOn: _todayDate,
+      endsOn: _inDays(type.days - 1),
+      discountReason: sale.reason,
+    );
+    _otherDues.add(pass);
+    return _onePass(pass, status: 201);
+  }
+
+  /// Cancels a class pass; owners only here.
+  ResponseBody _cancelClassPass(RequestOptions options, String phone, int id) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final pass = _otherDues.whereType<_FakeClassPass>().where((pass) => pass.id == id).firstOrNull;
+    if (pass == null) return _json(404, {'message': 'Not found.'});
+    final reason = '${(options.data as Map?)?['reason'] ?? ''}'.trim();
+    if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
+    if (pass.cancelReason != null) return _refuse('class_pass', 'This class pass is already cancelled.');
+    pass.cancelReason = reason;
+    _links.removeWhere((_, link) => link.due == pass);
+    return _onePass(pass);
   }
 
   // Offline: the door list
@@ -1404,15 +1784,17 @@ final class FakeFrontDesk implements HttpClientAdapter {
     };
     return [
       message('9b1d4c6e-0000-4000-8000-000000000001', 'staff_online_payment', 'Online payment',
-          'Abebe Kebede paid 1,500.00 ETB for Monthly with Chapa.', {'payment_id': 41, 'membership_id': 101}, 5),
+          'Abebe Kebede paid 1,500.00 ETB for Monthly with Chapa.', {'payment_id': '41', 'membership_id': '101'}, 5),
       message('9b1d4c6e-0000-4000-8000-000000000002', 'staff_member_froze', 'Membership frozen in the app',
-          'Hana Girma froze Monthly from Oct 16 to Oct 22.', {'membership_id': 103}, 40),
+          'Hana Girma froze Monthly from Oct 16 to Oct 22.', {'membership_id': '103'}, 40),
       message('9b1d4c6e-0000-4000-8000-000000000003', 'staff_refund_needed', 'A refund to make',
-          'Chapa took 1,500.00 ETB from Tigist Haile that wasn\'t due. Refund it.', {'payment_link_id': 7, 'member_id': 2}, 90),
+          'Chapa took 1,500.00 ETB from Tigist Haile that wasn\'t due. Refund it.', {'payment_link_id': '7', 'member_id': '2'}, 90),
       message('9b1d4c6e-0000-4000-8000-000000000004', 'staff_members_to_call', 'Members to call today',
           '3 members have a plan ending soon or money owed.', <String, Object?>{}, 120),
       message('9b1d4c6e-0000-4000-8000-000000000005', 'staff_turned_away', 'Turned away at the door',
-          'Tigist Haile was turned away at Main Branch: the membership has ended.', {'member_id': 2}, 150),
+          'Tigist Haile was turned away at Main Branch: the membership has ended.', {'member_id': '2'}, 150),
+      message('9b1d4c6e-0000-4000-8000-000000000006', 'staff_classes_need_a_trainer', 'A class needs a trainer',
+          'Zumba today at 19:30 at Main Branch has no trainer.', {'group_class_id': '${2000 + 14 * 10 + 4}'}, 180),
     ];
   });
 
@@ -1439,7 +1821,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _empty();
   }
 
-  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away'];
+  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'classes'];
 
   Map<String, Map<String, bool>> _choices(String phone, String gym) => _preferences.putIfAbsent(
     '$phone|$gym',
@@ -1634,7 +2016,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// phone no other member of the gym has, both halves of an emergency
   /// contact, a birthday in the past. Accountants may not.
   ResponseBody _addMember(RequestOptions options, String phone, String gym) {
-    if (phone == accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
     final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
     final check = _checkMember(body, phone, gym);
     if (check.errors.isNotEmpty) return _json(422, {'message': check.errors.values.first.first, 'errors': check.errors});
@@ -1647,7 +2029,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
   /// Changes a member's details, with the same rules as adding one.
   ResponseBody _updateMember(RequestOptions options, String phone, String gym, int memberId) {
-    if (phone == accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
     final member = _members.where((member) => member['id'] == memberId).firstOrNull;
     if (member == null) return _json(404, {'message': 'Not found.'});
     final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
@@ -1821,6 +2203,90 @@ base class _FakeDue implements _Payable {
       _ => {'id': id, 'number': name},
     },
   };
+}
+
+typedef _FakeClassType = ({int id, String name});
+
+/// A class pass of the fake gym; it covers every class when [covers] is
+/// empty.
+final class _FakePassType {
+  const _FakePassType({
+    required this.id,
+    required this.name,
+    required this.classes,
+    required this.days,
+    required this.priceMinor,
+    this.covers = const [],
+  });
+
+  final int id;
+  final String name;
+  final int classes;
+  final int days;
+  final int priceMinor;
+  final List<_FakeClassType> covers;
+}
+
+/// A class pass the fake sold, with [usedBefore] classes used on it by then.
+final class _FakeClassPass extends _FakeDue {
+  _FakeClassPass({
+    required super.id,
+    required super.memberId,
+    required this.type,
+    required super.priceMinor,
+    required super.owedMinor,
+    required super.startsOn,
+    required super.endsOn,
+    this.usedBefore = 0,
+    this.discountReason,
+  }) : super(kind: 'class-passes', name: type.name);
+
+  final _FakePassType type;
+  final int usedBefore;
+  final String? discountReason;
+}
+
+/// A member's place in a class, by the API's booking statuses.
+final class _FakePlace {
+  _FakePlace({required this.id, required this.memberId, required this.status, required this.inTheApp});
+
+  final int id;
+  final int memberId;
+  final bool inTheApp;
+  String status;
+
+  /// The pass it takes a class off, when not in the member's plan.
+  _FakeClassPass? pass;
+}
+
+/// A class on the fake gym's timetable.
+final class _FakeClass {
+  _FakeClass({
+    required this.id,
+    required this.type,
+    required this.branchId,
+    required this.startsAt,
+    required this.minutes,
+    required this.capacity,
+    this.trainer,
+    this.room,
+    this.cancelReason,
+  });
+
+  final int id;
+  final _FakeClassType type;
+  final int branchId;
+  final DateTime startsAt;
+  final int minutes;
+  final int capacity;
+  final ({int id, String name})? trainer;
+  final String? room;
+  final places = <_FakePlace>[];
+  String? cancelReason;
+
+  DateTime get endsAt => startsAt.add(Duration(minutes: minutes));
+
+  int get taken => places.where((place) => const {'booked', 'attended', 'no_show'}.contains(place.status)).length;
 }
 
 /// An invoice of the fake gym, raised on [startsOn].
