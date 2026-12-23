@@ -118,6 +118,12 @@ void main() {
       for (final route in [StaffRoutes.today, StaffRoutes.numbers, StaffRoutes.inbox, StaffRoutes.notificationSettings]) {
         await visit(tester, errors, route);
       }
+      await visit(tester, errors, StaffRoutes.invoices);
+      await peek(tester, errors, 'an overdue invoice', find.byKey(const Key('invoice-309')));
+      errors.screen = 'invoices: all';
+      await tester.tap(find.byKey(const Key('invoices-all')));
+      await tester.pumpAndSettle();
+      await scrollToEnd(tester);
       await visit(tester, errors, StaffRoutes.cash);
       errors.screen = 'cash: a short count';
       router(tester).go(StaffRoutes.cash);
@@ -180,11 +186,34 @@ void main() {
       await tester.pumpAndSettle();
       await closeTop(tester);
 
-      for (final id in [1, 2, 3]) {
+      for (final id in [1, 2, 3, 4]) {
         await visit(tester, errors, StaffRoutes.member(id));
       }
       await visit(tester, errors, StaffRoutes.member(1));
       await peek(tester, errors, 'edit', find.byKey(const Key('edit-member')));
+
+      router(tester).go(StaffRoutes.member(4));
+      await tester.pumpAndSettle();
+      await peek(tester, errors, 'pay for one of five things', find.byKey(const Key('member-page-pay')));
+      errors.screen = 'raise an invoice';
+      await tester.ensureVisible(find.byKey(const Key('member-page-invoice')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('member-page-invoice')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('charge-1')));
+      await tester.tap(find.byKey(const Key('add-line')));
+      await tester.pumpAndSettle();
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await tester.tap(find.text(am.deskRaiseInvoice).last);
+      await tester.pumpAndSettle();
+      await closeTop(tester);
+      errors.screen = 'cancel an invoice';
+      await tester.scrollUntilVisible(find.byKey(const Key('invoice-312')), 200, scrollable: find.byType(Scrollable).first);
+      await Scrollable.ensureVisible(tester.element(find.byKey(const Key('invoice-312'))), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('invoice-312')));
+      await tester.pumpAndSettle();
+      await peek(tester, errors, 'cancel invoice dialog', find.byKey(const Key('cancel-invoice')));
       errors.expectNoOverflow();
     });
   }
