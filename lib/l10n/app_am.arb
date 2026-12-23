@@ -659,5 +659,17 @@
   "classLeftWaitlist": "ከተጠባባቂ ዝርዝሩ ወጥተዋል።",
   "visitsHeld": "{count, plural, other{{count} ለተያዙ ስልጠናዎች ተይዟል}}",
   "topicClasses": "የቡድን ስልጠናዎች",
-  "topicClassesHint": "ከተጠባባቂ ዝርዝር የተገኘ ቦታ፣ የተዛወሩ ወይም የተሰረዙ ስልጠናዎች፣ ማስታወሻዎች እና ካርዶች"
+  "topicClassesHint": "ከተጠባባቂ ዝርዝር የተገኘ ቦታ፣ የተዛወሩ ወይም የተሰረዙ ስልጠናዎች፣ ማስታወሻዎች እና ካርዶች",
+  "classPassesTitle": "የቡድን ስልጠና ካርዶች",
+  "classPassBuy": "የቡድን ስልጠና ካርድ ይግዙ",
+  "classPassNoneBody": "እቅድዎ የማያካትታቸውን ስልጠናዎች ይያዙ።",
+  "classPassShopSubtitle": "በመረጡት ቅርንጫፍ በተወሰኑ ቀናት ውስጥ የሚይዟቸው ስልጠናዎች።",
+  "classPassSummary": "{classes, plural, other{{classes} ስልጠና}} · በ{days} ቀን ውስጥ",
+  "classPassPerClass": "በስልጠና {price}",
+  "classPassOnly": "{classes} ብቻ",
+  "classPassEveryClass": "ሁሉም ስልጠናዎች",
+  "classPassBuyAtDesk": "ይህ ጂም እስካሁን በመተግበሪያው ክፍያ አይቀበልም። ካርዱን በእንግዳ መቀበያው ይግዙ።",
+  "classPassStartsWhenPaid": "ካርድዎ የሚጀምረው በከፈሉበት ቀን ነው።",
+  "classPassLeftToBook": "ከ{count} ስልጠና {left} ለመያዝ ቀርተዋል",
+  "classPassBooked": "{count} ተይዟል"
 }

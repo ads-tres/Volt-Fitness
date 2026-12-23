@@ -164,6 +164,24 @@ into Yoga tomorrow at 7:00 and waiting for a place in tomorrow's full HIIT.
 Zumba is full with nobody waiting, Pilates isn't in their plan, and Boxing
 would use a 5 classes pass. Other members see no classes.
 
+### Class passes
+
+Classes bought without a plan that includes them (`GET class-passes`, the
+gym platform's ADR 0057) show in **Group classes** while in use or owed
+on: classes left to book and booked, dates, branch, the classes covered,
+and what is still owed, with **Pay now** (`POST class-passes/{id}/payment-link`)
+for one sold at the desk. **Buy a class pass** (`GET class-pass-types`)
+lists the passes on sale with the member's price; one picks its branch and
+pays through Chapa (`POST class-pass-types/{id}/purchase`), and **Done**
+opens the timetable to book with it. A class the plan doesn't include
+offers **Buy a class pass** under its reason. A pass running low, used up
+or ending (`class_pass_*`) opens that pass's sheet to buy it again.
+
+In the fake, `0930 30 30 30` has a 5 classes pass for Boxing and Spinning
+at Bole, 3 classes left and 600 ETB owed, and a used-up drop-in. Bole Iron
+Gym sells a drop-in, 5 classes (Bole, Boxing and Spinning only) and 10
+classes.
+
 ### My photo
 
 Profile's avatar opens **Take a photo**, **Choose from gallery** and

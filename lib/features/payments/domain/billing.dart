@@ -203,6 +203,8 @@ final class PaymentAttempt {
     this.memberInvoiceId,
     this.trainingId,
     this.forTraining = false,
+    this.classPassId,
+    this.forClassPass = false,
     this.failureReason,
   });
 
@@ -231,7 +233,14 @@ final class PaymentAttempt {
   /// Buys or pays for training, not a plan (ADR 0053).
   final bool forTraining;
 
+  /// The class pass it pays for, or the one bought once paid
+  /// (`class_pass_id`).
+  final String? classPassId;
+
+  /// Buys or pays for a class pass (ADR 0057).
+  final bool forClassPass;
+
   /// Pays for a plan or what a membership owes, so its dates may change.
-  bool get forMembership => memberInvoiceId == null && !forTraining;
+  bool get forMembership => memberInvoiceId == null && !forTraining && !forClassPass;
   final String? failureReason;
 }

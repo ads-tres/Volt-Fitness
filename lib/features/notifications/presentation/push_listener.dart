@@ -114,7 +114,8 @@ class _PushListenerState extends ConsumerState<PushListener> {
     if (topicOf(message.type) == NotificationTopic.classes) {
       ref
         ..invalidate(timetableProvider)
-        ..invalidate(classBookingsProvider);
+        ..invalidate(classBookingsProvider)
+        ..invalidate(classPassesProvider);
     }
   }
 

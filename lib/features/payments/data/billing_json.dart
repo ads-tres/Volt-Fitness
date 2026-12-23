@@ -111,6 +111,11 @@ PaymentAttempt paymentAttemptFromJson(Map<String, dynamic> json) => PaymentAttem
     null => null,
   },
   forTraining: json['training_pack_id'] != null || json['training_package'] != null,
+  classPassId: switch (json['class_pass_id']) {
+    final Object id => '$id',
+    null => null,
+  },
+  forClassPass: json['class_pass_id'] != null || json['class_pass_type'] != null,
 );
 
 /// An invoice the gym raised to the member (`GET /me/gyms/{gym}/invoices`,

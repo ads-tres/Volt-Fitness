@@ -49,7 +49,9 @@ class MembershipPage extends ConsumerWidget {
               ..invalidate(trainingsProvider)
               ..invalidate(trainingShopProvider)
               ..invalidate(timetableProvider)
-              ..invalidate(classBookingsProvider);
+              ..invalidate(classBookingsProvider)
+              ..invalidate(classPassesProvider)
+              ..invalidate(classPassShopProvider);
             await controller.refresh();
           },
           child: ListView(

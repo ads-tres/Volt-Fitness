@@ -3970,6 +3970,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A place from the waiting list, classes moved or cancelled, reminders and class passes'**
   String get topicClassesHint;
+
+  /// No description provided for @classPassesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Class passes'**
+  String get classPassesTitle;
+
+  /// No description provided for @classPassBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy a class pass'**
+  String get classPassBuy;
+
+  /// No description provided for @classPassNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Book classes your plan doesn\'t include.'**
+  String get classPassNoneBody;
+
+  /// No description provided for @classPassShopSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes to book within so many days, at the branch you choose.'**
+  String get classPassShopSubtitle;
+
+  /// No description provided for @classPassSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{classes, plural, =1{1 class} other{{classes} classes}} · use within {days} days'**
+  String classPassSummary(int classes, int days);
+
+  /// No description provided for @classPassPerClass.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} a class'**
+  String classPassPerClass(String price);
+
+  /// No description provided for @classPassOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {classes}'**
+  String classPassOnly(String classes);
+
+  /// No description provided for @classPassEveryClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Every class'**
+  String get classPassEveryClass;
+
+  /// No description provided for @classPassBuyAtDesk.
+  ///
+  /// In en, this message translates to:
+  /// **'This gym doesn\'t take payments in the app yet. Buy a class pass at the front desk.'**
+  String get classPassBuyAtDesk;
+
+  /// No description provided for @classPassStartsWhenPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pass starts the day you pay.'**
+  String get classPassStartsWhenPaid;
+
+  /// No description provided for @classPassLeftToBook.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {count} classes left to book'**
+  String classPassLeftToBook(int left, int count);
+
+  /// No description provided for @classPassBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} booked'**
+  String classPassBooked(int count);
 }
 
 class _AppLocalizationsDelegate

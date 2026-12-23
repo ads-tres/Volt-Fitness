@@ -57,7 +57,8 @@ final class FakeBackend implements HttpClientAdapter {
 
   /// Books group classes (ADR 0055) on a visit pack: booked into Yoga
   /// tomorrow morning, waiting for a place in tomorrow's full HIIT, with
-  /// Boxing open only on a class pass.
+  /// Boxing open only on their 5 classes pass (ADR 0057), sold at the desk
+  /// and half paid. An older drop-in is used up.
   static const classesPhone = '+251930303030';
 
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
@@ -103,6 +104,9 @@ final class FakeBackend implements HttpClientAdapter {
   /// `phone|gym` to the timetable there and the member's places.
   final _timetables = <String, _Timetable>{};
   var _nextClassBookingId = 810;
+
+  /// `phone|gym` to the member's class passes there, newest first.
+  final _classPasses = <String, List<_ClassPass>>{};
 
   /// `phone|gym` to the invoices the gym raised there, newest first.
   final _invoices = <String, List<_Invoice>>{};
@@ -255,6 +259,21 @@ final class FakeBackend implements HttpClientAdapter {
       ('POST', final path) when _cancelClassBooking.hasMatch(path) => _inGym(
         request,
         (phone, gym) => _giveUpPlace(request, phone, gym, _cancelClassBooking.firstMatch(path)!.group(1)!),
+      ),
+      ('GET', '/class-pass-types') => _inGym(request, (phone, gym) => _classPassShop(phone, gym)),
+      ('GET', '/class-passes') => _inGym(
+        request,
+        (phone, gym) => _json(200, {
+          'data': [for (final pass in _classPassesFor(phone, gym)) _classPassJson(phone, gym, pass)],
+        }),
+      ),
+      ('POST', final path) when _buyClassPass.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _buyClassPassType(request, phone, gym, _buyClassPass.firstMatch(path)!.group(1)!),
+      ),
+      ('POST', final path) when _payClassPass.hasMatch(path) => _inGym(
+        request,
+        (phone, gym) => _payClassPassOwed(request, phone, gym, _payClassPass.firstMatch(path)!.group(1)!),
       ),
       ('GET', '/my-data') => _inGym(request, (phone, gym) => _myData(request, phone, gym)),
       ('GET', '/payments') => _inGym(request, (phone, gym) => _json(200, {
@@ -632,6 +651,8 @@ final class FakeBackend implements HttpClientAdapter {
   static final _buyTraining = RegExp(r'^/training-packages/(\d+)/purchase$');
   static final _cancelSession = RegExp(r'^/training-sessions/(\d+)/cancel$');
   static final _bookClass = RegExp(r'^/classes/(\d+)/book$');
+  static final _buyClassPass = RegExp(r'^/class-pass-types/(\d+)/purchase$');
+  static final _payClassPass = RegExp(r'^/class-passes/(\d+)/payment-link$');
   static final _cancelClassBooking = RegExp(r'^/class-bookings/(\d+)/cancel$');
   static final _payInvoice = RegExp(r'^/invoices/(\d+)/payment-link$');
 
@@ -1226,6 +1247,201 @@ final class FakeBackend implements HttpClientAdapter {
     return _json(200, {'data': timetable.bookingJson(booking, _gymNowMinute)});
   }
 
+  // Class passes
+
+  /// Passes on sale at Bole Iron Gym: (id, name, classes, days, price,
+  /// the classes it covers or null for every class, its branches).
+  static const _passTypes = [
+    (61, 'Drop-in', 1, 7, 25000, null, [1, 2]),
+    (62, '5 classes', 5, 30, 120000, ['Boxing', 'Spinning'], [1]),
+    (63, '10 classes', 10, 60, 200000, null, [1, 2]),
+  ];
+
+  ResponseBody _classPassShop(String phone, String gym) {
+    if (gym != _boleIronGym['id']) return _json(200, {'can_buy': true, 'data': <Object>[]});
+    return _json(200, {
+      'can_buy': true,
+      'data': [
+        for (final (id, name, classes, days, priceMinor, covers, branches) in _passTypes)
+          {
+            'id': id,
+            'name': name,
+            'description': classes == 10 ? 'Our best price a class.' : null,
+            'classes_count': classes,
+            'valid_days': days,
+            'price': _money(priceMinor),
+            'price_per_class': _money(priceMinor ~/ classes),
+            ..._memberPrice(phone, name, priceMinor),
+            'covers_every_class': covers == null,
+            'class_types': [
+              for (final (index, type) in (covers ?? const <String>[]).indexed) {'id': 5 - index * 2, 'name': type},
+            ],
+            'branches': [
+              for (final branch in [_boleBranch, _megenagnaBranch])
+                if (branches.contains(branch['id'])) {'id': branch['id'], 'name': branch['name']},
+            ],
+          },
+      ],
+    });
+  }
+
+  /// [classesPhone]'s 5 classes pass, half paid, and a drop-in used up.
+  List<_ClassPass> _classPassesFor(String phone, String gym) => _classPasses.putIfAbsent(_key(phone, gym), () {
+    if (phone != classesPhone || gym != _boleIronGym['id']) return [];
+    final today = DateTime(_today.year, _today.month, _today.day);
+    DateTime day(int offset) => today.add(Duration(days: offset));
+    return [
+      _ClassPass(
+        id: 51,
+        typeId: 62,
+        name: '5 classes',
+        classTypes: const ['Boxing', 'Spinning'],
+        branch: _boleBranch,
+        startsOn: day(-10),
+        endsOn: day(19),
+        count: 5,
+        used: 2,
+        priceMinor: 120000,
+        paidMinor: 60000,
+      ),
+      _ClassPass(
+        id: 48,
+        typeId: 61,
+        name: 'Drop-in',
+        branch: _boleBranch,
+        startsOn: day(-40),
+        endsOn: day(-34),
+        count: 1,
+        used: 1,
+        priceMinor: 25000,
+        paidMinor: 25000,
+      ),
+    ];
+  });
+
+  Map<String, Object?> _classPassJson(String phone, String gym, _ClassPass pass) {
+    final today = DateTime(_today.year, _today.month, _today.day);
+    final booked = _timetableFor(phone, gym).bookings
+        .where((booking) => booking.pass == pass.name && booking.status == 'booked' && booking.groupClass.startsAt.isAfter(_gymNowMinute))
+        .length;
+    return {
+      'id': pass.id,
+      'name': pass.name,
+      'status': pass.used >= pass.count
+          ? 'used_up'
+          : pass.endsOn.isBefore(today)
+          ? 'expired'
+          : 'active',
+      'classes_count': pass.count,
+      'classes_left': pass.count - pass.used,
+      'classes_booked': booked,
+      'starts_on': _iso(pass.startsOn),
+      'ends_on': _iso(pass.endsOn),
+      'covers_every_class': pass.classTypes == null,
+      'class_types': [
+        for (final (index, type) in (pass.classTypes ?? const <String>[]).indexed) {'id': 5 - index * 2, 'name': type},
+      ],
+      'branch': {'id': pass.branch['id'], 'name': pass.branch['name']},
+      'price': _money(pass.priceMinor),
+      'amount_paid': _money(pass.paidMinor),
+      'balance_due': _money(max(0, pass.priceMinor - pass.paidMinor)),
+    };
+  }
+
+  /// One purchase at a time: another choice cancels the unpaid one.
+  ResponseBody _buyClassPassType(_Request request, String phone, String gym, String id) {
+    final type = _passTypes.where((type) => '${type.$1}' == id).firstOrNull;
+    if (type == null || gym != _boleIronGym['id']) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    final (typeId, name, _, _, priceMinor, _, branches) = type;
+    final branchId = request.body['branch_id'];
+    if (branchId is! int || !branches.contains(branchId)) {
+      const reason = "This class pass isn't sold at this branch.";
+      return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'branch_id': [reason]});
+    }
+    for (final link in _links.values.where((link) => _isOpen(link, phone, gym) && link.classPassType != null).toList()) {
+      if (link.classPassType!['id'] == typeId && link.branchId == branchId) return _json(200, {'data': link.toJson()});
+      link.state = 'cancelled';
+    }
+    final yours = (_memberPrice(phone, name, priceMinor)['your_price'] as Map<String, Object?>?)?['amount_minor'] as int?;
+    final link = _Link(
+      id: 700 + _links.length,
+      phone: phone,
+      gym: gym,
+      amountMinor: yours ?? priceMinor,
+      listAmountMinor: yours == null ? null : priceMinor,
+      classPassType: {'id': typeId, 'name': name},
+      branchId: branchId,
+      createdAt: _now(),
+    );
+    _links[link.id] = link;
+    return _json(201, {'data': link.toJson()});
+  }
+
+  ResponseBody _payClassPassOwed(_Request request, String phone, String gym, String id) {
+    final pass = _classPassesFor(phone, gym).where((pass) => '${pass.id}' == id).firstOrNull;
+    if (pass == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    if (pass.priceMinor <= pass.paidMinor) {
+      const reason = 'Nothing is due on this class pass.';
+      return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'class_pass': [reason]});
+    }
+    final open = _links.values.where((link) => _isOpen(link, phone, gym) && link.classPassId == pass.id).firstOrNull;
+    if (open != null) return _json(200, {'data': open.toJson()});
+    final link = _Link(
+      id: 700 + _links.length,
+      phone: phone,
+      gym: gym,
+      amountMinor: pass.priceMinor - pass.paidMinor,
+      classPassId: pass.id,
+      createdAt: _now(),
+    );
+    _links[link.id] = link;
+    return _json(201, {'data': link.toJson()});
+  }
+
+  /// Records the receipt, then pays towards the pass or starts the one
+  /// bought, from today.
+  void _settleClassPass(_Link link, List<Map<String, Object?>> receipts) {
+    final passes = _classPassesFor(link.phone, link.gym);
+    var pass = passes.where((pass) => pass.id == link.classPassId).firstOrNull;
+    if (pass == null) {
+      final type = _passTypes.firstWhere((type) => type.$1 == link.classPassType!['id']);
+      final today = DateTime(_today.year, _today.month, _today.day);
+      pass = _ClassPass(
+        id: 70 + passes.length,
+        typeId: type.$1,
+        name: type.$2,
+        classTypes: type.$6,
+        branch: link.branchId == 2 ? _megenagnaBranch : _boleBranch,
+        startsOn: today,
+        endsOn: today.add(Duration(days: type.$4 - 1)),
+        count: type.$3,
+        priceMinor: link.amountMinor,
+      );
+      passes.insert(0, pass);
+      link.classPassId = pass.id;
+    }
+    pass.paidMinor += link.amountMinor;
+    final receipt = {
+      'id': 500 + _receiptCount++,
+      'receipt_number': 'R-${_now().year}-${2000 + receipts.length}',
+      'type': 'payment',
+      'amount': _money(link.amountMinor),
+      'method': 'chapa',
+      'reference': 'CH${_ulid().substring(16)}',
+      'paid_on': _iso(_now()),
+      'branch': pass.branch,
+      'membership': null,
+      'class_pass': {'id': pass.id, 'name': pass.name},
+      'voided': false,
+    };
+    receipts.insert(0, receipt);
+    link
+      ..state = 'paid'
+      ..settled = true
+      ..settledAt = _now()
+      ..payment = {'id': receipt['id'], 'receipt_number': receipt['receipt_number'], 'paid_on': receipt['paid_on']};
+  }
+
   /// Records the receipt, then pays towards the training or starts the one
   /// bought, from today.
   void _settleTraining(_Link link, List<Map<String, Object?>> receipts) {
@@ -1445,6 +1661,8 @@ final class FakeBackend implements HttpClientAdapter {
             'invoice_id': '$invoiceId'
           else if (link.trainingId case final trainingId?)
             'training_pack_id': '$trainingId'
+          else if (link.classPassId case final passId?)
+            'class_pass_id': '$passId'
           else
             'membership_id': '${_membershipId(gym)}',
         },
@@ -1469,6 +1687,10 @@ final class FakeBackend implements HttpClientAdapter {
     final receipts = _receiptsFor(link.phone, link.gym);
     if (link.trainingId != null || link.trainingPackage != null) {
       _settleTraining(link, receipts);
+      return;
+    }
+    if (link.classPassId != null || link.classPassType != null) {
+      _settleClassPass(link, receipts);
       return;
     }
     if (_invoiceOf(link.phone, link.gym, '${link.invoiceId}') case final invoice?) {
@@ -2114,6 +2336,8 @@ final class _Link {
     this.trainingPackage,
     this.trainer,
     this.branchId,
+    this.classPassId,
+    this.classPassType,
   });
 
   final int id;
@@ -2141,6 +2365,12 @@ final class _Link {
   final Map<String, Object?>? trainer;
   final int? branchId;
 
+  /// The class pass it pays for, or the one bought once paid (ADR 0057).
+  int? classPassId;
+
+  /// The class pass being bought, at [branchId].
+  final Map<String, Object?>? classPassType;
+
   /// pending, paid_on_chapa, confirming, paid or cancelled.
   String state = 'pending';
   bool settled = false;
@@ -2163,6 +2393,8 @@ final class _Link {
     'training_pack_id': trainingId,
     'training_package': trainingPackage == null ? null : {'id': trainingPackage!['id'], 'name': trainingPackage!['name']},
     'trainer': trainer,
+    'class_pass_id': classPassId,
+    'class_pass_type': classPassType,
     'plan': plan == null ? null : {'id': plan!['id'], 'name': plan!['name']},
     'created_at': createdAt.toUtc().toIso8601String(),
     'settled_at': settledAt?.toUtc().toIso8601String(),
@@ -2448,4 +2680,33 @@ final class _Timetable {
     'can_cancel': booking.canCancel(gymNow),
     'class': booking.groupClass.toJson(),
   };
+}
+
+/// A member's class pass in the fake: [classTypes] null covers every class.
+final class _ClassPass {
+  _ClassPass({
+    required this.id,
+    required this.typeId,
+    required this.name,
+    required this.branch,
+    required this.startsOn,
+    required this.endsOn,
+    required this.count,
+    required this.priceMinor,
+    this.classTypes,
+    this.used = 0,
+    this.paidMinor = 0,
+  });
+
+  final int id;
+  final int typeId;
+  final String name;
+  final List<String>? classTypes;
+  final Map<String, Object?> branch;
+  final DateTime startsOn;
+  final DateTime endsOn;
+  final int count;
+  final int priceMinor;
+  int used;
+  int paidMinor;
 }

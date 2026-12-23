@@ -122,7 +122,9 @@ class _ClassCardState extends ConsumerState<ClassCard> {
   void _refresh() {
     ref
       ..invalidate(timetableProvider)
-      ..invalidate(classBookingsProvider);
+      ..invalidate(classBookingsProvider)
+      // A place booked with a class pass holds one of its classes.
+      ..invalidate(classPassesProvider);
     // A class booked through a visit pack holds one of its visits.
     unawaited(ref.read(dashboardProvider.notifier).refresh());
   }
@@ -293,6 +295,13 @@ class _ClassCardState extends ConsumerState<ClassCard> {
           ] else if (groupClass.whyNot case final reason?) ...[
             const SizedBox(height: 8),
             Text(reason, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+            // A class the plan doesn't include can still be booked with a pass.
+            if (ref.watch(classPassShopProvider).value case ClassPassShop(canBuy: true, :final types)
+                when types.isNotEmpty)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(onPressed: () => context.go(AppRoutes.buyClassPass), child: Text(l10n.classPassBuy)),
+              ),
           ],
         ],
       ),

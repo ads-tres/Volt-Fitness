@@ -14,6 +14,7 @@ import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/time/date_text.dart';
+import '../../classes/data/classes_repository.dart';
 import '../../home/data/dashboard_repository.dart';
 import '../../training/data/training_repository.dart';
 import '../data/billing_repository.dart';
@@ -72,6 +73,8 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
           ..invalidate(invoicesProvider)
           ..invalidate(memberInvoicesProvider)
           ..invalidate(trainingsProvider)
+          ..invalidate(classPassesProvider)
+          ..invalidate(timetableProvider)
           ..invalidate(plansProvider);
         if (attempt.trainingId case final trainingId?) ref.invalidate(trainingProvider(trainingId));
         if (attempt.memberInvoiceId case final invoiceId?) ref.invalidate(memberInvoiceProvider(invoiceId));
@@ -117,11 +120,13 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
         title: l10n.resultSucceeded,
         amount: attempt.amount.format(languageCode),
         body: endsOn == null ? l10n.resultSucceededBody : l10n.resultSucceededUntil(ref.watch(dateTextProvider).date(endsOn)),
-        // Training just bought or paid for opens, with its sessions to ask for.
+        // Training just bought or paid for opens, with its sessions to ask
+        // for; a class pass opens the timetable, to book with it.
         primary: (
           l10n.done,
           () => context.go(switch (attempt.trainingId) {
             final trainingId? when attempt.forTraining => AppRoutes.training(trainingId),
+            _ when attempt.forClassPass => AppRoutes.classes,
             _ => AppRoutes.home,
           }),
         ),

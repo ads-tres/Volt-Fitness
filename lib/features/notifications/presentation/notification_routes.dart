@@ -14,8 +14,12 @@ String? notificationRoute(String type, Map<String, String> data) => switch (topi
     final trainingId? => AppRoutes.training(trainingId),
     null => AppRoutes.membership,
   },
-  // Class passes get their own screen with class passes; until then the
-  // timetable, where they are used.
+  // A class pass running low, used up or ending (ADR 0059) offers to buy
+  // the same pass again; places and classes open the timetable.
+  NotificationTopic.classes when type.startsWith('class_pass_') => switch (data['class_pass_type_id']) {
+    final typeId? => AppRoutes.buyClassPassAgain(typeId),
+    null => AppRoutes.buyClassPass,
+  },
   NotificationTopic.classes => AppRoutes.classes,
   // A receipt when it names a payment, otherwise the invoice it is about
   // (`invoice_raised`, `invoice_overdue` and the like, ADR 0071).

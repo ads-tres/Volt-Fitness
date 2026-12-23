@@ -819,5 +819,22 @@
   "visitsHeld": "{count, plural, =1{1 held for a booked class} other{{count} held for booked classes}}",
   "@visitsHeld": {"placeholders": {"count": {"type": "int"}}},
   "topicClasses": "Group classes",
-  "topicClassesHint": "A place from the waiting list, classes moved or cancelled, reminders and class passes"
+  "topicClassesHint": "A place from the waiting list, classes moved or cancelled, reminders and class passes",
+  "classPassesTitle": "Class passes",
+  "classPassBuy": "Buy a class pass",
+  "classPassNoneBody": "Book classes your plan doesn't include.",
+  "classPassShopSubtitle": "Classes to book within so many days, at the branch you choose.",
+  "classPassSummary": "{classes, plural, =1{1 class} other{{classes} classes}} · use within {days} days",
+  "@classPassSummary": {"placeholders": {"classes": {"type": "int"}, "days": {"type": "int"}}},
+  "classPassPerClass": "{price} a class",
+  "@classPassPerClass": {"placeholders": {"price": {"type": "String"}}},
+  "classPassOnly": "Only {classes}",
+  "@classPassOnly": {"placeholders": {"classes": {"type": "String"}}},
+  "classPassEveryClass": "Every class",
+  "classPassBuyAtDesk": "This gym doesn't take payments in the app yet. Buy a class pass at the front desk.",
+  "classPassStartsWhenPaid": "Your pass starts the day you pay.",
+  "classPassLeftToBook": "{left} of {count} classes left to book",
+  "@classPassLeftToBook": {"placeholders": {"left": {"type": "int"}, "count": {"type": "int"}}},
+  "classPassBooked": "{count} booked",
+  "@classPassBooked": {"placeholders": {"count": {"type": "int"}}}
 }

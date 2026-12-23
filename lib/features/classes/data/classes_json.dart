@@ -1,4 +1,6 @@
+import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
+import '../../../core/time/local_date.dart';
 import '../domain/classes.dart';
 
 /// Reads the members-app contract's group class shapes. Unknown statuses
@@ -66,3 +68,58 @@ String? _text(String? text) => switch (text?.trim()) {
   final trimmed? when trimmed.isNotEmpty => trimmed,
   _ => null,
 };
+
+ClassPass classPassFromJson(Map<String, dynamic> json) => ClassPass(
+  id: '${json.field<Object>('id')}',
+  name: json.field<String>('name'),
+  status: switch (json.optional<String>('status')) {
+    'active' => ClassPassStatus.active,
+    'used_up' => ClassPassStatus.usedUp,
+    'expired' => ClassPassStatus.expired,
+    'cancelled' => ClassPassStatus.cancelled,
+    _ => ClassPassStatus.unknown,
+  },
+  classesCount: json.field<int>('classes_count'),
+  classesLeft: json.optional<int>('classes_left') ?? 0,
+  classesBooked: json.optional<int>('classes_booked') ?? 0,
+  startsOn: LocalDate.parse(json.field<String>('starts_on')),
+  endsOn: LocalDate.parse(json.field<String>('ends_on')),
+  coversEveryClass: json.optional<bool>('covers_every_class') ?? true,
+  classTypes: _names(json),
+  branchName: _text(json.optional<Map<String, dynamic>>('branch')?.optional<String>('name')),
+  price: _money(json.optional<Map<String, dynamic>>('price')),
+  amountPaid: _money(json.optional<Map<String, dynamic>>('amount_paid')),
+  balanceDue: _money(json.optional<Map<String, dynamic>>('balance_due')),
+);
+
+/// `GET class-pass-types`: `can_buy` beside the passes on sale.
+ClassPassShop classPassShopFromJson(Map<String, dynamic> json) => ClassPassShop(
+  canBuy: json.optional<bool>('can_buy') ?? false,
+  types: [for (final type in json.objects('data')) classPassTypeFromJson(type)],
+);
+
+ClassPassType classPassTypeFromJson(Map<String, dynamic> json) => ClassPassType(
+  id: '${json.field<Object>('id')}',
+  name: json.field<String>('name'),
+  description: _text(json.optional<String>('description')),
+  classesCount: json.field<int>('classes_count'),
+  validDays: json.field<int>('valid_days'),
+  price: Money.fromJson(json.field<Map<String, dynamic>>('price')),
+  pricePerClass: _money(json.optional<Map<String, dynamic>>('price_per_class')),
+  yourPrice: _money(json.optional<Map<String, dynamic>>('your_price')),
+  discountName: json.optional<Map<String, dynamic>>('your_discount')?.optional<String>('name'),
+  coversEveryClass: json.optional<bool>('covers_every_class') ?? true,
+  classTypes: _names(json),
+  branches: [
+    for (final branch in json.objects('branches'))
+      PassBranch(id: '${branch.field<Object>('id')}', name: branch.field<String>('name')),
+  ],
+);
+
+/// The classes a pass covers, when not every class.
+List<String> _names(Map<String, dynamic> json) => [
+  if (json.optional<bool>('covers_every_class') == false)
+    for (final type in json.objects('class_types')) ?_text(type.optional<String>('name')),
+];
+
+Money? _money(Map<String, dynamic>? json) => json == null ? null : Money.fromJson(json);

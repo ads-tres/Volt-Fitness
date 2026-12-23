@@ -137,7 +137,11 @@ void main() {
           await openSheet(tester, errors, 'ask for a session sheet', find.text(am.trainingAsk));
         }
 
-        if (phone == '0930303030') await visit(tester, errors, AppRoutes.classes);
+        if (phone == '0930303030') {
+          await visit(tester, errors, AppRoutes.classes);
+          await visit(tester, errors, AppRoutes.buyClassPass);
+          await openSheet(tester, errors, 'buy class pass sheet', find.text('10 classes'));
+        }
 
         // The invoices the gym raised: owed, overdue and part paid, and paid.
         if (phone == '0910101010') {
