@@ -66,6 +66,20 @@ final class FakeBackend implements HttpClientAdapter {
   static const promoCode = 'NEWYEAR';
   static const usedCode = 'USED';
 
+  /// Codes the gym gave [classesPhone] alone (ADR 0061): 15% off anything,
+  /// ending in 20 days, and 200 ETB off a class pass, ending in 5. Anyone
+  /// else typing one is told it is for another member.
+  static const memberCode = 'ABEBE15';
+  static const passCode = 'PASS200';
+
+  /// Each code: percent off, or minor units off; whether it covers plans,
+  /// training and class passes; the member it was given to; days to its end.
+  static const _codes = <String, (int?, int?, bool, bool, bool, String?, int?)>{
+    promoCode: (10, null, true, false, false, null, null),
+    memberCode: (15, null, true, true, true, classesPhone, 20),
+    passCode: (null, 20000, false, false, true, classesPhone, 5),
+  };
+
   static const _tokenPrefix = 'fake-token:';
   static const _maxWrongCodes = 5;
 
@@ -159,7 +173,7 @@ final class FakeBackend implements HttpClientAdapter {
       ('GET', '/plans') => _inGym(request, (phone, gym) {
         final code = request.query['promo_code'];
         if (code != null && code.isNotEmpty) {
-          if (_codeRefusal(code) case final reason?) {
+          if (_codeRefusal(code, phone) case final reason?) {
             return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'promo_code': [reason]});
           }
         }
@@ -207,7 +221,7 @@ final class FakeBackend implements HttpClientAdapter {
           'data': [for (final training in _trainingsFor(phone, gym)) training.toJson(this)],
         }),
       ),
-      ('GET', '/training-packages') => _inGym(request, (phone, gym) => _trainingShop(phone, gym)),
+      ('GET', '/training-packages') => _inGym(request, (phone, gym) => _trainingShop(request, phone, gym)),
       ('POST', final path) when _buyTraining.hasMatch(path) => _inGym(
         request,
         (phone, gym) => _buyTrainingPackage(request, phone, gym, _buyTraining.firstMatch(path)!.group(1)!),
@@ -260,7 +274,8 @@ final class FakeBackend implements HttpClientAdapter {
         request,
         (phone, gym) => _giveUpPlace(request, phone, gym, _cancelClassBooking.firstMatch(path)!.group(1)!),
       ),
-      ('GET', '/class-pass-types') => _inGym(request, (phone, gym) => _classPassShop(phone, gym)),
+      ('GET', '/class-pass-types') => _inGym(request, (phone, gym) => _classPassShop(request, phone, gym)),
+      ('GET', '/promo-codes') => _inGym(request, (phone, gym) => _json(200, {'data': _memberCodes(phone)})),
       ('GET', '/class-passes') => _inGym(
         request,
         (phone, gym) => _json(200, {
@@ -656,24 +671,79 @@ final class FakeBackend implements HttpClientAdapter {
   static final _cancelClassBooking = RegExp(r'^/class-bookings/(\d+)/cancel$');
   static final _payInvoice = RegExp(r'^/invoices/(\d+)/payment-link$');
 
-  /// Why [code] can't be used, as the API says it, or null for [promoCode].
-  static String? _codeRefusal(String code) => switch (code.toUpperCase()) {
-    promoCode => null,
-    usedCode => 'You have already used this code.',
-    _ => "This code doesn't exist.",
-  };
+  /// `phone|CODE` for the codes used once paid for: a member's own code
+  /// is used once, then gone.
+  final _usedCodes = <String>{};
+
+  /// Why [phone] can't use [code], as the API says it, or null.
+  String? _codeRefusal(String code, String phone) {
+    final upper = code.trim().toUpperCase();
+    final known = _codes[upper];
+    return switch (known) {
+      _ when upper == usedCode || _usedCodes.contains('$phone|$upper') => 'You have already used this code.',
+      null => "This code doesn't exist.",
+      (_, _, _, _, _, final member?, _) when member != phone => 'This promo code is for another member.',
+      _ => null,
+    };
+  }
+
+  /// The price of [name] with [code], if the code covers it as [kind]
+  /// (`plan`, `training` or `class_pass`). NEWYEAR leaves Annual out.
+  static int? _withCode(String code, String kind, String name, int listMinor) {
+    final upper = code.trim().toUpperCase();
+    final (percent, minorOff, plans, training, passes, _, _) = _codes[upper]!;
+    final covers = switch (kind) {
+      'training' => training,
+      'class_pass' => passes,
+      _ => plans && !(upper == promoCode && name == 'Annual'),
+    };
+    if (!covers) return null;
+    return percent != null ? listMinor * (100 - percent) ~/ 100 : max(0, listMinor - minorOff!);
+  }
+
+  /// [phone]'s own codes they can still use, soonest ending first.
+  List<Map<String, Object?>> _memberCodes(String phone) => [
+    for (final MapEntry(key: code, value: (percent, minorOff, plans, training, passes, member, days))
+        in _codes.entries.toList()..sort((a, b) => (a.value.$7 ?? 999).compareTo(b.value.$7 ?? 999)))
+      if (member == phone && !_usedCodes.contains('$phone|$code'))
+        {
+          'id': 90 + code.length,
+          'code': code,
+          'discount': percent != null ? '$percent%' : '${minorOff! ~/ 100}',
+          'starts_on': null,
+          'ends_on': days == null ? null : _iso(_today.add(Duration(days: days))),
+          'covers_plans': plans,
+          'training_cover': training ? 'all' : 'none',
+          'class_passes_cover': passes ? 'all' : 'none',
+        },
+  ];
+
+  /// The code from a purchase's body: refused, or not for this [kind].
+  ResponseBody? _refuseCode(_Request request, String phone, String? code, String kind, Map<String, Object?> priced) {
+    if (code == null) return null;
+    final reason =
+        _codeRefusal(code, phone) ??
+        (priced['price_with_code'] == null
+            ? switch (kind) {
+                'training' => "This code can't be used for this training.",
+                'class_pass' => "This code can't be used for this class pass.",
+                _ => "This code can't be used for this plan.",
+              }
+            : null);
+    return reason == null ? null : _error(422, 'VALIDATION_FAILED', reason, request, errors: {'promo_code': [reason]});
+  }
 
   /// What [phone] pays for [name] instead of [listMinor], with why: the
   /// Student group's 20% off, or [code]'s 10% on Monthly and Quarterly,
   /// whichever is lower, never both. `your_price` is null at full price.
-  Map<String, Object?> _memberPrice(String phone, String name, int listMinor, {String? code}) {
+  Map<String, Object?> _memberPrice(String phone, String name, int listMinor, {String? code, String kind = 'plan'}) {
     final student = phone == studentPhone ? listMinor * 80 ~/ 100 : null;
-    final codeApplies = code != null && _codeRefusal(code) == null && name != 'Annual';
-    final withCode = codeApplies ? listMinor * 90 ~/ 100 : null;
+    final withCode = code != null && _codeRefusal(code, phone) == null ? _withCode(code, kind, name, listMinor) : null;
+    final codeName = code?.trim().toUpperCase();
     final (yours, discount) = switch ((student, withCode)) {
-      (final s?, final c?) when c < s => (c, {'source': 'promo_code', 'name': promoCode}),
+      (final s?, final c?) when c < s => (c, {'source': 'promo_code', 'name': codeName}),
       (final s?, _) => (s, {'source': 'discount_group', 'name': 'Student'}),
-      (null, final c?) => (c, {'source': 'promo_code', 'name': promoCode}),
+      (null, final c?) => (c, {'source': 'promo_code', 'name': codeName}),
       _ => (null, null),
     };
     return {
@@ -857,7 +927,16 @@ final class FakeBackend implements HttpClientAdapter {
   static String _gymIso(DateTime day, int hour, int minute) =>
       '${_iso(day)}T${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}:00+03:00';
 
-  ResponseBody _trainingShop(String phone, String gym) {
+  ResponseBody _trainingShop(_Request request, String phone, String gym) {
+    final code = switch (request.query['promo_code']) {
+      final code? when code.isNotEmpty => code,
+      _ => null,
+    };
+    if (code != null) {
+      if (_codeRefusal(code, phone) case final reason?) {
+        return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'promo_code': [reason]});
+      }
+    }
     if (gym != _boleIronGym['id']) return _json(200, {'can_buy': true, 'data': <Object>[]});
     return _json(200, {
       'can_buy': true,
@@ -871,7 +950,7 @@ final class FakeBackend implements HttpClientAdapter {
             'valid_days': days,
             'price': _money(priceMinor),
             'price_per_session': _money(priceMinor ~/ sessions),
-            ..._memberPrice(phone, name, priceMinor),
+            ..._memberPrice(phone, name, priceMinor, code: code, kind: 'training'),
             'branches': [
               {..._boleBranch, 'trainers': [_dawit, _hana]},
               {..._megenagnaBranch, 'trainers': [_hana]},
@@ -1040,19 +1119,27 @@ final class FakeBackend implements HttpClientAdapter {
       return refuse('trainer_staff_id', "This trainer doesn't work at that branch.");
     }
     final (packageId, name, _, _, priceMinor) = package;
+    final code = request.body['promo_code'] is String ? (request.body['promo_code'] as String).trim().toUpperCase() : null;
+    final priced = _memberPrice(phone, name, priceMinor, code: code, kind: 'training');
+    if (_refuseCode(request, phone, code, 'training', priced) case final refused?) return refused;
+    final usesCode = (priced['your_discount'] as Map<String, Object?>?)?['source'] == 'promo_code';
     for (final link in _links.values.where((link) => _isOpen(link, phone, gym) && link.trainingPackage != null).toList()) {
-      if (link.trainingPackage!['id'] == packageId && link.trainer == trainer && link.branchId == branchId) {
+      if (link.trainingPackage!['id'] == packageId &&
+          link.trainer == trainer &&
+          link.branchId == branchId &&
+          link.promoCode == (usesCode ? code : null)) {
         return _json(200, {'data': link.toJson()});
       }
       link.state = 'cancelled';
     }
-    final yours = (_memberPrice(phone, name, priceMinor)['your_price'] as Map<String, Object?>?)?['amount_minor'] as int?;
+    final yours = (priced['your_price'] as Map<String, Object?>?)?['amount_minor'] as int?;
     final link = _Link(
       id: 700 + _links.length,
       phone: phone,
       gym: gym,
       amountMinor: yours ?? priceMinor,
       listAmountMinor: yours == null ? null : priceMinor,
+      promoCode: usesCode ? code : null,
       trainingPackage: {'id': packageId, 'name': name},
       trainer: trainer,
       branchId: branchId as int,
@@ -1257,7 +1344,16 @@ final class FakeBackend implements HttpClientAdapter {
     (63, '10 classes', 10, 60, 200000, null, [1, 2]),
   ];
 
-  ResponseBody _classPassShop(String phone, String gym) {
+  ResponseBody _classPassShop(_Request request, String phone, String gym) {
+    final code = switch (request.query['promo_code']) {
+      final code? when code.isNotEmpty => code,
+      _ => null,
+    };
+    if (code != null) {
+      if (_codeRefusal(code, phone) case final reason?) {
+        return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'promo_code': [reason]});
+      }
+    }
     if (gym != _boleIronGym['id']) return _json(200, {'can_buy': true, 'data': <Object>[]});
     return _json(200, {
       'can_buy': true,
@@ -1271,7 +1367,7 @@ final class FakeBackend implements HttpClientAdapter {
             'valid_days': days,
             'price': _money(priceMinor),
             'price_per_class': _money(priceMinor ~/ classes),
-            ..._memberPrice(phone, name, priceMinor),
+            ..._memberPrice(phone, name, priceMinor, code: code, kind: 'class_pass'),
             'covers_every_class': covers == null,
             'class_types': [
               for (final (index, type) in (covers ?? const <String>[]).indexed) {'id': 5 - index * 2, 'name': type},
@@ -1358,17 +1454,24 @@ final class FakeBackend implements HttpClientAdapter {
       const reason = "This class pass isn't sold at this branch.";
       return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'branch_id': [reason]});
     }
+    final code = request.body['promo_code'] is String ? (request.body['promo_code'] as String).trim().toUpperCase() : null;
+    final priced = _memberPrice(phone, name, priceMinor, code: code, kind: 'class_pass');
+    if (_refuseCode(request, phone, code, 'class_pass', priced) case final refused?) return refused;
+    final usesCode = (priced['your_discount'] as Map<String, Object?>?)?['source'] == 'promo_code';
     for (final link in _links.values.where((link) => _isOpen(link, phone, gym) && link.classPassType != null).toList()) {
-      if (link.classPassType!['id'] == typeId && link.branchId == branchId) return _json(200, {'data': link.toJson()});
+      if (link.classPassType!['id'] == typeId && link.branchId == branchId && link.promoCode == (usesCode ? code : null)) {
+        return _json(200, {'data': link.toJson()});
+      }
       link.state = 'cancelled';
     }
-    final yours = (_memberPrice(phone, name, priceMinor)['your_price'] as Map<String, Object?>?)?['amount_minor'] as int?;
+    final yours = (priced['your_price'] as Map<String, Object?>?)?['amount_minor'] as int?;
     final link = _Link(
       id: 700 + _links.length,
       phone: phone,
       gym: gym,
       amountMinor: yours ?? priceMinor,
       listAmountMinor: yours == null ? null : priceMinor,
+      promoCode: usesCode ? code : null,
       classPassType: {'id': typeId, 'name': name},
       branchId: branchId,
       createdAt: _now(),
@@ -1494,7 +1597,7 @@ final class FakeBackend implements HttpClientAdapter {
   ResponseBody _buyPlan(_Request request, String phone, String gym, String planId) {
     final code = request.body['promo_code'] is String ? request.body['promo_code'] as String : null;
     if (code != null) {
-      if (_codeRefusal(code) case final reason?) {
+      if (_codeRefusal(code, phone) case final reason?) {
         return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'promo_code': [reason]});
       }
     }
@@ -1517,7 +1620,7 @@ final class FakeBackend implements HttpClientAdapter {
       gym: gym,
       amountMinor: pays['amount_minor']! as int,
       listAmountMinor: usesCode ? price['amount_minor']! as int : null,
-      promoCode: usesCode ? promoCode : null,
+      promoCode: usesCode ? code!.trim().toUpperCase() : null,
       plan: plan,
       createdAt: _now(),
     );
@@ -1685,6 +1788,8 @@ final class FakeBackend implements HttpClientAdapter {
   /// and either settle what was owed or start the plan bought.
   void _settle(_Link link) {
     final receipts = _receiptsFor(link.phone, link.gym);
+    // A member's own code is used once; shared codes, such as NEWYEAR, stay.
+    if (link.promoCode case final code? when _codes[code]?.$6 != null) _usedCodes.add('${link.phone}|$code');
     if (link.trainingId != null || link.trainingPackage != null) {
       _settleTraining(link, receipts);
       return;

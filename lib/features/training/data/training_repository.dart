@@ -7,6 +7,7 @@ import '../../../core/tenant/gym_path.dart';
 import '../../../core/tenant/selected_organization.dart';
 import '../../../core/time/local_date.dart';
 import '../../payments/data/billing_json.dart';
+import '../../payments/data/billing_repository.dart';
 import '../../payments/domain/billing.dart';
 import '../domain/training.dart';
 import 'training_json.dart';
@@ -72,19 +73,30 @@ final class TrainingRepository {
     return readResponse(() => paymentAttemptFromJson(data));
   }
 
-  /// What the gym sells, cheapest first.
-  Future<TrainingShop> shop() async {
-    final response = await _api.get(_path('/training-packages'));
+  /// What the gym sells, cheapest first, each with what this member pays.
+  /// With [promoCode], also with the code; a code that can't be used is a
+  /// `ValidationFailure` on `promo_code`.
+  Future<TrainingShop> shop({String? promoCode}) async {
+    final response = await _api.get(_path('/training-packages'), query: {'promo_code': ?promoCode});
     return readResponse(() => trainingShopFromJson(response! as Map<String, dynamic>));
   }
 
-  /// Buys [packageId] with [trainerId] at [branchId]; once paid, it is the
-  /// member's training from that day.
-  Future<PaymentAttempt> buy(String packageId, {required String branchId, required String trainerId}) async {
+  /// Buys [packageId] with [trainerId] at [branchId], with [promoCode]'s
+  /// price when given; once paid, it is the member's training from that day.
+  Future<PaymentAttempt> buy(
+    String packageId, {
+    required String branchId,
+    required String trainerId,
+    String? promoCode,
+  }) async {
     final data = dataObject(
       await _api.post(
         _path('/training-packages/$packageId/purchase'),
-        body: {'branch_id': int.tryParse(branchId) ?? branchId, 'trainer_staff_id': int.tryParse(trainerId) ?? trainerId},
+        body: {
+          'branch_id': int.tryParse(branchId) ?? branchId,
+          'trainer_staff_id': int.tryParse(trainerId) ?? trainerId,
+          'promo_code': ?promoCode,
+        },
       ),
     );
     return readResponse(() => paymentAttemptFromJson(data));
@@ -106,5 +118,5 @@ final trainingProvider = FutureProvider.autoDispose.family<Training, String>(
 
 final trainingShopProvider = FutureProvider.autoDispose<TrainingShop>((ref) {
   ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
-  return ref.watch(trainingRepositoryProvider).shop();
+  return ref.watch(trainingRepositoryProvider).shop(promoCode: ref.watch(promoCodeProvider));
 });

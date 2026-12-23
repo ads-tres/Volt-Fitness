@@ -29,6 +29,15 @@ final class BillingRepository {
     return readResponse(() => [for (final plan in (response! as Map<String, dynamic>).objects('data')) planFromJson(plan)]);
   }
 
+  /// The codes the gym gave this member alone that they can still use,
+  /// soonest ending first.
+  Future<List<MemberPromoCode>> memberPromoCodes() async {
+    final response = await _api.get(_path('/promo-codes'));
+    return readResponse(
+      () => [for (final code in (response! as Map<String, dynamic>).objects('data')) memberPromoCodeFromJson(code)],
+    );
+  }
+
   /// The latest receipts, newest first.
   Future<List<Invoice>> invoices() async {
     final response = await _api.get(_path('/payments'));
@@ -124,6 +133,11 @@ final class PromoCodeController extends Notifier<String?> {
 }
 
 final promoCodeProvider = NotifierProvider<PromoCodeController, String?>(PromoCodeController.new);
+
+final memberPromoCodesProvider = FutureProvider.autoDispose<List<MemberPromoCode>>((ref) {
+  ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
+  return ref.watch(billingRepositoryProvider).memberPromoCodes();
+});
 
 final plansProvider = FutureProvider.autoDispose<List<Plan>>((ref) {
   ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));

@@ -122,6 +122,7 @@ final class TrainingPackage {
     this.pricePerSession,
     this.yourPrice,
     this.discountName,
+    this.discountFromCode = false,
     this.branches = const [],
   });
 
@@ -136,6 +137,9 @@ final class TrainingPackage {
   /// What this member pays, when less than [price], and why.
   final Money? yourPrice;
   final String? discountName;
+
+  /// Whether [yourPrice] comes from the promo code, so buying sends it.
+  final bool discountFromCode;
   final List<TrainingBranch> branches;
 
   Money get pays => yourPrice ?? price;

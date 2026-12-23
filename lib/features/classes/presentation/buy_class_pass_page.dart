@@ -14,6 +14,8 @@ import '../../../core/errors/failure.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../payments/data/billing_repository.dart';
+import '../../payments/domain/billing.dart';
 import '../../payments/presentation/pay_button.dart';
 import '../../payments/presentation/plan_price.dart';
 import '../data/classes_repository.dart';
@@ -78,7 +80,9 @@ class _BuyClassPassPageState extends ConsumerState<BuyClassPassPage> {
               ),
               const SizedBox(height: 8),
               Text(l10n.classPassShopSubtitle, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
+              const PromoCodeField(kind: PromoKind.classPasses),
+              const SizedBox(height: 12),
               switch (shop) {
                 AsyncData(:final value) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -228,7 +232,13 @@ class _BuySheetState extends ConsumerState<_BuySheet> {
               PayButton(
                 label: l10n.payAmount(price),
                 closesSheet: true,
-                start: (ref) => ref.read(classesRepositoryProvider).buyPass(type.id, branchId: branch.id),
+                start: (ref) => ref
+                    .read(classesRepositoryProvider)
+                    .buyPass(
+                      type.id,
+                      branchId: branch.id,
+                      promoCode: type.discountFromCode ? ref.read(promoCodeProvider) : null,
+                    ),
               )
             else
               PrimaryButton(label: l10n.payAmount(price), onPressed: null),

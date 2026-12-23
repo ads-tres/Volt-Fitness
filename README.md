@@ -243,10 +243,22 @@ whichever is lower, with the list price struck through and a tag naming
 why. **Have a promo code?** on the Payments tab applies a code to every
 plan (`GET plans?promo_code=`); the API's reason shows when it can't be
 used. Buying a plan the code covers sends it (`{"promo_code": …}`) and is
-charged its price. The code is forgotten when the member changes gym.
+charged its price. The code is forgotten when the member changes gym, and
+once a purchase is paid.
 
-In the fake, `NEWYEAR` takes 10% off Monthly and Quarterly (not Annual),
-`USED` has already been used, and any other code doesn't exist.
+The same code prices training and class passes (ADR 0058): **Have a promo
+code?** is on **Buy personal training** and **Buy a class pass** too, their
+lists ask with `?promo_code=`, and buying one the code covers sends it.
+Codes the gym gave the member alone (`GET promo-codes`, ADR 0061) show as
+**Your codes** above the field, on the screens each covers, with what it
+takes off and when it ends; a tap applies one. Anyone else typing one is
+told it is for another member.
+
+In the fake, `NEWYEAR` takes 10% off Monthly and Quarterly (not Annual,
+nor training or passes), `USED` has already been used, and any other code
+doesn't exist. `0930 30 30 30` has `ABEBE15`, 15% off anything for 20
+days, and `PASS200`, 200 ETB off a class pass for 5 days; each is used
+once.
 
 ### Freezing
 

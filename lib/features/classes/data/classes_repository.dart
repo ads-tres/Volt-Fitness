@@ -5,6 +5,7 @@ import '../../../core/network/json.dart';
 import '../../../core/tenant/gym_path.dart';
 import '../../../core/tenant/selected_organization.dart';
 import '../../payments/data/billing_json.dart';
+import '../../payments/data/billing_repository.dart';
 import '../../payments/domain/billing.dart';
 import '../domain/classes.dart';
 import 'classes_json.dart';
@@ -60,19 +61,21 @@ final class ClassesRepository {
     );
   }
 
-  /// The class passes on sale, cheapest first.
-  Future<ClassPassShop> passShop() async {
-    final response = await _api.get(_path('/class-pass-types'));
+  /// The class passes on sale, cheapest first, each with what this member
+  /// pays. With [promoCode], also with the code; a code that can't be used
+  /// is a `ValidationFailure` on `promo_code`.
+  Future<ClassPassShop> passShop({String? promoCode}) async {
+    final response = await _api.get(_path('/class-pass-types'), query: {'promo_code': ?promoCode});
     return readResponse(() => classPassShopFromJson(response! as Map<String, dynamic>));
   }
 
-  /// Buys [typeId] at [branchId]; once paid, it is the member's pass from
-  /// that day.
-  Future<PaymentAttempt> buyPass(String typeId, {required String branchId}) async {
+  /// Buys [typeId] at [branchId], with [promoCode]'s price when given;
+  /// once paid, it is the member's pass from that day.
+  Future<PaymentAttempt> buyPass(String typeId, {required String branchId, String? promoCode}) async {
     final data = dataObject(
       await _api.post(
         _path('/class-pass-types/$typeId/purchase'),
-        body: {'branch_id': int.tryParse(branchId) ?? branchId},
+        body: {'branch_id': int.tryParse(branchId) ?? branchId, 'promo_code': ?promoCode},
       ),
     );
     return readResponse(() => paymentAttemptFromJson(data));
@@ -106,5 +109,5 @@ final classPassesProvider = FutureProvider.autoDispose<List<ClassPass>>((ref) {
 
 final classPassShopProvider = FutureProvider.autoDispose<ClassPassShop>((ref) {
   ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
-  return ref.watch(classesRepositoryProvider).passShop();
+  return ref.watch(classesRepositoryProvider).passShop(promoCode: ref.watch(promoCodeProvider));
 });

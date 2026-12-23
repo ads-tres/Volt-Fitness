@@ -671,5 +671,8 @@
   "classPassBuyAtDesk": "ይህ ጂም እስካሁን በመተግበሪያው ክፍያ አይቀበልም። ካርዱን በእንግዳ መቀበያው ይግዙ።",
   "classPassStartsWhenPaid": "ካርድዎ የሚጀምረው በከፈሉበት ቀን ነው።",
   "classPassLeftToBook": "ከ{count} ስልጠና {left} ለመያዝ ቀርተዋል",
-  "classPassBooked": "{count} ተይዟል"
+  "classPassBooked": "{count} ተይዟል",
+  "promoYourCodes": "የእርስዎ ኮዶች",
+  "promoOff": "{discount} ቅናሽ",
+  "promoUntil": "እስከ {date}"
 }

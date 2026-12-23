@@ -178,6 +178,7 @@ final class ClassPassType {
     this.pricePerClass,
     this.yourPrice,
     this.discountName,
+    this.discountFromCode = false,
     this.coversEveryClass = true,
     this.classTypes = const [],
     this.branches = const [],
@@ -194,6 +195,9 @@ final class ClassPassType {
   /// What this member pays, when less than [price], and why.
   final Money? yourPrice;
   final String? discountName;
+
+  /// Whether [yourPrice] comes from the promo code, so buying sends it.
+  final bool discountFromCode;
   final bool coversEveryClass;
   final List<String> classTypes;
 

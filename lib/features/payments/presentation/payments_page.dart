@@ -54,7 +54,7 @@ class PaymentsPage extends ConsumerWidget {
               if (outstanding != null) ...[DueCard(outstanding: outstanding), const SizedBox(height: 28)],
               if (owing) const _MemberInvoices(),
               SectionHeader(l10n.plansTitle),
-              const PromoCodeField(),
+              const PromoCodeField(kind: PromoKind.plans),
               const SizedBox(height: 10),
               switch (plans) {
                 // A row, not a fixed-height list, so cards size to their

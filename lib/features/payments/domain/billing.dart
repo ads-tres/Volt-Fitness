@@ -41,6 +41,43 @@ final class Plan {
   Money get pays => yourPrice ?? price;
 }
 
+/// What a promo code is used on (ADR 0058).
+enum PromoKind { plans, training, classPasses }
+
+/// A promo code the gym gave this member alone (ADR 0061), that they can
+/// still use: typed or tapped like any code.
+final class MemberPromoCode {
+  const MemberPromoCode({
+    required this.id,
+    required this.code,
+    required this.discount,
+    this.endsOn,
+    this.coversPlans = true,
+    this.coversTraining = false,
+    this.coversClassPasses = false,
+  });
+
+  final String id;
+  final String code;
+
+  /// As staff typed it: "15%", or an amount off such as "200".
+  final String discount;
+  final LocalDate? endsOn;
+  final bool coversPlans;
+
+  /// Covers all training, or some packages.
+  final bool coversTraining;
+  final bool coversClassPasses;
+
+  bool covers(PromoKind kind) => switch (kind) {
+    PromoKind.plans => coversPlans,
+    PromoKind.training => coversTraining,
+    PromoKind.classPasses => coversClassPasses,
+  };
+
+  bool get isPercent => discount.trim().endsWith('%');
+}
+
 enum InvoiceStatus { open, paid, voided, unknown }
 
 final class InvoiceLine {

@@ -163,3 +163,18 @@ MemberInvoice memberInvoiceFromJson(Map<String, dynamic> json) => MemberInvoice(
     _ => true,
   },
 );
+
+/// `GET promo-codes`: a code the gym gave this member (ADR 0061). Training
+/// and class passes are covered when `all` or `chosen`.
+MemberPromoCode memberPromoCodeFromJson(Map<String, dynamic> json) => MemberPromoCode(
+  id: '${json.field<Object>('id')}',
+  code: json.field<String>('code'),
+  discount: json.field<String>('discount'),
+  endsOn: switch (json.optional<String>('ends_on')) {
+    final date? => LocalDate.parse(date),
+    null => null,
+  },
+  coversPlans: json.optional<bool>('covers_plans') ?? true,
+  coversTraining: (json.optional<String>('training_cover') ?? 'none') != 'none',
+  coversClassPasses: (json.optional<String>('class_passes_cover') ?? 'none') != 'none',
+);
