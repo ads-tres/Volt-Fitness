@@ -3824,7 +3824,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicTrainingHint.
   ///
   /// In en, this message translates to:
-  /// **'Sessions booked, declined or cancelled, and reminders'**
+  /// **'Sessions booked, declined or cancelled, reminders, and goals reached'**
   String get topicTrainingHint;
 
   /// No description provided for @classesTitle.
@@ -4060,6 +4060,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'until {date}'**
   String promoUntil(String date);
+
+  /// No description provided for @progressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get progressTitle;
+
+  /// No description provided for @progressCardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Track your weight, waist and more, and set goals.'**
+  String get progressCardEmpty;
+
+  /// No description provided for @progressSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {date}'**
+  String progressSince(String date);
+
+  /// No description provided for @progressBmi.
+  ///
+  /// In en, this message translates to:
+  /// **'BMI {bmi}'**
+  String progressBmi(String bmi);
+
+  /// No description provided for @progressRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record measurements'**
+  String get progressRecord;
+
+  /// No description provided for @progressDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get progressDay;
+
+  /// No description provided for @progressNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get progressNote;
+
+  /// No description provided for @progressSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get progressSave;
+
+  /// No description provided for @progressSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements recorded.'**
+  String get progressSaved;
+
+  /// No description provided for @progressMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More measures'**
+  String get progressMore;
+
+  /// No description provided for @progressGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get progressGoals;
+
+  /// No description provided for @progressSetGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a goal'**
+  String get progressSetGoal;
+
+  /// No description provided for @progressStopGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the goal'**
+  String get progressStopGoal;
+
+  /// No description provided for @progressStopGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop following this goal?'**
+  String get progressStopGoalTitle;
+
+  /// No description provided for @progressGoalStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal stopped.'**
+  String get progressGoalStopped;
+
+  /// No description provided for @progressGoalSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal set.'**
+  String get progressGoalSet;
+
+  /// No description provided for @progressGoalBy.
+  ///
+  /// In en, this message translates to:
+  /// **'by {date}'**
+  String progressGoalBy(String date);
+
+  /// No description provided for @progressGoalSetBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by {name}'**
+  String progressGoalSetBy(String name);
+
+  /// No description provided for @progressGoalActive.
+  ///
+  /// In en, this message translates to:
+  /// **'On the way'**
+  String get progressGoalActive;
+
+  /// No description provided for @progressGoalReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached'**
+  String get progressGoalReached;
+
+  /// No description provided for @progressGoalMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get progressGoalMissed;
+
+  /// No description provided for @progressGoalStatusStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get progressGoalStatusStopped;
+
+  /// No description provided for @progressGoalMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure'**
+  String get progressGoalMeasure;
+
+  /// No description provided for @progressGoalTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get progressGoalTarget;
+
+  /// No description provided for @progressGoalByOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'By a day (optional)'**
+  String get progressGoalByOptional;
+
+  /// No description provided for @progressGoalNoDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No day'**
+  String get progressGoalNoDay;
+
+  /// No description provided for @progressGoalNeedsMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a measurement first: a goal starts from it.'**
+  String get progressGoalNeedsMeasurement;
+
+  /// No description provided for @progressMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get progressMeasurements;
+
+  /// No description provided for @progressNoMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'No measurements yet.'**
+  String get progressNoMeasurements;
+
+  /// No description provided for @progressRecordedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by {name}'**
+  String progressRecordedBy(String name);
+
+  /// No description provided for @progressDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get progressDelete;
+
+  /// No description provided for @progressDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this measurement?'**
+  String get progressDeleteTitle;
+
+  /// No description provided for @progressDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement deleted.'**
+  String get progressDeleted;
+
+  /// No description provided for @progressOverTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Over time'**
+  String get progressOverTime;
 }
 
 class _AppLocalizationsDelegate

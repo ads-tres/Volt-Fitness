@@ -16,6 +16,9 @@ abstract final class AppRoutes {
   // Pages inside a tab, with the navigation bar still showing.
   static const visits = '/home/visits';
   static const notifications = '/home/notifications';
+
+  /// Measurements and goals (the gym platform's ADR 0074).
+  static const progress = '/home/progress';
   static const devices = '/profile/devices';
   static const branches = '/profile/branches';
   static const notificationSettings = '/profile/notifications';

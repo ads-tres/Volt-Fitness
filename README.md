@@ -61,7 +61,7 @@ never use the fake.
 | Member of two gyms             | `0911 11 11 11` | `123456`      |
 | In the Student group (20% off) | `0977 77 77 77` | `123456`      |
 | Owes on invoices from the gym  | `0910 10 10 10` | `123456`      |
-| Has personal training          | `0920 20 20 20` | `123456`      |
+| Has personal training, measurements and goals | `0920 20 20 20` | `123456`      |
 | Books group classes            | `0930 30 30 30` | `123456`      |
 | Number with no gym             | `0900 00 00 00` | `123456`      |
 | Wrong or expired code          | any             | anything else |
@@ -181,6 +181,29 @@ In the fake, `0930 30 30 30` has a 5 classes pass for Boxing and Spinning
 at Bole, 3 classes left and 600 ETB owed, and a used-up drop-in. Bole Iron
 Gym sells a drop-in, 5 classes (Bole, Boxing and Spinning only) and 10
 classes.
+
+### Progress
+
+Home has a **Progress** card: the member's latest weight, the change since
+the first, and how far they are to a goal. It opens the page (`GET progress`,
+the gym platform's ADR 0074) with the latest of each measure, the BMI, the
+goals (`GET goals`), a chart of one measure over time (`GET
+measurements?measure=`) and the newest 50 measurements (`GET measurements`).
+
+**Record measurements** (`POST measurements`) takes a day up to today, any of
+the measures and a note. The measures, their units and limits come from the
+API, which refuses a value out of range under its field. Members can delete
+what they recorded (`DELETE measurements/{id}`); what the gym's staff
+recorded is the staff's to delete. **Set a goal** (`POST goals`) starts from
+a measure's latest value, with an optional day to reach it by, one open goal
+a measure, and **Stop the goal** (`POST goals/{id}/stop`) works whoever set
+it. `progress_goal_reached` notifications open the page; they come under the
+**Personal training** switch.
+
+In the fake, `0920 20 20 20` has been measured three times, once by Dawit,
+and weighs 79.1 kg on the way from 82 to a goal of 76; recording 76 or less
+reaches it. Their waist goal is reached already. Other members start with
+nothing measured.
 
 ### My photo
 
@@ -597,6 +620,7 @@ lib/
     onboarding/   welcome pages
     payments/     plans, invoices, receipts and Chapa checkout
     profile/      account, settings, signed-in devices
+    progress/     body measurements and goals
     shell/        tabs and navigation bar
   staff/        the front desk app, laid out the same way
     app/          app widget, router, tabs

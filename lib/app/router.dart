@@ -24,6 +24,7 @@ import '../features/payments/presentation/payment_result_page.dart';
 import '../features/payments/presentation/payments_page.dart';
 import '../features/classes/presentation/buy_class_pass_page.dart';
 import '../features/classes/presentation/timetable_page.dart';
+import '../features/progress/presentation/progress_page.dart';
 import '../features/training/presentation/buy_training_page.dart';
 import '../features/training/presentation/training_page.dart';
 import '../features/gyms/presentation/branches_page.dart';
@@ -104,6 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(path: 'visits', builder: (context, state) => const VisitsPage()),
                   GoRoute(path: 'notifications', builder: (context, state) => const NotificationsPage()),
+                  GoRoute(path: 'progress', builder: (context, state) => const ProgressPage()),
                 ],
               ),
             ],

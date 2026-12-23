@@ -22,6 +22,7 @@ import '../../notifications/data/inbox_controller.dart';
 import '../../notifications/presentation/notification_bell.dart';
 import '../../notifications/presentation/push_permission_card.dart';
 import '../../payments/presentation/payments_page.dart';
+import '../../progress/presentation/progress_card.dart';
 import '../data/dashboard_repository.dart';
 import 'membership_gauge.dart';
 
@@ -116,6 +117,8 @@ class HomePage extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 16),
                     onNotNow: ref.read(pushOfferDismissedProvider.notifier).dismiss,
                   ),
+                // Measurements and goals; nothing until they load.
+                if (dashboard != null) const ProgressCard(),
                 const SizedBox(height: 28),
                 SectionHeader(
                   l10n.recentVisits,

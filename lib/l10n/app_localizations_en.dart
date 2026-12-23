@@ -2308,7 +2308,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicTrainingHint =>
-      'Sessions booked, declined or cancelled, and reminders';
+      'Sessions booked, declined or cancelled, reminders, and goals reached';
 
   @override
   String get classesTitle => 'Group classes';
@@ -2471,4 +2471,118 @@ class AppLocalizationsEn extends AppLocalizations {
   String promoUntil(String date) {
     return 'until $date';
   }
+
+  @override
+  String get progressTitle => 'Progress';
+
+  @override
+  String get progressCardEmpty =>
+      'Track your weight, waist and more, and set goals.';
+
+  @override
+  String progressSince(String date) {
+    return 'since $date';
+  }
+
+  @override
+  String progressBmi(String bmi) {
+    return 'BMI $bmi';
+  }
+
+  @override
+  String get progressRecord => 'Record measurements';
+
+  @override
+  String get progressDay => 'Day';
+
+  @override
+  String get progressNote => 'Note (optional)';
+
+  @override
+  String get progressSave => 'Save';
+
+  @override
+  String get progressSaved => 'Measurements recorded.';
+
+  @override
+  String get progressMore => 'More measures';
+
+  @override
+  String get progressGoals => 'Goals';
+
+  @override
+  String get progressSetGoal => 'Set a goal';
+
+  @override
+  String get progressStopGoal => 'Stop the goal';
+
+  @override
+  String get progressStopGoalTitle => 'Stop following this goal?';
+
+  @override
+  String get progressGoalStopped => 'Goal stopped.';
+
+  @override
+  String get progressGoalSet => 'Goal set.';
+
+  @override
+  String progressGoalBy(String date) {
+    return 'by $date';
+  }
+
+  @override
+  String progressGoalSetBy(String name) {
+    return 'Set by $name';
+  }
+
+  @override
+  String get progressGoalActive => 'On the way';
+
+  @override
+  String get progressGoalReached => 'Goal reached';
+
+  @override
+  String get progressGoalMissed => 'Missed';
+
+  @override
+  String get progressGoalStatusStopped => 'Stopped';
+
+  @override
+  String get progressGoalMeasure => 'Measure';
+
+  @override
+  String get progressGoalTarget => 'Target';
+
+  @override
+  String get progressGoalByOptional => 'By a day (optional)';
+
+  @override
+  String get progressGoalNoDay => 'No day';
+
+  @override
+  String get progressGoalNeedsMeasurement =>
+      'Record a measurement first: a goal starts from it.';
+
+  @override
+  String get progressMeasurements => 'Measurements';
+
+  @override
+  String get progressNoMeasurements => 'No measurements yet.';
+
+  @override
+  String progressRecordedBy(String name) {
+    return 'Recorded by $name';
+  }
+
+  @override
+  String get progressDelete => 'Delete';
+
+  @override
+  String get progressDeleteTitle => 'Delete this measurement?';
+
+  @override
+  String get progressDeleted => 'Measurement deleted.';
+
+  @override
+  String get progressOverTime => 'Over time';
 }

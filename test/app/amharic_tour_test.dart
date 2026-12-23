@@ -135,6 +135,10 @@ void main() {
         if (phone == '0920202020') {
           await visit(tester, errors, AppRoutes.training('601'));
           await openSheet(tester, errors, 'ask for a session sheet', find.text(am.trainingAsk));
+          await visit(tester, errors, AppRoutes.progress);
+          await openSheet(tester, errors, 'record measurements sheet', find.text(am.progressRecord));
+          await visit(tester, errors, AppRoutes.progress);
+          await openSheet(tester, errors, 'set a goal sheet', find.text(am.progressSetGoal));
         }
 
         if (phone == '0930303030') {
