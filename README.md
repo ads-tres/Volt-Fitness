@@ -451,6 +451,35 @@ invoices** on Numbers, list everyone's at the branches the staff member
 works at, opening on the overdue ones. Repeating invoices (ADR 0072) are set
 up in the staff panel; those they raise are marked.
 
+**Group classes.** **Group classes** in the menu lists a day's classes at
+the desk's branch, today first (`GET group-classes`, the gym platform's ADR
+0055), with their trainer, places taken and waiting list. Opening one shows
+its members (`GET group-classes/{id}`):
+
+- **Before it starts:** **Book a member** finds one by name or phone (`POST
+  …/bookings`); on a full class they join the waiting list. The ✕ by a
+  member gives up their place (`POST class-bookings/{id}/cancel`), and the
+  desk is told who on the waiting list got it.
+- **Once it has started:** **Came** or **No-show** for each member (`POST
+  class-bookings/{id}/mark`), which can be changed, and **Mark the rest
+  no-show**. The buttons show by themselves when the class starts.
+- **Cancel class**, for owners and managers, asks why and tells the members.
+
+A trainer sees and runs only the classes they teach; accountants look
+without changing anything. Adding classes, changing them and the weekly
+timetable stay in the staff panel. A message about a class left without a
+trainer opens that class, and its topic is in the notification choices.
+
+**Class passes.** For classes a member's plan doesn't include (ADR 0057).
+**Sell class pass** is on the member page, and on a booking refused because
+of the member; there, the class is booked as soon as the pass is sold. The
+sheet lists the passes on sale at the branch (`GET class-pass-types`), one
+that covers the class chosen first, with a promo code or an owner's or
+manager's discount as for plans, and the payment sheet follows (`POST
+class-passes`). The member page lists the member's passes with the classes
+left to book (`GET class-passes?member_id=`, not for trainers); one can be
+paid, and owners and managers can cancel it with a reason.
+
 **Selling plans.** Every member in Desk search has **Sell a plan**, and a
 member turned away for an ended plan, no plan or used-up visits gets
 **Renew** on the result. The sheet lists the gym's plans (`GET plans`) with
@@ -478,10 +507,10 @@ page** on a check-in result, opens everything about them in one place:
 
 - **Header:** their photo (tap to take or remove), phone (tap to call),
   status and plan, discount group, what they owe, and when they joined.
-- **Actions:** **Check in**, **Take payment**, **Sell a plan**, **Raise
-  invoice** and **Membership**, as their role allows.
-- **Lists:** every membership with its freezes, their invoices, their
-  payments and what each was for (`GET
+- **Actions:** **Check in**, **Take payment**, **Sell a plan**, **Sell
+  class pass**, **Raise invoice** and **Membership**, as their role allows.
+- **Lists:** every membership with its freezes, their class passes, their
+  invoices, their payments and what each was for (`GET
   payments?member_id=`, not for trainers) and their visits (`GET
   check-ins?member_id=`), each 25 at a time with **Load more**.
 - **Details:** gender, birthday, email, emergency contact and message
@@ -553,6 +582,7 @@ the API's shapes, as the member app's fake does
 | Demo Gym, both branches         | `0911 00 00 01` | `password` |
 | Two gyms (Demo Gym, Bole Fitness) | `0911 00 00 02` | `password` |
 | Accountant at Demo Gym (can't add members) | `0911 00 00 03` | `password` |
+| Trainer at Demo Gym (Dawit, who teaches Spinning) | `0911 00 00 04` | `password` |
 | Wrong password                  | any of these    | anything else |
 
 | Scanned code                    | Answer                                  |
@@ -574,7 +604,12 @@ in the fake; the owner sees money, the two-gyms receptionist doesn't.
 At the desk, search finds Abebe (owes 1,000 ETB), Tigist (turned away, plan
 ended), Hana, and Meron, whose plan is paid but who owes 3,050 ETB on
 training, a class pass and two invoices, INV-9 overdue. The price list has a
-locker, a towel and a day guest. Nobody has a photo until one is taken; the fake keeps it
+locker, a towel and a day guest. Every day at Main Branch has Yoga at 07:00
+(Abebe and Hana), Spinning at 18:00 (Meron) and Zumba at 19:30, full with
+Meron waiting; tomorrow's Yoga is cancelled. Spinning is only in the 3 months
+plan, so anyone else needs a class pass: a drop-in (250 ETB), 5 classes
+(1,000 ETB) or 10 Spinning (1,800 ETB, Main Branch only). Meron has 3 of 5
+classes left. Nobody has a photo until one is taken; the fake keeps it
 until the app restarts and refuses one over 5 MB. Abebe's 1,000 ETB can be
 paid in parts, with receipts from R-000001. Demo Gym has Chapa connected, so
 pay links work and a second text within 5 minutes is refused; Bole Fitness
