@@ -397,6 +397,62 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('paying in parts fits in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+
+      errors.screen = 'checking in with a late part';
+      await search(tester, 'Meron');
+      await tester.tap(find.text(am.deskCheckIn));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('5 classes'), findsOneWidget);
+      errors.screen = 'payment sheet with parts';
+      await tester.tap(find.byKey(const Key('result-take-payment')));
+      await tester.pumpAndSettle();
+      expect(find.text(am.partLate), findsOneWidget);
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+
+      errors.screen = 'change parts';
+      await tapInView(tester, find.byKey(const Key('agree-parts')));
+      await tapInView(tester, find.widgetWithText(ChoiceChip, '3'));
+      await tester.enterText(find.byKey(const Key('part-amount-1')), '900');
+      await tester.pump();
+      expect(find.text(am.deskPartsOver('700.00 ብር')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('part-amount-1')), '200');
+      await tester.pump();
+      await tapInView(tester, find.byKey(const Key('save-parts')));
+      expect(find.text(am.deskPartsAgreed(3)), findsOneWidget);
+
+      errors.screen = 'end parts';
+      await tapInView(tester, find.byKey(const Key('end-parts')));
+      await tester.tap(find.byKey(const Key('confirm-end-parts')));
+      await tester.pumpAndSettle();
+      errors.expectNoOverflow();
+    });
+
+    testWidgets('a receptionist agrees parts in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester, phone: '0911 00 00 02');
+      await tester.tap(find.text('Demo Gym'));
+      await tester.pumpAndSettle();
+      errors.screen = 'a member with a late part';
+      router(tester).go(StaffRoutes.member(4));
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.text(am.deskTakePayment).first);
+      await tapInView(tester, find.byKey(const Key('due-classPass-51')));
+      expect(find.text(am.deskPartsLateOwners), findsOneWidget);
+      await tapInView(tester, find.byKey(const Key('due-training-601')));
+      errors.screen = 'agree parts within the limits';
+      await tapInView(tester, find.byKey(const Key('agree-parts')));
+      expect(find.text(am.deskPartsLimit(3, 30)), findsOneWidget);
+      await scrollToEnd(tester, within: find.byType(BottomSheet).last);
+      errors.expectNoOverflow();
+    });
+
     testWidgets('the desk shop fits in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       await startDesk(tester, language: 'am', textScale: textScale);

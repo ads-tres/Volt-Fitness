@@ -64,6 +64,7 @@ never use the fake.
 | Has personal training, measurements and goals | `0920 20 20 20` | `123456`      |
 | Books group classes            | `0930 30 30 30` | `123456`      |
 | Changed plans 3 days ago       | `0940 40 40 40` | `123456`      |
+| Pays in parts, one of them late | `0950 50 50 50` | `123456`      |
 | Number with no gym             | `0900 00 00 00` | `123456`      |
 | Wrong or expired code          | any             | anything else |
 | Too many wrong codes           | any             | 5 wrong codes, then 429 |
@@ -299,6 +300,25 @@ of reading as a refund and a payment, since no money changed hands. A
 
 In the fake, `0940 40 40 40` changed from Monthly to Quarterly 3 days ago,
 with 900 ETB of Monthly not used.
+
+### Paying in parts
+
+A member can agree with the desk to pay what they owe on a membership,
+training or a class pass in parts (the gym platform's ADR 0077). Each then
+lists its parts, with the day each is due and whether it is paid, late, due
+today or not due yet, and asks for what is due now: everything late or due
+today or, with neither, the next part. **Pay … now** pays that, and **Pay all
+of it** the rest too (`{"pay": "due_now"}` or `{"pay": "all"}` on the
+`payment-link` call; a link the member left unpaid for the other amount is
+replaced). On the last part there is one button.
+
+The home screen shows the first part to pay over everything, from the
+dashboard's `next_part`, with **Pay** for what is due now on it. The messages
+about parts agreed, due soon, due today and late open what they are for.
+
+In the fake, `0950 50 50 50` pays three things in parts: Quarterly, with
+1,300 ETB 3 days late and as much in 27 days; training, 1,000 ETB in 4 days
+and 1,000 in 34; and the last 600 ETB of a class pass in 11 days.
 
 ### Freezing
 
@@ -674,6 +694,25 @@ memberships/{id}/refunds`), there or later from the old plan on the member
 page. Cash comes off their drawer. Refunds on a cancelled membership are
 still made in the staff panel.
 
+**Paying in parts.** What a member owes on a membership, training or a class
+pass can be paid in parts (the gym platform's ADR 0077). It is agreed in
+**Take payment**, so also right after a sale: **Agree parts** asks how many,
+fills in equal parts, and lets each day and amount be changed until they add
+up to what is owed (`POST …/{id}/agreement`), with a note for the staff. One
+part will do once something is paid. The API tells the member, and reminds
+them around each date. From then on the payment sheet lists the parts and
+asks for what is due now first.
+
+Owners, managers and receptionists agree parts. Receptionists keep to the
+gym's limits (`GET settings`), 3 parts within 30 days unless the gym set
+others in the staff panel, and leave new dates to an owner or manager once a
+part is late. Only owners and managers end an agreement, with a reason
+(`…/agreement/end`); the money stays owed, with no dates.
+
+What is late shows on the answer to a check-in, which still lets the member
+in, with **Take payment** for it; on the member's page; and under **Owed** in
+Numbers for the roles that see money.
+
 **Freezing and cancelling.** Owners, managers and receptionists see
 **Membership** on each member in Desk search. It lists the memberships that
 run or are still to come, with their freeze days used and any freeze now or
@@ -771,7 +810,9 @@ to 11:00 and 15:00 to 19:00 and Saturday mornings, with three days off in
 three weeks; Sara has no set hours. The packages are 5 sessions (3,000 ETB)
 and 10 (5,000 ETB). Nobody has a photo until one is taken; the fake keeps it
 until the app restarts and refuses one over 5 MB. Abebe's 1,000 ETB can be
-paid in parts, with receipts from R-000001. Demo Gym has Chapa connected, so
+paid a bit at a time, with receipts from R-000001. Meron pays the 600 ETB
+left of the class pass in two parts, as agreed with the owner 10 days ago:
+300 ETB was due 3 days ago, and 300 is due in 11 days. Demo Gym has Chapa connected, so
 pay links work and a second text within 5 minutes is refused; Bole Fitness
 doesn't. The plans are Monthly (1,500 ETB), 3 months (4,000 ETB) and 10
 visits (1,200 ETB, Main Branch only); `VOLT10` takes 10% off. Trial day, a

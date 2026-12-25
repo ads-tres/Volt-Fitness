@@ -48,7 +48,8 @@ void main() {
 
   Future<void> openSheet(WidgetTester tester, LayoutErrors errors, String name, Finder button) async {
     errors.screen = name;
-    await tester.ensureVisible(button);
+    // In the middle, clear of the tab bar.
+    await Scrollable.ensureVisible(tester.element(button), alignment: 0.5);
     await tester.pumpAndSettle();
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -60,8 +61,12 @@ void main() {
         await tester.pumpAndSettle();
       }
     }
-    await tester.tapAt(const Offset(180, 20));
-    await tester.pumpAndSettle();
+    // Back, as a sheet can fill the screen at large text.
+    if (sheet.evaluate().isNotEmpty) {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing, reason: '$name closes');
+    }
   }
 
   for (final textScale in [1.0, 1.3]) {
@@ -96,6 +101,7 @@ void main() {
       ('a member with personal training', '0920202020'),
       ('a member who books group classes', '0930303030'),
       ('a member who changed plans', '0940404040'),
+      ('a member who pays in parts', '0950505050'),
     ]) {
       testWidgets('every screen fits in Amharic for $who at ${textScale}x text', (tester) async {
         final errors = LayoutErrors();
@@ -148,6 +154,28 @@ void main() {
           await openSheet(tester, errors, 'buy class pass sheet', find.text('10 classes'));
         }
 
+        // Paying in parts: the class pass and the training they pay so.
+        if (phone == '0950505050') {
+          errors.screen = 'home with a late part';
+          router(tester).go(AppRoutes.home);
+          await tester.pumpAndSettle();
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+          await tester.pumpAndSettle();
+          expect(find.text(am.partLateFor('Quarterly')), findsOneWidget);
+          await visit(tester, errors, AppRoutes.training('605'));
+          errors.screen = 'a class pass paid in parts';
+          router(tester).go(AppRoutes.membership);
+          await tester.pumpAndSettle();
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('class-pass-55')),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+        }
+
         // The invoices the gym raised: owed, overdue and part paid, and paid.
         if (phone == '0910101010') {
           for (final id in ['312', '309', '304']) {
@@ -159,6 +187,8 @@ void main() {
         final receipt = find.textContaining('R-2026');
         if (receipt.evaluate().isNotEmpty) {
           errors.screen = 'receipt';
+          await Scrollable.ensureVisible(tester.element(receipt.first), alignment: 0.5);
+          await tester.pumpAndSettle();
           await tester.tap(receipt.first);
           await tester.pumpAndSettle();
         }
