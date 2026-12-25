@@ -348,9 +348,10 @@ The menu at the top changes the branch, opens **Numbers** or
 **Numbers.** The gym's figures from the staff dashboard
 (`GET /organizations/{gym}/dashboard`), for today or the last 7 or 30 days,
 at this branch or every branch: check-ins with the top reasons for turning
-away, money and what is owed with the overdue invoices, members and plans sold, the busy hours, and
+away, money and what is owed with the overdue invoices, members and plans sold, leads, the busy hours, and
 the members to call, with a button to call each. The API leaves money out
-for roles that don't see it, so a receptionist sees no money cards.
+for roles that don't see it, so a receptionist sees no money cards, and
+leads for those who don't work with them.
 
 **Cash.** Staff who take cash close their count from the menu's **Cash**
 (the gym platform's ADR 0046):
@@ -521,6 +522,39 @@ in the app, and about a new client, open the training, and **Personal
 training** is in the notification choices. The packages, trainers' pay and
 refunds stay in the staff panel.
 
+**Leads and free trials.** **Leads** in the menu (the gym platform's ADR
+0075) are people who asked about joining, for owners, managers and
+receptionists: those at their branches and those who named none. It opens
+on those **To follow up today** (`GET leads?due=1`), the longest waiting
+first, with **Open**, **On trial**, **Joined** and **Lost** beside it; a
+name or phone looks through all of them. A lead opens from there or from a
+message about an online sign-up.
+
+- **Add lead** is at the top, and in Desk search under "no member matches",
+  with what was typed (`POST leads`). It takes a name, a phone, what they
+  want, where they came from, a branch or **Not sure yet**, and the day to
+  follow up. A phone that already has a lead is added to that lead's
+  history, and a lost lead is reopened.
+- **Log a call or note** keeps what they said and the next day to follow up
+  (`POST leads/{id}/notes`). A call or visit makes a new lead **Contacted**.
+- **Start trial** gives them a plan for trials from today at the desk's
+  branch (`POST leads/{id}/trial`): they become a member, whom the desk and
+  the door let in. It shows when the gym has such a plan, and a phone gets
+  one trial, ever. **Sell a plan** leaves those plans out.
+- **Register and sell a plan** opens the member with their phone, or the
+  form for a new member filled in with the lead's details. Once a plan is
+  sold, the API marks the lead **Joined** by itself.
+- **Follow-up** changes the day (`PATCH leads/{id}`). Owners and managers
+  also choose who follows the lead up; the API lists the staff to nobody
+  else. **Change details** changes the rest, but not the phone: another
+  number is another lead.
+- **Mark lost** asks why, and **Reopen** takes it back.
+
+Numbers shows the period's new leads, trials and joined, and **Online
+sign-ups** is in the notification choices. The API has no route to text or
+erase a lead, so those stay in the staff panel, with the CSV and the link of
+the gym's sign-up page.
+
 **Selling plans.** Every member in Desk search has **Sell a plan**, and a
 member turned away for an ended plan, no plan or used-up visits gets
 **Renew** on the result. The sheet lists the gym's plans (`GET plans`) with
@@ -640,7 +674,8 @@ ended, Hana with one visit left at Main Branch); turn it off and the scans
 are sent.
 
 Each gym's inbox starts with one unread message of each kind (Dawit's also
-has a session asked for), and the choices start with push on and SMS off.
+has a session asked for, but no online sign-up, which only those who work
+with leads get), and the choices start with push on and SMS off.
 Numbers counts the check-ins made in the fake; the owner sees money, the
 two-gyms receptionist doesn't.
 
@@ -663,7 +698,12 @@ until the app restarts and refuses one over 5 MB. Abebe's 1,000 ETB can be
 paid in parts, with receipts from R-000001. Demo Gym has Chapa connected, so
 pay links work and a second text within 5 minutes is refused; Bole Fitness
 doesn't. The plans are Monthly (1,500 ETB), 3 months (4,000 ETB) and 10
-visits (1,200 ETB, Main Branch only); `VOLT10` takes 10% off. Selling
+visits (1,200 ETB, Main Branch only); `VOLT10` takes 10% off. Trial day, a
+free day, is only for leads. Two leads are to follow up today: Selamawit,
+who signed up online, and Rahel, sent by Meron, whose trial day was
+yesterday. Yared is to be called tomorrow, Hana joined, Kaleb is lost (too
+far from home), and Lidya asked at Bole Branch, so the receptionist doesn't
+see them. Selling
 Tigist a plan lets her in again. For Cash, the owner starts with 2,000 ETB to count at Main Branch, cash
 taken at the desk adds to it, and yesterday's two counts are there: the
 receptionist's 50 ETB short and not checked, and the owner's, checked.
