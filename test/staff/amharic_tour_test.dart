@@ -356,6 +356,47 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('changing plans fits in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+
+      Future<void> openChange(int memberId, int membershipId) async {
+        router(tester).go(StaffRoutes.today);
+        await tester.pumpAndSettle();
+        router(tester).go(StaffRoutes.member(memberId));
+        await tester.pumpAndSettle();
+        await tapInView(tester, find.byKey(const Key('member-page-membership')));
+        await tapInView(tester, find.byKey(Key('change-plan-$membershipId')));
+      }
+
+      // Still owed on the old plan, and nothing off the new one.
+      errors.screen = 'change a plan partly paid';
+      await openChange(1, 101);
+      await tapInView(tester, find.byKey(const Key('change-to-3')));
+      expect(find.text(am.deskChangeStillOwed('Monthly')), findsOneWidget);
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await closeTop(tester);
+
+      errors.screen = 'change to a cheaper plan';
+      await openChange(4, 104);
+      await tapInView(tester, find.byKey(const Key('change-to-2')));
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      expect(find.text(am.deskChangePlacesLost), findsOneWidget);
+      await tapInView(tester, find.byKey(const Key('save-plan-change')));
+      errors.screen = 'give money back';
+      await tapInView(tester, find.text(am.paymentMethodTelebirr));
+      await tapInView(tester, find.byKey(const Key('save-give-back')));
+      await closeTop(tester);
+      errors.screen = 'a member who changed plans';
+      await bringIntoView(tester, find.byKey(const Key('give-back-104')));
+      expect(find.textContaining(am.planChangedTo('Monthly')), findsWidgets);
+      await scrollToEnd(tester);
+      errors.expectNoOverflow();
+    });
+
     testWidgets('the desk shop fits in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       await startDesk(tester, language: 'am', textScale: textScale);

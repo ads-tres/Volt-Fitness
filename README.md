@@ -63,6 +63,7 @@ never use the fake.
 | Owes on invoices from the gym  | `0910 10 10 10` | `123456`      |
 | Has personal training, measurements and goals | `0920 20 20 20` | `123456`      |
 | Books group classes            | `0930 30 30 30` | `123456`      |
+| Changed plans 3 days ago       | `0940 40 40 40` | `123456`      |
 | Number with no gym             | `0900 00 00 00` | `123456`      |
 | Wrong or expired code          | any             | anything else |
 | Too many wrong codes           | any             | 5 wrong codes, then 429 |
@@ -282,6 +283,22 @@ nor training or passes), `USED` has already been used, and any other code
 doesn't exist. `0930 30 30 30` has `ABEBE15`, 15% off anything for 20
 days, and `PASS200`, 200 ETB off a class pass for 5 days; each is used
 once.
+
+### Changing plans
+
+The desk changes a member's plan partway through (the gym platform's ADR
+0078), and the app shows both sides of it. The new plan says **Changed
+from** the old one. The old one, under the member's other plans, says
+**Changed to** the new one rather than expired or cancelled, what the part
+not used was worth, and what the gym still has to give back, if anything.
+
+What was paid and not used moves to the new plan as two receipts with the
+method `plan_change`, off one plan and onto the other. They say so instead
+of reading as a refund and a payment, since no money changed hands. A
+`plan_changed` notification opens the Membership tab.
+
+In the fake, `0940 40 40 40` changed from Monthly to Quarterly 3 days ago,
+with 900 ETB of Monthly not used.
 
 ### Freezing
 
@@ -641,6 +658,22 @@ an emptied one is cleared). Changing the phone warns that the member signs
 in with it, and another member's number comes back with **Find them
 instead**.
 
+**Changing plans.** **Change plan**, in a member's **Membership** sheet (the
+gym platform's ADR 0078), is for owners, managers and receptionists. They
+choose a plan and its price, as for a sale, and see what it comes to before
+making it (`GET memberships/{id}/plan-change`): the part of the old plan not
+used and what it is worth, the new plan's days, what comes off its price,
+what is left to pay or to give back, and any booked classes the new plan
+leaves out. The sum is asked for again whenever the plan or the price
+changes, and the change can't be made without one. Making it (`POST`) goes
+on to the payment.
+
+A cheaper plan can leave money to give back. Only owners and managers make
+such a change; they or an accountant then record the money given (`POST
+memberships/{id}/refunds`), there or later from the old plan on the member
+page. Cash comes off their drawer. Refunds on a cancelled membership are
+still made in the staff panel.
+
 **Freezing and cancelling.** Owners, managers and receptionists see
 **Membership** on each member in Desk search. It lists the memberships that
 run or are still to come, with their freeze days used and any freeze now or
@@ -759,7 +792,10 @@ Yesterday a walk-in bought two waters, and a sports drink was brought back.
 Month by month comes from fixed figures that grow each month, about half
 of them at one branch; the receptionist gets none and the accountant only
 money. Every plan has 7 freeze days; Hana has a
-3-day freeze next week, so her plan ends on 4 November. Members added at the
+3-day freeze next week. The demo members' plans run from days counted from
+today, and changing one has the API's sums: 919 ETB of Hana's Monthly isn't
+used, and Meron, who paid 4,000 ETB for 3 months, gets 609 ETB back when
+changed to Monthly. Members added at the
 desk are kept until the app restarts; Abebe's number (0911 234 567) is taken. Today starts with two earlier check-ins at Main Branch and
 lists every one made since; the fake forgets them when the app restarts.
 

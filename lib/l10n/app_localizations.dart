@@ -2786,7 +2786,7 @@ abstract class AppLocalizations {
   /// No description provided for @deskMembershipBody.
   ///
   /// In en, this message translates to:
-  /// **'Freeze it while they\'re away, end a freeze, or cancel it.'**
+  /// **'Change the plan, freeze it while they\'re away, end a freeze, or cancel it.'**
   String get deskMembershipBody;
 
   /// No description provided for @deskNoRunningMembership.
@@ -6256,6 +6256,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See the shop'**
   String get numbersSeeShop;
+
+  /// No description provided for @paymentMethodMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved between plans'**
+  String get paymentMethodMoved;
+
+  /// No description provided for @planChangedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed to {plan}'**
+  String planChangedTo(String plan);
+
+  /// No description provided for @planChangedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed from {plan}'**
+  String planChangedFrom(String plan);
+
+  /// No description provided for @planUnusedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'You didn\'t use {amount} of it, so that was taken off.'**
+  String planUnusedOff(String amount);
+
+  /// No description provided for @planGiveBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The gym will give you back {amount}.'**
+  String planGiveBack(String amount);
+
+  /// No description provided for @receiptMovedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan}: moved to your new plan'**
+  String receiptMovedOff(String plan);
+
+  /// No description provided for @receiptMovedOnto.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan}: moved from your last plan'**
+  String receiptMovedOnto(String plan);
+
+  /// No description provided for @deskChangePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Change plan'**
+  String get deskChangePlan;
+
+  /// No description provided for @deskChangePlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change {name}\'s plan'**
+  String deskChangePlanTitle(String name);
+
+  /// No description provided for @deskChangePlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From {plan}, until {date}. What they paid and didn\'t use comes off the new plan\'s price.'**
+  String deskChangePlanBody(String plan, String date);
+
+  /// No description provided for @deskNewPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'New plan'**
+  String get deskNewPlan;
+
+  /// No description provided for @deskChangeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no other plan on sale to change to.'**
+  String get deskChangeNone;
+
+  /// No description provided for @deskChangeComesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'What it comes to'**
+  String get deskChangeComesTo;
+
+  /// No description provided for @deskChangeUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} not used'**
+  String deskChangeUnused(String plan);
+
+  /// No description provided for @deskChangeUnusedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {days} days'**
+  String deskChangeUnusedDays(int left, int days);
+
+  /// No description provided for @deskChangeUnusedVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {visits} visits'**
+  String deskChangeUnusedVisits(int left, int visits);
+
+  /// No description provided for @deskChangeCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paid, off the price'**
+  String get deskChangeCredit;
+
+  /// No description provided for @deskChangeToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get deskChangeToPay;
+
+  /// No description provided for @deskChangeToGiveBack.
+  ///
+  /// In en, this message translates to:
+  /// **'To give back'**
+  String get deskChangeToGiveBack;
+
+  /// No description provided for @deskChangeStillOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Still owed on {plan}, for the part used'**
+  String deskChangeStillOwed(String plan);
+
+  /// No description provided for @deskChangeQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Their next membership moves to start after it.} other{Their {count} next memberships move to start after it.}}'**
+  String deskChangeQueued(int count);
+
+  /// No description provided for @deskChangePlacesLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the new plan, so these places are cancelled:'**
+  String get deskChangePlacesLost;
+
+  /// No description provided for @deskChangeNeedsManager.
+  ///
+  /// In en, this message translates to:
+  /// **'An owner or manager has to make this change, because it leaves money to give back.'**
+  String get deskChangeNeedsManager;
+
+  /// No description provided for @deskChangeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed to {plan}, until {date}.'**
+  String deskChangeDone(String plan, String date);
+
+  /// No description provided for @deskChangeUnusedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used: {amount}'**
+  String deskChangeUnusedValue(String amount);
+
+  /// No description provided for @deskLeftToGiveBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left to give back'**
+  String deskLeftToGiveBack(String amount);
+
+  /// No description provided for @deskGiveBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Give money back'**
+  String get deskGiveBack;
+
+  /// No description provided for @deskGiveBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give {name} money back'**
+  String deskGiveBackTitle(String name);
+
+  /// No description provided for @deskGiveBackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid for {plan}, not used, and more than the new plan costs. Record it here once you have given it. Cash comes off your drawer.'**
+  String deskGiveBackBody(String plan);
+
+  /// No description provided for @deskGiveBackHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How it is given'**
+  String get deskGiveBackHow;
+
+  /// No description provided for @deskGiveBackSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Record it'**
+  String get deskGiveBackSave;
+
+  /// No description provided for @deskGivenBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} given back · receipt {receipt}'**
+  String deskGivenBack(String amount, String receipt);
 }
 
 class _AppLocalizationsDelegate

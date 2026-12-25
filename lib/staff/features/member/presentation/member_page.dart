@@ -35,6 +35,7 @@ import '../../invoices/presentation/invoice_sheet.dart';
 import '../../invoices/presentation/invoice_tile.dart';
 import '../../invoices/presentation/raise_invoice_sheet.dart';
 import '../../memberships/data/desk_memberships_repository.dart';
+import '../../memberships/presentation/give_back_sheet.dart';
 import '../../memberships/presentation/membership_sheet.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../../plans/presentation/sell_plan_sheet.dart';
@@ -156,7 +157,7 @@ class _MemberPageState extends ConsumerState<MemberPage> {
               _Header(profile: value, onChanged: _reload),
               const SizedBox(height: 16),
               _Actions(profile: value, checkingIn: _checkingIn, onCheckIn: _checkIn, onChanged: _reload),
-              _Memberships(memberId: _id),
+              _Memberships(member: value, onChanged: _reload),
               _Training(memberId: _id, onChanged: _reload),
               if (ref.watch(deskRolesProvider).maySeePayments) ...[
                 _ClassPasses(memberId: _id, onChanged: _reload),
@@ -417,9 +418,10 @@ class _Section extends StatelessWidget {
 }
 
 class _Memberships extends ConsumerWidget {
-  const _Memberships({required this.memberId});
+  const _Memberships({required this.member, required this.onChanged});
 
-  final int memberId;
+  final DeskMemberProfile member;
+  final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -427,6 +429,8 @@ class _Memberships extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final languageCode = ref.watch(languageCodeProvider);
+    final memberId = member.id;
+    final mayRefund = ref.watch(deskRolesProvider).mayRefund;
     final history = ref.watch(memberHistoryProvider(memberId));
     return _Section(
       title: l10n.memberMemberships,
@@ -434,13 +438,23 @@ class _Memberships extends ConsumerWidget {
       children: switch (history) {
         AsyncData(value: []) => [Text(l10n.memberNoMemberships, style: textTheme.bodyMedium)],
         AsyncData(:final value) => [
-          for (final membership in value)
+          for (final membership in value) ...[
             ListTile(
+              key: Key('membership-row-${membership.id}'),
               contentPadding: EdgeInsets.zero,
-              title: Text('${membership.planName} · ${_statusName(context, membership.status)}'),
+              // One changed to another plan neither ran out nor was
+              // cancelled, whatever its status.
+              title: Text(
+                '${membership.planName} · ${switch (membership.changedToPlan) {
+                  final plan? => l10n.planChangedTo(plan),
+                  null => _statusName(context, membership.status),
+                }}',
+              ),
               subtitle: Text(
                 [
                   '${dates.date(membership.startsOn)} – ${dates.date(membership.endsOn)}',
+                  if (membership.changedFromPlan case final plan?) l10n.planChangedFrom(plan),
+                  if (membership.unusedValue case final unused?) l10n.deskChangeUnusedValue(unused.format(languageCode)),
                   for (final freeze in membership.freezes)
                     l10n.deskFrozenFrom(dates.date(freeze.startsOn), dates.date(freeze.endsOn)),
                 ].join('\n'),
@@ -453,6 +467,31 @@ class _Memberships extends ConsumerWidget {
                 _ => null,
               },
             ),
+            if (membership.leftToGiveBack case final left? when left.amountMinor > 0)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.deskLeftToGiveBack(left.format(languageCode)),
+                      style: textTheme.titleSmall?.copyWith(color: AppColors.danger),
+                    ),
+                  ),
+                  if (mayRefund)
+                    TextButton(
+                      key: Key('give-back-${membership.id}'),
+                      onPressed: () => giveMoneyBack(
+                        context,
+                        memberName: member.name,
+                        membershipId: membership.id,
+                        planName: membership.planName,
+                        left: left,
+                        onDone: onChanged,
+                      ),
+                      child: Text(l10n.deskGiveBack),
+                    ),
+                ],
+              ),
+          ],
         ],
         AsyncError(:final error) => [
           LoadFailedCard(

@@ -1671,7 +1671,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskMembershipBody =>
-      'Freeze it while they\'re away, end a freeze, or cancel it.';
+      'Change the plan, freeze it while they\'re away, end a freeze, or cancel it.';
 
   @override
   String get deskNoRunningMembership =>
@@ -3804,4 +3804,146 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get numbersSeeShop => 'See the shop';
+
+  @override
+  String get paymentMethodMoved => 'Moved between plans';
+
+  @override
+  String planChangedTo(String plan) {
+    return 'Changed to $plan';
+  }
+
+  @override
+  String planChangedFrom(String plan) {
+    return 'Changed from $plan';
+  }
+
+  @override
+  String planUnusedOff(String amount) {
+    return 'You didn\'t use $amount of it, so that was taken off.';
+  }
+
+  @override
+  String planGiveBack(String amount) {
+    return 'The gym will give you back $amount.';
+  }
+
+  @override
+  String receiptMovedOff(String plan) {
+    return '$plan: moved to your new plan';
+  }
+
+  @override
+  String receiptMovedOnto(String plan) {
+    return '$plan: moved from your last plan';
+  }
+
+  @override
+  String get deskChangePlan => 'Change plan';
+
+  @override
+  String deskChangePlanTitle(String name) {
+    return 'Change $name\'s plan';
+  }
+
+  @override
+  String deskChangePlanBody(String plan, String date) {
+    return 'From $plan, until $date. What they paid and didn\'t use comes off the new plan\'s price.';
+  }
+
+  @override
+  String get deskNewPlan => 'New plan';
+
+  @override
+  String get deskChangeNone => 'There is no other plan on sale to change to.';
+
+  @override
+  String get deskChangeComesTo => 'What it comes to';
+
+  @override
+  String deskChangeUnused(String plan) {
+    return '$plan not used';
+  }
+
+  @override
+  String deskChangeUnusedDays(int left, int days) {
+    return '$left of $days days';
+  }
+
+  @override
+  String deskChangeUnusedVisits(int left, int visits) {
+    return '$left of $visits visits';
+  }
+
+  @override
+  String get deskChangeCredit => 'Already paid, off the price';
+
+  @override
+  String get deskChangeToPay => 'To pay';
+
+  @override
+  String get deskChangeToGiveBack => 'To give back';
+
+  @override
+  String deskChangeStillOwed(String plan) {
+    return 'Still owed on $plan, for the part used';
+  }
+
+  @override
+  String deskChangeQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Their $count next memberships move to start after it.',
+      one: 'Their next membership moves to start after it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskChangePlacesLost =>
+      'Not in the new plan, so these places are cancelled:';
+
+  @override
+  String get deskChangeNeedsManager =>
+      'An owner or manager has to make this change, because it leaves money to give back.';
+
+  @override
+  String deskChangeDone(String plan, String date) {
+    return 'Changed to $plan, until $date.';
+  }
+
+  @override
+  String deskChangeUnusedValue(String amount) {
+    return 'Not used: $amount';
+  }
+
+  @override
+  String deskLeftToGiveBack(String amount) {
+    return '$amount left to give back';
+  }
+
+  @override
+  String get deskGiveBack => 'Give money back';
+
+  @override
+  String deskGiveBackTitle(String name) {
+    return 'Give $name money back';
+  }
+
+  @override
+  String deskGiveBackBody(String plan) {
+    return 'Paid for $plan, not used, and more than the new plan costs. Record it here once you have given it. Cash comes off your drawer.';
+  }
+
+  @override
+  String get deskGiveBackHow => 'How it is given';
+
+  @override
+  String get deskGiveBackSave => 'Record it';
+
+  @override
+  String deskGivenBack(String amount, String receipt) {
+    return '$amount given back · receipt $receipt';
+  }
 }

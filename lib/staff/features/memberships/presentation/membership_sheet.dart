@@ -13,14 +13,15 @@ import '../../../../core/time/date_text.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_memberships_repository.dart';
+import 'change_plan_sheet.dart';
 import 'freeze_membership_sheet.dart';
 
-/// The member's memberships that run or are still to come, to freeze, end
-/// a freeze or (owners and managers) cancel. [onChanged] runs after each
+/// The member's memberships that run or are still to come, to change to
+/// another plan, freeze, end a freeze or (owners and managers) cancel. [onChanged] runs after each
 /// change, so the caller can refresh.
-Future<void> showMembershipSheet(BuildContext context, PayingMember member, {required VoidCallback onChanged}) {
+Future<void> showMembershipSheet(BuildContext context, PayingMember member, {required VoidCallback onChanged}) async {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  return showModalBottomSheet<void>(
+  final toChange = await showModalBottomSheet<DeskMembership>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
@@ -28,6 +29,8 @@ Future<void> showMembershipSheet(BuildContext context, PayingMember member, {req
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
     builder: (context) => MembershipSheet(member: member, onChanged: onChanged),
   );
+  // Changing the plan goes on to the payment, so this sheet makes way.
+  if (toChange != null && context.mounted) await changePlan(context, member, toChange, onChanged: onChanged);
 }
 
 class MembershipSheet extends ConsumerStatefulWidget {
@@ -211,6 +214,13 @@ class _MembershipSheetState extends ConsumerState<MembershipSheet> {
                           Wrap(
                             spacing: 8,
                             children: [
+                              if (roles.maySell)
+                                TextButton.icon(
+                                  key: Key('change-plan-${membership.id}'),
+                                  onPressed: _busy ? null : () => Navigator.of(context).pop(membership),
+                                  icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                                  label: Text(l10n.deskChangePlan),
+                                ),
                               if (roles.mayFreeze)
                                 TextButton.icon(
                                   key: Key('freeze-${membership.id}'),

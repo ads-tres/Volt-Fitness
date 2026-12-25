@@ -113,6 +113,10 @@ class _MembershipDetails extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (membership.changedFromPlan case final plan?) ...[
+                Text(l10n.planChangedFrom(plan), style: textTheme.titleSmall),
+                const Divider(height: 24, color: AppColors.line),
+              ],
               _DateRow(label: l10n.startDate, value: dates.date(membership.startsOn)),
               const Divider(height: 24, color: AppColors.line),
               _DateRow(label: l10n.endDate, value: dates.date(membership.endsOn)),
@@ -232,9 +236,18 @@ class _OtherPlans extends ConsumerWidget {
                   Row(
                     children: [
                       Expanded(child: Text(membership.planName, style: textTheme.titleMedium)),
-                      Text(
-                        membershipStatusLabel(l10n, membership.status),
-                        style: textTheme.labelLarge?.copyWith(color: AppColors.textSecondary),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          // Changed partway through, it neither ran out nor
+                          // was cancelled.
+                          switch (membership.changedToPlan) {
+                            final plan? => l10n.planChangedTo(plan),
+                            null => membershipStatusLabel(l10n, membership.status),
+                          },
+                          textAlign: TextAlign.end,
+                          style: textTheme.labelLarge?.copyWith(color: AppColors.textSecondary),
+                        ),
                       ),
                     ],
                   ),
@@ -243,11 +256,18 @@ class _OtherPlans extends ConsumerWidget {
                     l10n.planDates(dates.date(membership.startsOn), dates.date(membership.endsOn)),
                     style: textTheme.bodyMedium,
                   ),
-                  if ((membership.amountPaid, membership.price) case (final paid?, final price?))
+                  if ((membership.amountPaid, membership.charged) case (final paid?, final charged?))
                     Text(
-                      l10n.planPaidOf(paid.format(languageCode), price.format(languageCode)),
+                      l10n.planPaidOf(paid.format(languageCode), charged.format(languageCode)),
                       style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
                     ),
+                  if (membership.unusedValue case final unused? when unused.amountMinor > 0)
+                    Text(
+                      l10n.planUnusedOff(unused.format(languageCode)),
+                      style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+                    ),
+                  if (membership.leftToRefund case final left? when left.amountMinor > 0)
+                    Text(l10n.planGiveBack(left.format(languageCode)), style: textTheme.titleSmall),
                 ],
               ),
             ),

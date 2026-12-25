@@ -4,8 +4,12 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
+import '../../../../core/time/gym_time.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/sale_price.dart';
+import '../../payments/data/desk_payments_repository.dart';
+import '../../plans/data/desk_plans_repository.dart';
 
 /// A pause on a membership.
 final class DeskFreeze {
@@ -31,8 +35,13 @@ final class DeskMembership {
     required this.endsOn,
     required this.freezeDaysAllowed,
     required this.freezeDaysUsed,
+    this.planId,
     this.freezes = const [],
     this.balanceDue,
+    this.changedToPlan,
+    this.changedFromPlan,
+    this.unusedValue,
+    this.leftToGiveBack,
   });
 
   final int id;
@@ -46,8 +55,20 @@ final class DeskMembership {
   final int freezeDaysUsed;
   final List<DeskFreeze> freezes;
 
+  final int? planId;
+
   /// What is still owed on it, when the API sent it.
   final Money? balanceDue;
+
+  /// The plan it was changed to partway through, or the one it was changed
+  /// from (the API's ADR 0078).
+  final String? changedToPlan;
+  final String? changedFromPlan;
+
+  /// Once changed: what the part not used was worth, and what of the money
+  /// paid is still to give back.
+  final Money? unusedValue;
+  final Money? leftToGiveBack;
 
   int get freezeDaysLeft => freezeDaysAllowed - freezeDaysUsed < 0 ? 0 : freezeDaysAllowed - freezeDaysUsed;
 
@@ -57,6 +78,100 @@ final class DeskMembership {
       ..sort((a, b) => a.startsOn.compareTo(b.startsOn));
     return coming.firstOrNull;
   }
+}
+
+Money? _money(Map<String, dynamic> json, String key) => switch (json.optional<Map<String, dynamic>>(key)) {
+  final money? => Money.fromJson(money),
+  null => null,
+};
+
+String? _planOf(Map<String, dynamic> json, String key) =>
+    json.optional<Map<String, dynamic>>(key)?.optional<Map<String, dynamic>>('plan')?.optional<String>('name');
+
+/// A class the new plan doesn't include, whose place is cancelled.
+typedef LostPlace = ({String className, String branchName, GymTime startsAt});
+
+/// What changing a membership to another plan comes to, before it is made.
+final class PlanChangeQuote {
+  const PlanChangeQuote({
+    required this.planName,
+    required this.startsOn,
+    required this.endsOn,
+    required this.price,
+    required this.unusedDays,
+    required this.unusedDaysLeft,
+    required this.unusedValue,
+    required this.credit,
+    required this.toPay,
+    required this.toGiveBack,
+    required this.stillOwed,
+    required this.mayMake,
+    this.visits,
+    this.visitsLeft,
+    this.membershipsMoved = 0,
+    this.placesLost = const [],
+  });
+
+  final String planName;
+  final LocalDate startsOn;
+  final LocalDate endsOn;
+  final Money price;
+
+  /// The old plan's days, and visits on a visit pack, with how many of each
+  /// are left, and what the part left is worth.
+  final int unusedDays;
+  final int unusedDaysLeft;
+  final int? visits;
+  final int? visitsLeft;
+  final Money unusedValue;
+
+  /// Paid on the old plan already, off the new one's price.
+  final Money credit;
+  final Money toPay;
+
+  /// Paid and not used beyond what the new plan costs.
+  final Money toGiveBack;
+
+  /// On the old plan, for the part used.
+  final Money stillOwed;
+
+  /// False for a receptionist when it leaves money to give back.
+  final bool mayMake;
+
+  /// How many memberships still to come move to follow the new plan.
+  final int membershipsMoved;
+  final List<LostPlace> placesLost;
+}
+
+/// What a change comes to, from the staff API's `PlanChangeResource`.
+PlanChangeQuote planChangeQuoteFromJson(Map<String, dynamic> json) {
+  Money money(Map<String, dynamic> json, String key) => Money.fromJson(json.field<Map<String, dynamic>>(key));
+  final unused = json.field<Map<String, dynamic>>('unused');
+  return PlanChangeQuote(
+    planName: json.field<Map<String, dynamic>>('plan').field<String>('name'),
+    startsOn: LocalDate.parse(json.field<String>('starts_on')),
+    endsOn: LocalDate.parse(json.field<String>('ends_on')),
+    price: money(json, 'price'),
+    unusedDays: unused.optional<int>('days') ?? 0,
+    unusedDaysLeft: unused.optional<int>('days_left') ?? 0,
+    visits: unused.optional<int>('visits'),
+    visitsLeft: unused.optional<int>('visits_left'),
+    unusedValue: money(unused, 'value'),
+    credit: money(json, 'credit'),
+    toPay: money(json, 'to_pay'),
+    toGiveBack: money(json, 'left_to_refund'),
+    stillOwed: money(json, 'still_owed'),
+    mayMake: json.optional<bool>('can_make') ?? true,
+    membershipsMoved: json.optional<int>('memberships_moved') ?? 0,
+    placesLost: [
+      for (final place in json.objects('places_cancelled'))
+        (
+          className: place.optional<Map<String, dynamic>>('class_type')?.optional<String>('name') ?? '',
+          branchName: place.optional<Map<String, dynamic>>('branch')?.optional<String>('name') ?? '',
+          startsAt: GymTime.parse(place.field<String>('starts_at')),
+        ),
+    ],
+  );
 }
 
 /// A membership from the staff API, or null when it has ended or was
@@ -72,10 +187,13 @@ DeskMembership? deskMembershipFromJson(Map<String, dynamic> json, {bool any = fa
     endsOn: LocalDate.parse(json.field<String>('ends_on')),
     freezeDaysAllowed: json.optional<int>('freeze_days_allowed') ?? 0,
     freezeDaysUsed: json.optional<int>('freeze_days_used') ?? 0,
-    balanceDue: switch (json.optional<Map<String, dynamic>>('balance_due')) {
-      final money? => Money.fromJson(money),
-      null => null,
-    },
+    planId: json.optional<Map<String, dynamic>>('plan')?.optional<int>('id'),
+    balanceDue: _money(json, 'balance_due'),
+    changedToPlan: _planOf(json, 'changed_to'),
+    changedFromPlan: _planOf(json, 'changed_from'),
+    unusedValue: _money(json, 'unused_value'),
+    // A cancelled one has this too, but what it gives back is the gym's call.
+    leftToGiveBack: json['changed_to'] == null ? null : _money(json, 'left_to_refund'),
     freezes: [
       for (final freeze in json.objects('freezes'))
         DeskFreeze(
@@ -89,9 +207,9 @@ DeskMembership? deskMembershipFromJson(Map<String, dynamic> json, {bool any = fa
   );
 }
 
-/// Freezing, unfreezing and cancelling a member's membership at the desk
-/// (`memberships/{id}/freezes`, `…/freezes/{freeze}/end` and
-/// `…/cancellation`). Every call throws a [Failure]; the API's refusals are
+/// Changing, freezing, unfreezing and cancelling a member's membership at the
+/// desk (`memberships/{id}/plan-change`, `…/freezes`, `…/freezes/{freeze}/end`
+/// and `…/cancellation`). Every call throws a [Failure]; the API's refusals are
 /// [ValidationFailure]s on the field they are about.
 final class DeskMembershipsRepository {
   const DeskMembershipsRepository(this._api, this._session);
@@ -138,6 +256,75 @@ final class DeskMembershipsRepository {
 
   Future<void> cancel(int membershipId, {required String reason}) =>
       _api.post(_path('/memberships/$membershipId/cancellation'), body: {'reason': reason.trim()});
+
+  /// What changing the membership to [planId] comes to today, priced as a
+  /// sale is. Nothing is changed.
+  Future<PlanChangeQuote> quoteChange(
+    int membershipId,
+    int planId, {
+    String? promoCode,
+    String? discount,
+    String? discountReason,
+  }) async {
+    final response = await _api.get(
+      _path('/memberships/$membershipId/plan-change'),
+      query: {
+        'plan_id': planId,
+        ...salePriceToApi(promoCode: promoCode, discount: discount, discountReason: discountReason),
+      },
+    );
+    return readResponse(() => planChangeQuoteFromJson(dataObject(response)));
+  }
+
+  /// Changes the membership to [planId], and answers with the new one. What
+  /// was paid and not used moves to it; the member is told.
+  Future<SoldMembership> changePlan(
+    int membershipId,
+    int planId, {
+    String? promoCode,
+    String? discount,
+    String? discountReason,
+  }) async {
+    final response = await _api.post(
+      _path('/memberships/$membershipId/plan-change'),
+      body: {
+        'plan_id': planId,
+        ...salePriceToApi(promoCode: promoCode, discount: discount, discountReason: discountReason),
+      },
+    );
+    return readResponse(() => soldMembershipFromJson(dataObject(response)));
+  }
+
+  /// Records money given back on a membership changed to another plan, at
+  /// the desk's branch, for owners, managers and accountants.
+  Future<RecordedPayment> giveBack(
+    int membershipId, {
+    required Money amount,
+    required DeskPaymentMethod method,
+    String reference = '',
+  }) async {
+    final branchId = switch (_session()) {
+      DeskSignedIn(branch: final branch?) => branch.id,
+      _ => throw StateError('No branch is chosen'),
+    };
+    final data = dataObject(
+      await _api.post(
+        _path('/memberships/$membershipId/refunds'),
+        body: {
+          'amount': DeskPaymentsRepository.amountText(amount),
+          'method': method.api,
+          if (method.hasReference) 'reference': reference.trim(),
+          'branch_id': branchId,
+        },
+      ),
+    );
+    return readResponse(
+      () => RecordedPayment(
+        receiptNumber: data.field<String>('receipt_number'),
+        amount: Money.fromJson(data.field<Map<String, dynamic>>('amount')),
+      ),
+    );
+  }
 }
 
 final deskMembershipsRepositoryProvider = Provider<DeskMembershipsRepository>(

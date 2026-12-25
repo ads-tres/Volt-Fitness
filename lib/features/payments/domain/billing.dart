@@ -104,6 +104,10 @@ final class Receipt {
   final String? url;
 }
 
+/// Money moved from one plan to another when the member changed plans (the
+/// API's ADR 0078): off the old plan, or onto the new one. Nothing was paid.
+typedef MovedMoney = ({String planName, bool offTheOldPlan});
+
 final class Invoice {
   const Invoice({
     required this.id,
@@ -115,6 +119,7 @@ final class Invoice {
     this.dueOn,
     this.lines = const [],
     this.receipt,
+    this.moved,
   });
 
   final String id;
@@ -128,6 +133,9 @@ final class Invoice {
 
   /// Set once the invoice is paid.
   final Receipt? receipt;
+
+  /// Set when it is no payment, but money moved between plans.
+  final MovedMoney? moved;
 }
 
 enum MemberInvoiceStatus { open, partPaid, paid, cancelled, unknown }

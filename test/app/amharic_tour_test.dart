@@ -95,6 +95,7 @@ void main() {
       ('a member who owes on invoices', '0910101010'),
       ('a member with personal training', '0920202020'),
       ('a member who books group classes', '0930303030'),
+      ('a member who changed plans', '0940404040'),
     ]) {
       testWidgets('every screen fits in Amharic for $who at ${textScale}x text', (tester) async {
         final errors = LayoutErrors();

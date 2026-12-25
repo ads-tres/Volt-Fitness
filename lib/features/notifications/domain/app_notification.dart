@@ -12,6 +12,9 @@ NotificationTopic? topicOf(String type) => switch (type) {
   // A visit pack running low is about the membership (ADR 0016).
   'visits_running_low' => NotificationTopic.membership,
   _ when type.startsWith('membership_') => NotificationTopic.membership,
+  // The desk changed their plan, with or without money to give back (ADR
+  // 0078).
+  _ when type.startsWith('plan_changed') => NotificationTopic.membership,
   // Sessions booked, declined, cancelled or coming, and packs running low
   // (ADR 0052 and 0059).
   _ when type.startsWith('training_') => NotificationTopic.training,

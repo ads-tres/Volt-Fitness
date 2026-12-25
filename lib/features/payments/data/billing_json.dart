@@ -65,6 +65,9 @@ Invoice invoiceFromJson(Map<String, dynamic> json) {
       method: json.optional<String>('method'),
       reference: json.optional<String>('reference'),
     ),
+    moved: json.optional<String>('method') == 'plan_change' && planName != null
+        ? (planName: planName, offTheOldPlan: json.optional<String>('type') == 'refund')
+        : null,
   );
 }
 

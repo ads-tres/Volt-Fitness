@@ -339,5 +339,23 @@ void main() {
       );
     });
 
+    test('money moved between plans is neither a payment nor a refund', () {
+      Map<String, Object?> moved(String type, String plan, {String method = 'plan_change'}) => {
+        'id': 91,
+        'receipt_number': 'R-2026-0159',
+        'type': type,
+        'amount': money(90000),
+        'method': method,
+        'paid_on': '2026-12-06',
+        'membership': {
+          'id': 7,
+          'plan': {'id': 2, 'name': plan},
+        },
+      };
+      expect(invoiceFromJson(moved('refund', 'Monthly')).moved, (planName: 'Monthly', offTheOldPlan: true));
+      expect(invoiceFromJson(moved('payment', 'Quarterly')).moved, (planName: 'Quarterly', offTheOldPlan: false));
+      expect(invoiceFromJson(moved('refund', 'Monthly', method: 'cash')).moved, isNull);
+    });
+
   });
 }
