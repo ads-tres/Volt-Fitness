@@ -9,17 +9,18 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/form_sheet.dart';
 import '../../gym/data/branches_repository.dart';
 import '../data/desk_leads_repository.dart';
 import '../domain/desk_lead.dart';
-import 'lead_sheet.dart';
+import 'follow_up_day_field.dart';
 import 'lead_text.dart';
 
 /// Adds someone who asked about joining, filled in from what was [typed] in
 /// search, says what came of it and opens their page. A phone that already
 /// has a lead is added to that one.
 Future<void> addLead(BuildContext context, {String typed = ''}) async {
-  final lead = await showLeadSheet<DeskLead>(context, _LeadFormSheet(typed: typed));
+  final lead = await showFormSheet<DeskLead>(context, _LeadFormSheet(typed: typed));
   if (lead == null || !context.mounted) return;
   reloadLeads(ProviderScope.containerOf(context, listen: false).invalidate);
   final l10n = context.l10n;
@@ -38,7 +39,7 @@ Future<void> addLead(BuildContext context, {String typed = ''}) async {
 /// Changes who [lead] is, where they came from or what they want. True once
 /// it is saved.
 Future<bool> showChangeLeadSheet(BuildContext context, DeskLead lead) async =>
-    await showLeadSheet<DeskLead>(context, _LeadFormSheet(changing: lead)) != null;
+    await showFormSheet<DeskLead>(context, _LeadFormSheet(changing: lead)) != null;
 
 class _LeadFormSheet extends ConsumerStatefulWidget {
   const _LeadFormSheet({this.typed = '', this.changing});
@@ -180,7 +181,8 @@ class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
       if (lead?.branch case final branch?) branch.id: branch.name,
       for (final branch in ref.watch(deskBranchesProvider).value ?? const <DeskBranch>[]) branch.id: branch.name,
     };
-    return LeadSheet(
+    return FormSheet(
+      name: 'lead',
       title: lead == null ? l10n.leadAdd : l10n.leadChange,
       body: lead == null ? l10n.leadAddBody : l10n.leadChangeBody,
       saveLabel: lead == null ? l10n.leadAdd : l10n.editMemberSave,
@@ -216,7 +218,7 @@ class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
           maxLength: 500,
           maxLines: 4,
         ),
-        LeadChoice<LeadSource>(
+        FormChoice<LeadSource>(
           title: l10n.leadSource,
           options: [
             for (final source in {...LeadSource.forStaff, ?lead?.source}) (source, leadSourceName(l10n, source)),
@@ -226,7 +228,7 @@ class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
           error: _fieldErrors['source']?.firstOrNull,
         ),
         const SizedBox(height: 12),
-        LeadChoice<int?>(
+        FormChoice<int?>(
           title: l10n.invoiceBranch,
           options: [for (final MapEntry(:key, :value) in branches.entries) (key, value), (null, l10n.leadBranchUnsure)],
           selected: _branchId,

@@ -30,6 +30,10 @@ final class StaffMessage {
   /// `data.lead_id` says who. The message doesn't name them.
   static const newLead = 'staff_new_lead';
 
+  /// Cash from someone's drawer, to confirm (ADR 0070);
+  /// `data.cash_handover_id` says which.
+  static const cashHandedOver = 'staff_cash_handed_over';
+
   final String id;
   final String type;
   final String title;
@@ -62,6 +66,7 @@ enum StaffTopic {
   training('training'),
   classes('classes'),
   offers('offers'),
+  cash('cash'),
   leads('leads');
 
   const StaffTopic(this.apiName);

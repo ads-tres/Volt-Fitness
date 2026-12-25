@@ -7,14 +7,31 @@ import '../../../../core/network/json.dart';
 import '../../../core/desk_session.dart';
 import '../../payments/data/desk_payments_repository.dart';
 
-/// The cash the staff member should have at one branch since their last
-/// count there.
+/// The cash the staff member should have in their drawer at one branch
+/// since their last count there: the branch's opening float and what they
+/// took, less what they paid out and handed over (the API's ADR 0067 and
+/// 0070).
 final class ExpectedCash {
-  const ExpectedCash({required this.branchId, required this.branchName, required this.expected});
+  const ExpectedCash({
+    required this.branchId,
+    required this.branchName,
+    required this.expected,
+    required this.float,
+    required this.taken,
+    required this.paidOut,
+    required this.handedOver,
+  });
 
   final int branchId;
   final String branchName;
   final Money expected;
+  final Money float;
+  final Money taken;
+  final Money paidOut;
+  final Money handedOver;
+
+  /// Whether more than the cash taken makes up [expected].
+  bool get hasParts => float.amountMinor != 0 || paidOut.amountMinor != 0 || handedOver.amountMinor != 0;
 }
 
 /// A closed count of the cash drawer (the API's ADR 0046).
@@ -28,6 +45,9 @@ final class CashCount {
     required this.difference,
     required this.closedAt,
     required this.checked,
+    required this.float,
+    required this.paidOut,
+    required this.handedOver,
     this.staffId,
     this.note,
     this.checkNote,
@@ -42,6 +62,11 @@ final class CashCount {
 
   /// Counted less expected: negative when short.
   final Money difference;
+
+  /// What [expected] took in besides the cash taken.
+  final Money float;
+  final Money paidOut;
+  final Money handedOver;
   final String? note;
 
   /// In UTC.
@@ -51,6 +76,12 @@ final class CashCount {
 }
 
 Money _money(Map<String, dynamic> json, String key) => Money.fromJson(json.field<Map<String, dynamic>>(key));
+
+/// An amount an older API leaves out, as nothing.
+Money _orNothing(Map<String, dynamic> json, String key) => switch (json.optional<Map<String, dynamic>>(key)) {
+  final money? => Money.fromJson(money),
+  null => Money(0, _money(json, 'expected').currency),
+};
 
 CashCount cashCountFromJson(Map<String, dynamic> json) => CashCount(
   id: json.field<int>('id'),
@@ -63,6 +94,9 @@ CashCount cashCountFromJson(Map<String, dynamic> json) => CashCount(
   note: json.optional<String>('note'),
   closedAt: DateTime.parse(json.field<String>('closed_at')).toUtc(),
   checked: json.optional<bool>('checked') ?? false,
+  float: _orNothing(json, 'float'),
+  paidOut: _orNothing(json, 'paid_out'),
+  handedOver: _orNothing(json, 'handed_over'),
   checkNote: json.optional<String>('check_note'),
 );
 
@@ -87,6 +121,10 @@ final class CashCountsRepository {
             branchId: entry.field<Map<String, dynamic>>('branch').field<int>('id'),
             branchName: entry.field<Map<String, dynamic>>('branch').optional<String>('name') ?? '',
             expected: _money(entry, 'expected'),
+            float: _orNothing(entry, 'float'),
+            taken: _orNothing(entry, 'taken'),
+            paidOut: _orNothing(entry, 'paid_out'),
+            handedOver: _orNothing(entry, 'handed_over'),
           ),
       ],
     );

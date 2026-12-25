@@ -74,6 +74,7 @@ void main() {
     expect(adapter.requests.single.queryParameters, {'checked': 0});
     expect(counts.single.difference, const Money(-5000, 'ETB'));
     expect(counts.single.staffName, 'Selam');
+    expect(counts.single.float, const Money(0, 'ETB'), reason: 'an older API leaves it out');
 
     await cash.close(1, counted: const Money(345050, 'ETB'), note: '  ');
     expect(adapter.requests.last.path, '/organizations/demo-gym/cash-counts');
@@ -88,20 +89,21 @@ void main() {
     final cash = container.read(cashCountsRepositoryProvider);
 
     final main = (await cash.expected()).firstWhere((branch) => branch.branchId == 1);
-    expect(main.expected, const Money(200000, 'ETB'));
+    expect((main.expected, main.float, main.taken), (const Money(250000, 'ETB'), const Money(50000, 'ETB'), const Money(200000, 'ETB')));
+    expect((main.paidOut.amountMinor, main.handedOver.amountMinor, main.hasParts), (0, 0, true));
 
     await container.read(deskPaymentsRepositoryProvider).record(DueKind.membership, 101, amount: const Money(50000, 'ETB'), method: DeskPaymentMethod.cash);
-    expect((await cash.expected()).firstWhere((branch) => branch.branchId == 1).expected, const Money(250000, 'ETB'));
+    expect((await cash.expected()).firstWhere((branch) => branch.branchId == 1).expected, const Money(300000, 'ETB'));
 
     expect(
-      await refusal(() => cash.close(1, counted: const Money(245000, 'ETB')), 'note'),
+      await refusal(() => cash.close(1, counted: const Money(295000, 'ETB')), 'note'),
       'The cash counted is -50.00 ETB off. Say why in a note.',
     );
-    final closed = await cash.close(1, counted: const Money(245000, 'ETB'), note: 'Gave change twice');
+    final closed = await cash.close(1, counted: const Money(295000, 'ETB'), note: 'Gave change twice');
     expect(closed.difference, const Money(-5000, 'ETB'));
 
     expect(
-      await refusal(() => cash.close(1, counted: const Money(0, 'ETB')), 'counted'),
+      await refusal(() => cash.close(1, counted: const Money(50000, 'ETB')), 'counted'),
       'There is no cash to count: none was taken at this branch since your last count.',
     );
     expect((await cash.counts()).first.id, closed.id);

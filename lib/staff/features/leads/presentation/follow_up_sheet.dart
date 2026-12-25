@@ -7,15 +7,16 @@ import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../core/paged_list.dart';
+import '../../../core/form_sheet.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../data/desk_leads_repository.dart';
 import '../domain/desk_lead.dart';
-import 'lead_sheet.dart';
+import 'follow_up_day_field.dart';
 
 /// Sets the day to follow [lead] up, and, for owners and managers, who
 /// does: only they may list the staff. True once it is saved.
 Future<bool> showFollowUpSheet(BuildContext context, DeskLead lead) async =>
-    await showLeadSheet<bool>(context, _FollowUpSheet(lead: lead)) ?? false;
+    await showFormSheet<bool>(context, _FollowUpSheet(lead: lead)) ?? false;
 
 class _FollowUpSheet extends ConsumerStatefulWidget {
   const _FollowUpSheet({required this.lead});
@@ -67,7 +68,8 @@ class _FollowUpSheetState extends ConsumerState<_FollowUpSheet> {
     final l10n = context.l10n;
     final lead = widget.lead;
     final mayAssign = ref.watch(deskRolesProvider).mayManageTrainers;
-    return LeadSheet(
+    return FormSheet(
+      name: 'lead',
       title: l10n.leadFollowUp,
       body: mayAssign ? l10n.leadFollowUpBody : l10n.leadFollowUpDayBody,
       saveLabel: l10n.leadFollowUpSave,
@@ -79,7 +81,7 @@ class _FollowUpSheetState extends ConsumerState<_FollowUpSheet> {
         if (mayAssign) ...[
           const SizedBox(height: 16),
           switch (ref.watch(leadFollowersProvider(lead.branch?.id))) {
-            AsyncData(:final value) => LeadChoice<int?>(
+            AsyncData(:final value) => FormChoice<int?>(
               title: l10n.leadAssignedTo,
               options: [
                 (null, l10n.leadNobody),

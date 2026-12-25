@@ -9,12 +9,17 @@ abstract final class StaffRoutes {
   static const numbers = '/numbers';
   static const insights = '/insights';
   static const cash = '/cash';
+  static const cashHandovers = '/cash/handovers';
+  static const cashSpent = '/cash/spent';
   static const invoices = '/invoices';
   static const classes = '/classes';
   static const training = '/training';
   static const trainerHours = '/trainer-hours';
   static const leads = '/leads';
   static const notificationSettings = '/notification-settings';
+
+  /// Cash handed over or banked: `/cash/handovers/{id}`.
+  static String cashHandover(int id) => '/cash/handovers/$id';
 
   /// One group class: `/classes/{id}`.
   static String groupClass(int id) => '/classes/$id';

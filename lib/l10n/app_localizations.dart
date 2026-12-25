@@ -5590,6 +5590,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See the leads'**
   String get numbersSeeLeads;
+
+  /// No description provided for @cashFloat.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening float'**
+  String get cashFloat;
+
+  /// No description provided for @cashTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash taken'**
+  String get cashTaken;
+
+  /// No description provided for @cashPaidOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid out'**
+  String get cashPaidOut;
+
+  /// No description provided for @cashHandedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over'**
+  String get cashHandedOver;
+
+  /// No description provided for @cashCountParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Float {float}, paid out {paidOut}, handed over {handedOver}'**
+  String cashCountParts(String float, String paidOut, String handedOver);
+
+  /// No description provided for @cashDrawerHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drawer at {branch} should hold {amount} now.'**
+  String cashDrawerHolds(String branch, String amount);
+
+  /// No description provided for @cashMoreThanHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'This is more than that; the count will show it short.'**
+  String get cashMoreThanHeld;
+
+  /// No description provided for @cashPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay from the drawer'**
+  String get cashPay;
+
+  /// No description provided for @cashPayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash you paid today from your own drawer at {branch}. It comes off your next cash count.'**
+  String cashPayBody(String branch);
+
+  /// No description provided for @cashPayFor.
+  ///
+  /// In en, this message translates to:
+  /// **'What it was for'**
+  String get cashPayFor;
+
+  /// No description provided for @cashNoCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'The gym has no expense categories. An owner or accountant adds them in the staff panel.'**
+  String get cashNoCategories;
+
+  /// No description provided for @cashPayee.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to (optional)'**
+  String get cashPayee;
+
+  /// No description provided for @cashNoteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get cashNoteOptional;
+
+  /// No description provided for @cashReceiptPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the receipt (optional)'**
+  String get cashReceiptPhoto;
+
+  /// No description provided for @cashSlipPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the deposit slip (optional)'**
+  String get cashSlipPhoto;
+
+  /// No description provided for @cashPhotoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added'**
+  String get cashPhotoAdded;
+
+  /// No description provided for @cashRecordExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Record expense'**
+  String get cashRecordExpense;
+
+  /// No description provided for @cashExpenseRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense recorded: {amount}.'**
+  String cashExpenseRecorded(String amount);
+
+  /// No description provided for @cashHandOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over cash'**
+  String get cashHandOver;
+
+  /// No description provided for @cashHandOverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash out of your drawer at {branch}, handed to an owner, manager or accountant, or banked. It comes off your next cash count.'**
+  String cashHandOverBody(String branch);
+
+  /// No description provided for @cashHandOverTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it goes'**
+  String get cashHandOverTo;
+
+  /// No description provided for @cashToAPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'A person'**
+  String get cashToAPerson;
+
+  /// No description provided for @cashToTheBank.
+  ///
+  /// In en, this message translates to:
+  /// **'The bank'**
+  String get cashToTheBank;
+
+  /// No description provided for @cashHandedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed to'**
+  String get cashHandedTo;
+
+  /// No description provided for @cashRecipientsKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'People handed cash before show here. For someone new, make the first handover in the staff panel.'**
+  String get cashRecipientsKnown;
+
+  /// No description provided for @cashNobodyToHandTo.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no other owner, manager or accountant to hand it to.'**
+  String get cashNobodyToHandTo;
+
+  /// No description provided for @cashBankReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank reference'**
+  String get cashBankReference;
+
+  /// No description provided for @cashHandOverSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over'**
+  String get cashHandOverSave;
+
+  /// No description provided for @cashBankSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Record deposit'**
+  String get cashBankSave;
+
+  /// No description provided for @cashHandOverDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over: {amount}. {name} is asked to confirm.'**
+  String cashHandOverDone(String amount, String name);
+
+  /// No description provided for @cashBankDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Banked: {amount}.'**
+  String cashBankDone(String amount);
+
+  /// No description provided for @cashHandovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Handovers'**
+  String get cashHandovers;
+
+  /// No description provided for @cashHandoversNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No handovers here.'**
+  String get cashHandoversNone;
+
+  /// No description provided for @cashToConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 handover waits for you to confirm} other{{count} handovers wait for you to confirm}}'**
+  String cashToConfirm(int count);
+
+  /// No description provided for @cashWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed yet'**
+  String get cashWaiting;
+
+  /// No description provided for @cashLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed within a day'**
+  String get cashLate;
+
+  /// No description provided for @cashConfirmedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get cashConfirmedStatus;
+
+  /// No description provided for @cashBankedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Banked'**
+  String get cashBankedStatus;
+
+  /// No description provided for @cashGivenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get cashGivenBy;
+
+  /// No description provided for @cashWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get cashWhen;
+
+  /// No description provided for @cashInACount.
+  ///
+  /// In en, this message translates to:
+  /// **'In a closed count'**
+  String get cashInACount;
+
+  /// No description provided for @cashYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get cashYes;
+
+  /// No description provided for @cashConfirmGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm I got it'**
+  String get cashConfirmGotIt;
+
+  /// No description provided for @cashConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Got {amount} from {name}?'**
+  String cashConfirmTitle(String amount, String name);
+
+  /// No description provided for @cashConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It can\'t be taken back once confirmed.'**
+  String get cashConfirmBody;
+
+  /// No description provided for @cashConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed.'**
+  String get cashConfirmed;
+
+  /// No description provided for @cashCancelHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel handover'**
+  String get cashCancelHandover;
+
+  /// No description provided for @cashCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this handover?'**
+  String get cashCancelTitle;
+
+  /// No description provided for @cashCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It no longer comes off the cash count. The money log keeps it, flagged.'**
+  String get cashCancelBody;
+
+  /// No description provided for @cashCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Handover cancelled.'**
+  String get cashCancelled;
+
+  /// No description provided for @cashViewSlip.
+  ///
+  /// In en, this message translates to:
+  /// **'View slip'**
+  String get cashViewSlip;
+
+  /// No description provided for @cashOpenHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the handover'**
+  String get cashOpenHandover;
+
+  /// No description provided for @cashSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash spent'**
+  String get cashSpent;
+
+  /// No description provided for @cashSpentNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No cash spent yet.'**
+  String get cashSpentNone;
+
+  /// No description provided for @cashFromDrawer.
+  ///
+  /// In en, this message translates to:
+  /// **'From the drawer'**
+  String get cashFromDrawer;
+
+  /// No description provided for @cashPaidTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to {name}'**
+  String cashPaidTo(String name);
+
+  /// No description provided for @cashViewReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'View receipt'**
+  String get cashViewReceipt;
+
+  /// No description provided for @cashVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get cashVoid;
+
+  /// No description provided for @cashVoidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Void this expense?'**
+  String get cashVoidTitle;
+
+  /// No description provided for @cashVoidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays listed, but no longer counts.'**
+  String get cashVoidBody;
+
+  /// No description provided for @cashVoidReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it is voided'**
+  String get cashVoidReason;
+
+  /// No description provided for @cashVoidDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense voided.'**
+  String get cashVoidDone;
+
+  /// No description provided for @cashVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided: {reason}'**
+  String cashVoided(String reason);
+
+  /// No description provided for @deskTopicCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash handed to you'**
+  String get deskTopicCash;
 }
 
 class _AppLocalizationsDelegate

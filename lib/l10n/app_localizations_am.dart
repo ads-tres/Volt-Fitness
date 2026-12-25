@@ -3328,4 +3328,228 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get numbersSeeLeads => 'ተጠባባቂ ደንበኞችን እይ';
+
+  @override
+  String get cashFloat => 'የመነሻ ዝርዝር ገንዘብ';
+
+  @override
+  String get cashTaken => 'የተቀበሉት ጥሬ ገንዘብ';
+
+  @override
+  String get cashPaidOut => 'ከመሳቢያው የወጣ';
+
+  @override
+  String get cashHandedOver => 'የተላለፈ';
+
+  @override
+  String cashCountParts(String float, String paidOut, String handedOver) {
+    return 'መነሻ ዝርዝር $float፣ ከመሳቢያው የወጣ $paidOut፣ የተላለፈ $handedOver';
+  }
+
+  @override
+  String cashDrawerHolds(String branch, String amount) {
+    return 'በ$branch ያለው የገንዘብ መሳቢያዎ አሁን $amount ሊይዝ ይገባል።';
+  }
+
+  @override
+  String get cashMoreThanHeld => 'ይህ ከዚያ ይበልጣል፤ ቆጠራው ጎድሎ ያሳያል።';
+
+  @override
+  String get cashPay => 'ከገንዘብ መሳቢያው ክፈል';
+
+  @override
+  String cashPayBody(String branch) {
+    return 'ዛሬ በ$branch ካለው የራስዎ የገንዘብ መሳቢያ በጥሬ ገንዘብ የከፈሉት። ከቀጣዩ የጥሬ ገንዘብ ቆጠራዎ ይቀነሳል።';
+  }
+
+  @override
+  String get cashPayFor => 'ዓይነት';
+
+  @override
+  String get cashNoCategories =>
+      'ጂሙ የወጪ ዓይነቶች የሉትም። ባለቤት ወይም የሂሳብ ሰራተኛ በፓነሉ ውስጥ ያክላቸዋል።';
+
+  @override
+  String get cashPayee => 'የተከፈለው ለ (አማራጭ)';
+
+  @override
+  String get cashNoteOptional => 'ማስታወሻ (አማራጭ)';
+
+  @override
+  String get cashReceiptPhoto => 'የደረሰኙ ፎቶ (አማራጭ)';
+
+  @override
+  String get cashSlipPhoto => 'የገቢ ደረሰኙ ፎቶ (አማራጭ)';
+
+  @override
+  String get cashPhotoAdded => 'ፎቶ ተጨምሯል';
+
+  @override
+  String get cashRecordExpense => 'ወጪ መዝግብ';
+
+  @override
+  String cashExpenseRecorded(String amount) {
+    return 'ወጪው ተመዝግቧል፦ $amount።';
+  }
+
+  @override
+  String get cashHandOver => 'ጥሬ ገንዘብ አስረክብ';
+
+  @override
+  String cashHandOverBody(String branch) {
+    return 'በ$branch ካለው የገንዘብ መሳቢያዎ የወጣ፣ ለባለቤት፣ ለሥራ አስኪያጅ ወይም ለሂሳብ ሰራተኛ የተላለፈ ወይም ባንክ ገቢ የተደረገ ጥሬ ገንዘብ። ከቀጣዩ የጥሬ ገንዘብ ቆጠራዎ ይቀነሳል።';
+  }
+
+  @override
+  String get cashHandOverTo => 'ወዴት';
+
+  @override
+  String get cashToAPerson => 'ሰው';
+
+  @override
+  String get cashToTheBank => 'ባንክ';
+
+  @override
+  String get cashHandedTo => 'የተረከበው';
+
+  @override
+  String get cashRecipientsKnown =>
+      'ከዚህ በፊት ጥሬ ገንዘብ የተረከቡ ሰዎች እዚህ ይታያሉ። ለአዲስ ሰው የመጀመሪያውን ርክክብ በፓነሉ ውስጥ ያድርጉ።';
+
+  @override
+  String get cashNobodyToHandTo =>
+      'ጥሬ ገንዘቡን የሚረከብ ሌላ ባለቤት፣ ሥራ አስኪያጅ ወይም የሂሳብ ሰራተኛ የለም።';
+
+  @override
+  String get cashBankReference => 'የባንክ ማጣቀሻ';
+
+  @override
+  String get cashHandOverSave => 'አስረክብ';
+
+  @override
+  String get cashBankSave => 'ባንክ ገቢ አድርግ';
+
+  @override
+  String cashHandOverDone(String amount, String name) {
+    return 'ተላልፏል፦ $amount። $name እንዲያረጋግጡ ተጠይቀዋል።';
+  }
+
+  @override
+  String cashBankDone(String amount) {
+    return 'ባንክ ገቢ ተደርጓል፦ $amount።';
+  }
+
+  @override
+  String get cashHandovers => 'ርክክቦች';
+
+  @override
+  String get cashHandoversNone => 'እዚህ ርክክብ የለም።';
+
+  @override
+  String cashToConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ርክክብ የእርስዎን ማረጋገጫ ይጠብቃል',
+      one: '1 ርክክብ የእርስዎን ማረጋገጫ ይጠብቃል',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cashWaiting => 'ገና አልተረጋገጠም';
+
+  @override
+  String get cashLate => 'በአንድ ቀን ውስጥ አልተረጋገጠም';
+
+  @override
+  String get cashConfirmedStatus => 'ተረጋግጧል';
+
+  @override
+  String get cashBankedStatus => 'ባንክ ገቢ የተደረገ';
+
+  @override
+  String get cashGivenBy => 'ያስረከበው';
+
+  @override
+  String get cashWhen => 'መቼ';
+
+  @override
+  String get cashInACount => 'በተዘጋ ቆጠራ ውስጥ';
+
+  @override
+  String get cashYes => 'አዎ';
+
+  @override
+  String get cashConfirmGotIt => 'መረከቤን አረጋግጥ';
+
+  @override
+  String cashConfirmTitle(String amount, String name) {
+    return 'ከ$name $amount ተረክበዋል?';
+  }
+
+  @override
+  String get cashConfirmBody => 'ከተረጋገጠ በኋላ መመለስ አይቻልም።';
+
+  @override
+  String get cashConfirmed => 'ተረጋግጧል።';
+
+  @override
+  String get cashCancelHandover => 'ርክክቡን ሰርዝ';
+
+  @override
+  String get cashCancelTitle => 'ይህን ርክክብ ይሰርዙ?';
+
+  @override
+  String get cashCancelBody =>
+      'ከእንግዲህ ከጥሬ ገንዘብ ቆጠራው አይቀነስም። በገንዘብ መዝገቡ ላይ ምልክት ተደርጎበት ይቆያል።';
+
+  @override
+  String get cashCancelled => 'ርክክቡ ተሰርዟል።';
+
+  @override
+  String get cashViewSlip => 'ደረሰኙን ይመልከቱ';
+
+  @override
+  String get cashOpenHandover => 'ርክክቡን ክፈት';
+
+  @override
+  String get cashSpent => 'በጥሬ ገንዘብ የወጡ ወጪዎች';
+
+  @override
+  String get cashSpentNone => 'እስካሁን በጥሬ ገንዘብ የወጣ ወጪ የለም።';
+
+  @override
+  String get cashFromDrawer => 'ከገንዘብ መሳቢያው';
+
+  @override
+  String cashPaidTo(String name) {
+    return 'የተከፈለው ለ$name';
+  }
+
+  @override
+  String get cashViewReceipt => 'ደረሰኙን ይመልከቱ';
+
+  @override
+  String get cashVoid => 'ውድቅ አድርግ';
+
+  @override
+  String get cashVoidTitle => 'ይህ ወጪ ውድቅ ይደረግ?';
+
+  @override
+  String get cashVoidBody => 'በዝርዝሩ ውስጥ ይቆያል፤ ግን ከእንግዲህ አይቆጠርም።';
+
+  @override
+  String get cashVoidReason => 'ውድቅ የሚደረግበት ምክንያት';
+
+  @override
+  String get cashVoidDone => 'ወጪው ውድቅ ተደርጓል።';
+
+  @override
+  String cashVoided(String reason) {
+    return 'ውድቅ የተደረገ፦ $reason';
+  }
+
+  @override
+  String get deskTopicCash => 'የተረከቡት ጥሬ ገንዘብ';
 }

@@ -3383,4 +3383,229 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get numbersSeeLeads => 'See the leads';
+
+  @override
+  String get cashFloat => 'Opening float';
+
+  @override
+  String get cashTaken => 'Cash taken';
+
+  @override
+  String get cashPaidOut => 'Paid out';
+
+  @override
+  String get cashHandedOver => 'Handed over';
+
+  @override
+  String cashCountParts(String float, String paidOut, String handedOver) {
+    return 'Float $float, paid out $paidOut, handed over $handedOver';
+  }
+
+  @override
+  String cashDrawerHolds(String branch, String amount) {
+    return 'Your drawer at $branch should hold $amount now.';
+  }
+
+  @override
+  String get cashMoreThanHeld =>
+      'This is more than that; the count will show it short.';
+
+  @override
+  String get cashPay => 'Pay from the drawer';
+
+  @override
+  String cashPayBody(String branch) {
+    return 'Cash you paid today from your own drawer at $branch. It comes off your next cash count.';
+  }
+
+  @override
+  String get cashPayFor => 'What it was for';
+
+  @override
+  String get cashNoCategories =>
+      'The gym has no expense categories. An owner or accountant adds them in the staff panel.';
+
+  @override
+  String get cashPayee => 'Paid to (optional)';
+
+  @override
+  String get cashNoteOptional => 'Note (optional)';
+
+  @override
+  String get cashReceiptPhoto => 'Photo of the receipt (optional)';
+
+  @override
+  String get cashSlipPhoto => 'Photo of the deposit slip (optional)';
+
+  @override
+  String get cashPhotoAdded => 'Photo added';
+
+  @override
+  String get cashRecordExpense => 'Record expense';
+
+  @override
+  String cashExpenseRecorded(String amount) {
+    return 'Expense recorded: $amount.';
+  }
+
+  @override
+  String get cashHandOver => 'Hand over cash';
+
+  @override
+  String cashHandOverBody(String branch) {
+    return 'Cash out of your drawer at $branch, handed to an owner, manager or accountant, or banked. It comes off your next cash count.';
+  }
+
+  @override
+  String get cashHandOverTo => 'Where it goes';
+
+  @override
+  String get cashToAPerson => 'A person';
+
+  @override
+  String get cashToTheBank => 'The bank';
+
+  @override
+  String get cashHandedTo => 'Handed to';
+
+  @override
+  String get cashRecipientsKnown =>
+      'People handed cash before show here. For someone new, make the first handover in the staff panel.';
+
+  @override
+  String get cashNobodyToHandTo =>
+      'There is no other owner, manager or accountant to hand it to.';
+
+  @override
+  String get cashBankReference => 'Bank reference';
+
+  @override
+  String get cashHandOverSave => 'Hand over';
+
+  @override
+  String get cashBankSave => 'Record deposit';
+
+  @override
+  String cashHandOverDone(String amount, String name) {
+    return 'Handed over: $amount. $name is asked to confirm.';
+  }
+
+  @override
+  String cashBankDone(String amount) {
+    return 'Banked: $amount.';
+  }
+
+  @override
+  String get cashHandovers => 'Handovers';
+
+  @override
+  String get cashHandoversNone => 'No handovers here.';
+
+  @override
+  String cashToConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count handovers wait for you to confirm',
+      one: '1 handover waits for you to confirm',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cashWaiting => 'Not confirmed yet';
+
+  @override
+  String get cashLate => 'Not confirmed within a day';
+
+  @override
+  String get cashConfirmedStatus => 'Confirmed';
+
+  @override
+  String get cashBankedStatus => 'Banked';
+
+  @override
+  String get cashGivenBy => 'From';
+
+  @override
+  String get cashWhen => 'When';
+
+  @override
+  String get cashInACount => 'In a closed count';
+
+  @override
+  String get cashYes => 'Yes';
+
+  @override
+  String get cashConfirmGotIt => 'Confirm I got it';
+
+  @override
+  String cashConfirmTitle(String amount, String name) {
+    return 'Got $amount from $name?';
+  }
+
+  @override
+  String get cashConfirmBody => 'It can\'t be taken back once confirmed.';
+
+  @override
+  String get cashConfirmed => 'Confirmed.';
+
+  @override
+  String get cashCancelHandover => 'Cancel handover';
+
+  @override
+  String get cashCancelTitle => 'Cancel this handover?';
+
+  @override
+  String get cashCancelBody =>
+      'It no longer comes off the cash count. The money log keeps it, flagged.';
+
+  @override
+  String get cashCancelled => 'Handover cancelled.';
+
+  @override
+  String get cashViewSlip => 'View slip';
+
+  @override
+  String get cashOpenHandover => 'Open the handover';
+
+  @override
+  String get cashSpent => 'Cash spent';
+
+  @override
+  String get cashSpentNone => 'No cash spent yet.';
+
+  @override
+  String get cashFromDrawer => 'From the drawer';
+
+  @override
+  String cashPaidTo(String name) {
+    return 'Paid to $name';
+  }
+
+  @override
+  String get cashViewReceipt => 'View receipt';
+
+  @override
+  String get cashVoid => 'Void';
+
+  @override
+  String get cashVoidTitle => 'Void this expense?';
+
+  @override
+  String get cashVoidBody => 'It stays listed, but no longer counts.';
+
+  @override
+  String get cashVoidReason => 'Why it is voided';
+
+  @override
+  String get cashVoidDone => 'Expense voided.';
+
+  @override
+  String cashVoided(String reason) {
+    return 'Voided: $reason';
+  }
+
+  @override
+  String get deskTopicCash => 'Cash handed to you';
 }

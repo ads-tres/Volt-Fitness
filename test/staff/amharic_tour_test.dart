@@ -126,12 +126,15 @@ void main() {
       await scrollToEnd(tester);
       await visit(tester, errors, StaffRoutes.cash);
       errors.screen = 'cash: a short count';
+      // Away and back, to start from the top again.
+      router(tester).go(StaffRoutes.today);
+      await tester.pumpAndSettle();
       router(tester).go(StaffRoutes.cash);
       await tester.pumpAndSettle();
+      await bringIntoView(tester, find.byKey(const Key('counted-1')));
       await tester.enterText(find.byKey(const Key('counted-1')), '1950');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('close-cash-1')));
-      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('close-cash-1')));
       await scrollToEnd(tester);
       await visit(tester, errors, StaffRoutes.insights);
       for (final tab in [am.insightsTabRenewals, am.insightsTabBusyHours, am.insightsTabMembers]) {
@@ -277,6 +280,79 @@ void main() {
       await open('add time off', find.byKey(const Key('add-time-off')));
       await scrollToEnd(tester, within: find.byType(BottomSheet));
       await closeTop(tester);
+      errors.expectNoOverflow();
+    });
+
+    testWidgets('cash paid out and handed over fits in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+
+      Future<void> openPage(String name, String route) async {
+        router(tester).go(StaffRoutes.today);
+        await tester.pumpAndSettle();
+        errors.screen = name;
+        router(tester).go(route);
+        await tester.pumpAndSettle();
+      }
+
+      await openPage('cash', StaffRoutes.cash);
+      expect(find.text(am.cashToConfirm(1)), findsOneWidget);
+      await bringIntoView(tester, find.byKey(const Key('pay-1')));
+      errors.screen = 'pay from the drawer';
+      await tapInView(tester, find.byKey(const Key('pay-1')));
+      await tapInView(tester, find.text('Repairs and maintenance'));
+      await tester.enterText(find.byKey(const Key('cash-amount')), '9000');
+      await tester.pumpAndSettle();
+      expect(find.text(am.cashMoreThanHeld), findsOneWidget);
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await tapInView(tester, find.byKey(const Key('save-expense')));
+
+      await openPage('hand over cash', StaffRoutes.cash);
+      await tapInView(tester, find.byKey(const Key('hand-over-1')));
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await closeTop(tester);
+      await tapInView(tester, find.byKey(const Key('hand-over-1')));
+      await tapInView(tester, find.text(am.cashToTheBank));
+      await tester.enterText(find.byKey(const Key('cash-amount')), '9000');
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('save-handover')));
+      await closeTop(tester);
+
+      await openPage('cash spent', StaffRoutes.cashSpent);
+      await scrollToEnd(tester);
+      errors.screen = 'void an expense';
+      await tapInView(tester, find.byKey(const Key('void-502')));
+      await closeTop(tester);
+
+      await openPage('handovers', StaffRoutes.cashHandovers);
+      for (final id in [702, 701]) {
+        await openPage('handover $id', StaffRoutes.cashHandover(id));
+        await scrollToEnd(tester);
+      }
+      await openPage('handover 703', StaffRoutes.cashHandover(703));
+      await tapInView(tester, find.byKey(const Key('confirm-handover')));
+      await closeTop(tester);
+      await tapInView(tester, find.byKey(const Key('cancel-handover')));
+      await closeTop(tester);
+      errors.expectNoOverflow();
+    });
+
+    testWidgets('a receptionist hands cash over in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester, phone: '0911 00 00 02');
+      await tester.tap(find.text('Demo Gym'));
+      await tester.pumpAndSettle();
+      errors.screen = 'cash';
+      router(tester).go(StaffRoutes.cash);
+      await tester.pumpAndSettle();
+      errors.screen = 'hand over cash';
+      await tapInView(tester, find.byKey(const Key('hand-over-1')));
+      expect(find.text(am.cashRecipientsKnown), findsOneWidget);
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
       errors.expectNoOverflow();
     });
 

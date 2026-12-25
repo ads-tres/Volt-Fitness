@@ -29,7 +29,8 @@ import '../core/network/api_headers.dart';
 /// session of Meron's to mark this morning, and one they asked for in the app. Today's list
 /// holds every check-in made here, newest first, after two from earlier.
 /// Selamawit signed up online and Rahel's free trial was yesterday, both to
-/// follow up today.
+/// follow up today. The receptionist handed the owner 1,000 ETB this
+/// morning, for them to confirm.
 ///
 /// The inbox starts with one unread message of each staff type at each gym;
 /// choices start push on, SMS off, and are kept until the app restarts.
@@ -282,6 +283,28 @@ final class FakeFrontDesk implements HttpClientAdapter {
         gym,
         int.parse(path.split('/')[2]),
         path.endsWith('/mark') ? (groupClass, place) => _markPlace(options, groupClass, place) : _giveUpPlace,
+      ),
+      ('GET', '/expense-categories') => phone == trainerPhone
+          ? _json(403, {'message': 'This action is unauthorized.'})
+          : _json(200, {'data': _expenseCategories}),
+      ('GET', '/expenses') => _expenseList(options, phone, gym),
+      ('POST', '/expenses') => _recordExpense(options, phone, gym),
+      ('POST', final path) when RegExp(r'^/expenses/\d+/void$').hasMatch(path) => _voidExpense(options, phone, gym, int.parse(path.split('/')[2])),
+      ('GET', '/cash-handovers') => _handoverList(options, phone, gym),
+      ('POST', '/cash-handovers') => _handOver(options, phone, gym),
+      ('GET', final path) when RegExp(r'^/cash-handovers/\d+$').hasMatch(path) => _onHandover(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (handover) => _json(200, {'data': _handoverJson(handover)}),
+      ),
+      ('POST', final path) when RegExp(r'^/cash-handovers/\d+/(confirm|cancel)$').hasMatch(path) => _onHandover(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (handover) => path.endsWith('/confirm')
+            ? _confirmHandover(phone, handover)
+            : _cancelHandover(options, phone, handover),
       ),
       ('GET', '/leads') => _leadList(options, phone, gym),
       ('POST', '/leads') => _addLead(options, phone, gym),
@@ -2277,8 +2300,235 @@ final class FakeFrontDesk implements HttpClientAdapter {
   // Cash counts
 
   /// Cash each staff member took at each branch since their last count, in
-  /// santim: the owner starts with 2,000 ETB at Main Branch.
-  final _uncountedCash = <String, int>{'$staffPhone|1': 200000};
+  /// santim: at Main Branch the owner starts with 2,000 ETB and the
+  /// receptionist with 1,500.
+  final _uncountedCash = <String, int>{'$staffPhone|1': 200000, '$twoGymsPhone|1': 150000};
+
+  /// The change each branch's drawer starts with (ADR 0067).
+  static const _floats = {1: 50000};
+
+  static final _expenseCategories = [
+    {'id': 6, 'name': 'Cleaning and supplies', 'built_in': true},
+    {'id': 3, 'name': 'Electricity, water and internet', 'built_in': true},
+    {'id': 9, 'name': 'Other', 'built_in': true},
+    {'id': 5, 'name': 'Repairs and maintenance', 'built_in': true},
+  ];
+
+  /// Cash the gym spent, oldest first: a repair the owner paid from their
+  /// own pocket, and soap the receptionist paid from the drawer, counted.
+  late final _expenses = <_FakeExpense>[
+    _FakeExpense(id: 501, categoryId: 5, amountMinor: 80000, paidOn: _inDays(-2), phone: staffPhone, branchId: 1, fromDrawer: false, payee: 'Tesfa Plumbing', note: 'The shower tap'),
+    _FakeExpense(id: 502, categoryId: 6, amountMinor: 12000, paidOn: _inDays(-1), phone: twoGymsPhone, branchId: 1, fromDrawer: true, payee: 'Selam Supermarket', note: 'Soap', hasReceipt: true)
+      ..counted = true,
+  ];
+
+  /// Cash handed over or banked, oldest first (ADR 0070).
+  late final _handovers = <_FakeHandover>[
+    _FakeHandover(id: 701, amountMinor: 200000, fromPhone: twoGymsPhone, toPhone: staffPhone, branchId: 1, at: _at(-1, 11))
+      ..confirmedAt = _at(-1, 12)
+      ..counted = true,
+    _FakeHandover(id: 702, amountMinor: 300000, fromPhone: staffPhone, bankReference: 'FT26285XKQ1', branchId: 1, at: _at(-1, 13), hasSlip: true)
+      ..counted = true,
+    _FakeHandover(id: 703, amountMinor: 100000, fromPhone: twoGymsPhone, toPhone: staffPhone, branchId: 1, at: _now().subtract(const Duration(hours: 1)), note: 'From the morning'),
+  ];
+
+  /// A request's fields, sent as JSON or, with a photo, as a form.
+  static Map<String, Object?> _fields(RequestOptions options) => switch (options.data) {
+    final Map<String, dynamic> map => map,
+    final FormData form => {for (final field in form.fields) field.key: field.value},
+    _ => const {},
+  };
+
+  static bool _hasFile(RequestOptions options, String name) =>
+      options.data is FormData && (options.data as FormData).files.any((file) => file.key == name);
+
+  Iterable<_FakeExpense> _toCountPaidOut(String phone, int branchId) => _expenses.where(
+    (expense) => expense.phone == phone && expense.branchId == branchId && expense.fromDrawer && !expense.counted && expense.voidReason == null,
+  );
+
+  Iterable<_FakeHandover> _toCountHandedOver(String phone, int branchId) => _handovers.where(
+    (handover) => handover.fromPhone == phone && handover.branchId == branchId && !handover.counted && handover.cancelReason == null,
+  );
+
+  /// What the drawer of the staff member should hold at the branch, in parts.
+  ({int float, int taken, int paidOut, int handedOver, int expected}) _drawerOf(String phone, int branchId) {
+    final float = _floats[branchId] ?? 0;
+    final taken = _uncountedCash['$phone|$branchId'] ?? 0;
+    final paidOut = _toCountPaidOut(phone, branchId).fold(0, (sum, expense) => sum + expense.amountMinor);
+    final handedOver = _toCountHandedOver(phone, branchId).fold(0, (sum, handover) => sum + handover.amountMinor);
+    return (float: float, taken: taken, paidOut: paidOut, handedOver: handedOver, expected: float + taken - paidOut - handedOver);
+  }
+
+  Map<String, Object?> _expenseJson(_FakeExpense expense) => {
+    'id': expense.id,
+    'category': {
+      'id': expense.categoryId,
+      'name': _expenseCategories.firstWhere((category) => category['id'] == expense.categoryId)['name'],
+    },
+    'amount': _money(expense.amountMinor),
+    'paid_on': _iso(expense.paidOn),
+    'method': 'cash',
+    'from_drawer': expense.fromDrawer,
+    'branch': {'id': expense.branchId, 'name': _branchNames[expense.branchId]},
+    'payee': expense.payee,
+    'reference': null,
+    'note': expense.note,
+    'receipt_url': expense.hasReceipt ? 'https://demo-gym.test/receipts/${expense.id}.jpg' : null,
+    'recorded_by': {'id': _staffId(expense.phone), 'name': _staffName(expense.phone)},
+    'repeating_expense_id': null,
+    'voided': expense.voidReason != null,
+    'voided_at': expense.voidReason == null ? null : _now().toUtc().toIso8601String(),
+    'void_reason': expense.voidReason,
+  };
+
+  /// Receptionists see what they paid from their own drawer.
+  bool _seesExpense(String phone, String gym, _FakeExpense expense) =>
+      gym == 'demo-gym' && (phone != twoGymsPhone || (expense.phone == phone && expense.fromDrawer));
+
+  ResponseBody _expenseList(RequestOptions options, String phone, String gym) {
+    if (phone == trainerPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    return _paged(options, [
+      for (final expense in _expenses.reversed)
+        if (_seesExpense(phone, gym, expense)) _expenseJson(expense),
+    ]);
+  }
+
+  ResponseBody _recordExpense(RequestOptions options, String phone, String gym) {
+    if (phone == trainerPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = _fields(options);
+    final categoryId = int.tryParse('${body['expense_category_id'] ?? ''}');
+    if (!_expenseCategories.any((category) => category['id'] == categoryId)) {
+      return _refuse('expense_category_id', 'The selected expense category id is invalid.');
+    }
+    final amount = _minorOf(body['amount']);
+    if (amount == null || amount == 0) return _refuse('amount', 'Enter how much was spent.');
+    final branchId = int.tryParse('${body['branch_id'] ?? ''}');
+    if (!_branches(phone, gym).any((branch) => branch['id'] == branchId)) return _refuse('branch_id', 'Choose a branch you work at.');
+    final expense = _FakeExpense(
+      id: 501 + _expenses.length,
+      categoryId: categoryId!,
+      amountMinor: amount,
+      paidOn: _todayDate,
+      phone: phone,
+      branchId: branchId!,
+      fromDrawer: '${body['from_drawer'] ?? 1}' == '1',
+      payee: body['payee'] as String?,
+      note: body['note'] as String?,
+      hasReceipt: _hasFile(options, 'receipt'),
+    );
+    _expenses.add(expense);
+    return _json(201, {'data': _expenseJson(expense)});
+  }
+
+  ResponseBody _voidExpense(RequestOptions options, String phone, String gym, int id) {
+    final expense = _expenses.where((expense) => expense.id == id).firstOrNull;
+    if (expense == null) return _json(404, {'message': 'Not found.'});
+    if (phone == trainerPhone || !_seesExpense(phone, gym, expense)) return _json(403, {'message': 'This action is unauthorized.'});
+    final reason = '${_fields(options)['reason'] ?? ''}'.trim();
+    if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
+    if (expense.voidReason != null) return _refuse('expense', 'This expense is already voided.');
+    if (phone == twoGymsPhone && expense.counted) {
+      return _refuse('expense', 'This expense is in a closed cash count. Ask an owner or manager to void it.');
+    }
+    expense.voidReason = reason;
+    return _json(200, {'data': _expenseJson(expense)});
+  }
+
+  Map<String, Object?> _handoverJson(_FakeHandover handover) {
+    Map<String, Object?> person(String phone) => {'id': _staffId(phone), 'name': _staffName(phone)};
+    return {
+      'id': handover.id,
+      'kind': handover.toPhone == null ? 'banked' : 'to_staff',
+      'status': handover.status,
+      'amount': _money(handover.amountMinor),
+      'branch': {'id': handover.branchId, 'name': _branchNames[handover.branchId]},
+      'from': person(handover.fromPhone),
+      'to': handover.toPhone == null ? null : person(handover.toPhone!),
+      'bank_reference': handover.bankReference,
+      'slip_url': handover.hasSlip ? 'https://demo-gym.test/slips/${handover.id}.jpg' : null,
+      'note': handover.note,
+      'handed_at': handover.at.toUtc().toIso8601String(),
+      'confirmed_at': handover.confirmedAt?.toUtc().toIso8601String(),
+      'cancelled_at': handover.cancelReason == null ? null : _now().toUtc().toIso8601String(),
+      'cancel_reason': handover.cancelReason,
+      'flagged_unconfirmed': handover.status == 'waiting' && _now().difference(handover.at).inHours >= 24,
+      'counted': handover.counted,
+    };
+  }
+
+  /// Owners and accountants see every one, receptionists those they gave.
+  bool _seesHandover(String phone, String gym, _FakeHandover handover) =>
+      gym == 'demo-gym' && (phone != twoGymsPhone || handover.fromPhone == phone || handover.toPhone == phone);
+
+  ResponseBody _handoverList(RequestOptions options, String phone, String gym) {
+    if (phone == trainerPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final status = options.queryParameters['status'];
+    return _paged(options, [
+      for (final handover in _handovers.reversed)
+        if (_seesHandover(phone, gym, handover) && (status == null || handover.status == status)) _handoverJson(handover),
+    ]);
+  }
+
+  ResponseBody _onHandover(String phone, String gym, int id, ResponseBody Function(_FakeHandover handover) respond) {
+    final handover = _handovers.where((handover) => handover.id == id).firstOrNull;
+    if (handover == null) return _json(404, {'message': 'Not found.'});
+    if (phone == trainerPhone || !_seesHandover(phone, gym, handover)) return _json(403, {'message': 'This action is unauthorized.'});
+    return respond(handover);
+  }
+
+  /// Hands cash to the owner or the accountant, or banks it.
+  ResponseBody _handOver(RequestOptions options, String phone, String gym) {
+    if (phone == trainerPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = _fields(options);
+    final banked = body['kind'] == 'banked';
+    final reference = '${body['bank_reference'] ?? ''}'.trim();
+    if (banked && reference.isEmpty) return _refuse('bank_reference', 'The bank reference field is required when kind is banked.');
+    final amount = _minorOf(body['amount']);
+    if (amount == null || amount == 0) return _refuse('amount', 'Enter how much cash you handed over.');
+    final branchId = int.tryParse('${body['branch_id'] ?? ''}');
+    if (!_branches(phone, gym).any((branch) => branch['id'] == branchId)) return _refuse('branch_id', 'Choose a branch you work at.');
+    final toPhone = switch (int.tryParse('${body['to_staff_id'] ?? ''}')) {
+      1 => staffPhone,
+      3 => accountantPhone,
+      _ => null,
+    };
+    if (!banked && (toPhone == null || toPhone == phone)) {
+      return _refuse('to_staff_id', 'Cash is handed to an owner, a manager or an accountant of the gym, not to yourself.');
+    }
+    final handover = _FakeHandover(
+      id: 701 + _handovers.length,
+      amountMinor: amount,
+      fromPhone: phone,
+      toPhone: banked ? null : toPhone,
+      bankReference: banked ? reference : null,
+      branchId: branchId!,
+      at: _now(),
+      note: body['note'] as String?,
+      hasSlip: _hasFile(options, 'slip'),
+    );
+    _handovers.add(handover);
+    return _json(201, {'data': _handoverJson(handover)});
+  }
+
+  ResponseBody _confirmHandover(String phone, _FakeHandover handover) {
+    if (handover.toPhone != phone) return _json(403, {'message': 'This action is unauthorized.'});
+    if (handover.status != 'waiting') {
+      return _refuse('cash_handover', 'This handover is already confirmed, cancelled or counted.');
+    }
+    handover.confirmedAt = _now();
+    return _json(200, {'data': _handoverJson(handover)});
+  }
+
+  ResponseBody _cancelHandover(RequestOptions options, String phone, _FakeHandover handover) {
+    if (phone != staffPhone && handover.fromPhone != phone) return _json(403, {'message': 'This action is unauthorized.'});
+    final reason = '${_fields(options)['reason'] ?? ''}'.trim();
+    if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
+    if (handover.counted || !const {'waiting', 'banked'}.contains(handover.status)) {
+      return _refuse('cash_handover', 'This handover is already confirmed, cancelled or counted.');
+    }
+    handover.cancelReason = reason;
+    return _json(200, {'data': _handoverJson(handover)});
+  }
 
   void _addCash(String phone, int branchId, int amountMinor) =>
       _uncountedCash.update('$phone|$branchId', (cash) => cash + amountMinor, ifAbsent: () => amountMinor);
@@ -2295,6 +2545,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
       branch: _branch(1, 'MAIN', 'Main Branch'),
       expectedMinor: 300000,
       countedMinor: 295000,
+      floatMinor: 50000,
+      paidOutMinor: 12000,
+      handedOverMinor: 200000,
       note: 'Gave too much change to one member.',
       closedAt: _now().subtract(const Duration(hours: 20)),
     ),
@@ -2304,6 +2557,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
       branch: _branch(1, 'MAIN', 'Main Branch'),
       expectedMinor: 450000,
       countedMinor: 450000,
+      floatMinor: 50000,
+      handedOverMinor: 300000,
       closedAt: _now().subtract(const Duration(hours: 19)),
     )..addAll({'checked': true, 'checked_at': _now().subtract(const Duration(hours: 18)).toUtc().toIso8601String()}),
   ];
@@ -2315,12 +2570,18 @@ final class FakeFrontDesk implements HttpClientAdapter {
     required int expectedMinor,
     required int countedMinor,
     required DateTime closedAt,
+    int floatMinor = 0,
+    int paidOutMinor = 0,
+    int handedOverMinor = 0,
     String? note,
   }) => {
     'id': id,
     'branch': {'id': branch['id'], 'name': branch['name']},
     'staff': {'id': _staffId(phone), 'name': _staffName(phone)},
-    'expected': _money(expectedMinor),
+    'expected': _signedMoney(expectedMinor),
+    'float': _money(floatMinor),
+    'paid_out': _money(paidOutMinor),
+    'handed_over': _money(handedOverMinor),
     'counted': _money(countedMinor),
     'difference': _signedMoney(countedMinor - expectedMinor),
     'note': note,
@@ -2341,10 +2602,15 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _json(200, {
       'data': [
         for (final branch in _branches(phone, gym))
-          {
-            'branch': {'id': branch['id'], 'name': branch['name']},
-            'expected': _money(_uncountedCash['$phone|${branch['id']}'] ?? 0),
-          },
+          if (_drawerOf(phone, branch['id']! as int) case final drawer)
+            {
+              'branch': {'id': branch['id'], 'name': branch['name']},
+              'expected': _signedMoney(drawer.expected),
+              'float': _money(drawer.float),
+              'taken': _money(drawer.taken),
+              'paid_out': _money(drawer.paidOut),
+              'handed_over': _money(drawer.handedOver),
+            },
       ],
     });
   }
@@ -2367,8 +2633,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
     if (branch == null) return _refuse('branch_id', 'Choose a branch you work at.');
     final counted = _minorOf(body['counted']);
     if (counted == null) return _refuse('counted', 'The counted must be an amount written as text, like "2,500" or "2500.50".');
-    final expected = _uncountedCash['$phone|${branch['id']}'] ?? 0;
-    if (expected == 0) return _refuse('counted', 'There is no cash to count: none was taken at this branch since your last count.');
+    final branchId = branch['id']! as int;
+    final drawer = _drawerOf(phone, branchId);
+    final expected = drawer.expected;
+    if (drawer.taken == 0 && drawer.paidOut == 0 && drawer.handedOver == 0) return _refuse('counted', 'There is no cash to count: none was taken at this branch since your last count.');
     final note = '${body['note'] ?? ''}'.trim();
     if (counted != expected && note.isEmpty) {
       return _refuse('note', 'The cash counted is ${_signedMoney(counted - expected)['formatted']} off. Say why in a note.');
@@ -2379,11 +2647,20 @@ final class FakeFrontDesk implements HttpClientAdapter {
       branch: branch,
       expectedMinor: expected,
       countedMinor: counted,
+      floatMinor: drawer.float,
+      paidOutMinor: drawer.paidOut,
+      handedOverMinor: drawer.handedOver,
       note: note.isEmpty ? null : note,
       closedAt: _now(),
     );
     _counts.add(count);
-    _uncountedCash.remove('$phone|${branch['id']}');
+    for (final expense in _toCountPaidOut(phone, branchId).toList()) {
+      expense.counted = true;
+    }
+    for (final handover in _toCountHandedOver(phone, branchId).toList()) {
+      handover.counted = true;
+    }
+    _uncountedCash.remove('$phone|$branchId');
     return _json(201, {'data': count});
   }
 
@@ -2639,6 +2916,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
       if (gym == 'demo-gym' && _isAtTheDesk(phone))
         message('9b1d4c6e-0000-4000-8000-000000000008', 'staff_new_lead', 'New online sign-up',
             'Someone signed up online for Main Branch. Open the lead to call them.', {'lead_id': '901'}, 3),
+      if (gym == 'demo-gym' && phone == staffPhone)
+        message('9b1d4c6e-0000-4000-8000-000000000009', 'staff_cash_handed_over', 'Cash handed to you: 1,000.00 ETB',
+            'Demo Receptionist handed you 1,000.00 ETB at Main Branch. Confirm you got it under Money > Handovers.',
+            {'cash_handover_id': '703'}, 60),
       message('9b1d4c6e-0000-4000-8000-000000000001', 'staff_online_payment', 'Online payment',
           'Abebe Kebede paid 1,500.00 ETB for Monthly with Chapa.', {'payment_id': '41', 'membership_id': '101'}, 5),
       message('9b1d4c6e-0000-4000-8000-000000000002', 'staff_member_froze', 'Membership frozen in the app',
@@ -2677,7 +2958,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _empty();
   }
 
-  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'training', 'classes', 'offers', 'leads'];
+  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'training', 'classes', 'offers', 'cash', 'leads'];
 
   Map<String, Map<String, bool>> _choices(String phone, String gym) => _preferences.putIfAbsent(
     '$phone|$gym',
@@ -3253,6 +3534,79 @@ final class _FakeInvoice extends _FakeDue {
       : owedMinor < priceMinor
       ? 'part_paid'
       : 'open';
+}
+
+/// Cash the fake gym spent.
+final class _FakeExpense {
+  _FakeExpense({
+    required this.id,
+    required this.categoryId,
+    required this.amountMinor,
+    required this.paidOn,
+    required this.phone,
+    required this.branchId,
+    required this.fromDrawer,
+    this.payee,
+    this.note,
+    this.hasReceipt = false,
+  });
+
+  final int id;
+  final int categoryId;
+  final int amountMinor;
+  final DateTime paidOn;
+
+  /// Who recorded it.
+  final String phone;
+  final int branchId;
+  final bool fromDrawer;
+  final String? payee;
+  final String? note;
+  final bool hasReceipt;
+
+  /// In a closed cash count.
+  bool counted = false;
+  String? voidReason;
+}
+
+/// Cash out of someone's drawer at the fake gym, to a person or the bank.
+final class _FakeHandover {
+  _FakeHandover({
+    required this.id,
+    required this.amountMinor,
+    required this.fromPhone,
+    required this.branchId,
+    required this.at,
+    this.toPhone,
+    this.bankReference,
+    this.note,
+    this.hasSlip = false,
+  });
+
+  final int id;
+  final int amountMinor;
+  final String fromPhone;
+
+  /// Null when it was banked.
+  final String? toPhone;
+  final String? bankReference;
+  final int branchId;
+  final DateTime at;
+  final String? note;
+  final bool hasSlip;
+  DateTime? confirmedAt;
+  String? cancelReason;
+
+  /// In a closed cash count.
+  bool counted = false;
+
+  String get status => cancelReason != null
+      ? 'cancelled'
+      : toPhone == null
+      ? 'banked'
+      : confirmedAt == null
+      ? 'waiting'
+      : 'confirmed';
 }
 
 typedef _FakeLeadNote = ({int id, String kind, String body, ({int id, String name})? by, DateTime at});
