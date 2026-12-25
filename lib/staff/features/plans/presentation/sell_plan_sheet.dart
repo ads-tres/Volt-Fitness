@@ -15,6 +15,7 @@ import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/day_field.dart';
 import '../../../core/sale_price.dart';
 import '../../payments/data/desk_payments_repository.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
@@ -214,37 +215,13 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
             icon: Icons.event_rounded,
             title: l10n.sellStarts,
             children: [
-              Material(
-                color: AppColors.canvasTop,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.control),
-                  side: BorderSide(color: _fieldErrors['starts_on'] == null ? AppColors.line : AppColors.danger),
-                ),
-                child: InkWell(
-                  key: const Key('sell-starts'),
-                  onTap: _selling ? null : _pickDay,
-                  borderRadius: BorderRadius.circular(AppRadii.control),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _startsOn == null ? l10n.sellFirstFreeDay : dates.date(_startsOn!),
-                            style: textTheme.titleSmall,
-                          ),
-                        ),
-                        if (_startsOn != null)
-                          IconButton(
-                            tooltip: l10n.sellFirstFreeDay,
-                            onPressed: _selling ? null : () => setState(() => _startsOn = null),
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                          ),
-                        const Icon(Icons.calendar_today_rounded, size: 18, color: AppColors.textSecondary),
-                      ],
-                    ),
-                  ),
-                ),
+              DayField(
+                key: const Key('sell-starts'),
+                text: _startsOn == null ? l10n.sellFirstFreeDay : dates.date(_startsOn!),
+                hasError: _fieldErrors['starts_on'] != null,
+                onTap: _selling ? null : _pickDay,
+                clearTooltip: l10n.sellFirstFreeDay,
+                onClear: _startsOn == null || _selling ? null : () => setState(() => _startsOn = null),
               ),
               const SizedBox(height: 6),
               Text(

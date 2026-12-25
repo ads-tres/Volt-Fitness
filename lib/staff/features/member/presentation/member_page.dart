@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -18,6 +19,7 @@ import '../../../../core/money/payment_methods.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
+import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
 import '../../../core/paged_list.dart';
 import '../../class_passes/data/desk_class_passes_repository.dart';
@@ -41,6 +43,9 @@ import '../../scan/data/scan_outbox.dart';
 import '../../scan/domain/desk_check_in.dart';
 import '../../scan/presentation/check_in_result.dart';
 import '../../scan/presentation/scan_page.dart';
+import '../../training/data/desk_training_repository.dart';
+import '../../training/presentation/member_training_tile.dart';
+import '../../training/presentation/sell_training_sheet.dart';
 import '../data/member_profile_repository.dart';
 
 /// Every membership of the member, ended and cancelled too.
@@ -52,7 +57,7 @@ final memberHistoryProvider = FutureProvider.autoDispose.family<List<DeskMembers
 InvoiceQuery _invoicesOf(int memberId) => (memberId: memberId, filter: InvoiceFilter.all);
 
 /// One member in full: who they are, what they can do at the desk, and
-/// their memberships, class passes, invoices, payments and visits. Each part
+/// their memberships, training, class passes, invoices, payments and visits. Each part
 /// loads on its own, so one failing doesn't hide the others.
 class MemberPage extends ConsumerStatefulWidget {
   const MemberPage({super.key, required this.memberId});
@@ -73,6 +78,7 @@ class _MemberPageState extends ConsumerState<MemberPage> {
     ref
       ..invalidate(memberProfileProvider(_id))
       ..invalidate(memberHistoryProvider(_id))
+      ..invalidate(memberTrainingProvider(_id))
       ..invalidate(memberClassPassesProvider(_id))
       ..invalidate(deskInvoicesProvider(_invoicesOf(_id)));
     unawaited(ref.read(memberPaymentsProvider(_id).notifier).refresh());
@@ -150,6 +156,7 @@ class _MemberPageState extends ConsumerState<MemberPage> {
               const SizedBox(height: 16),
               _Actions(profile: value, checkingIn: _checkingIn, onCheckIn: _checkIn, onChanged: _reload),
               _Memberships(memberId: _id),
+              _Training(memberId: _id, onChanged: _reload),
               if (ref.watch(deskRolesProvider).maySeePayments) ...[
                 _ClassPasses(memberId: _id, onChanged: _reload),
                 _Invoices(memberId: _id, onChanged: _reload),
@@ -329,6 +336,14 @@ class _Actions extends ConsumerWidget {
           ),
         if (roles.maySell)
           OutlinedButton.icon(
+            key: const Key('member-page-sell-training'),
+            style: style,
+            onPressed: () => showSellTrainingSheet(context, member, onChanged: onChanged),
+            icon: const Icon(Icons.fitness_center_rounded, size: 18),
+            label: Text(l10n.deskSellTraining),
+          ),
+        if (roles.maySell)
+          OutlinedButton.icon(
             key: const Key('member-page-sell-pass'),
             style: style,
             onPressed: () => showSellClassPassSheet(context, member, onChanged: onChanged),
@@ -439,6 +454,44 @@ class _Memberships extends ConsumerWidget {
         _ => const [listLoading],
       },
     );
+  }
+}
+
+/// The member's personal training, for trainers only what is with them;
+/// nothing for the many who never bought any.
+class _Training extends ConsumerWidget {
+  const _Training({required this.memberId, required this.onChanged});
+
+  final int memberId;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final training = ref.watch(memberTrainingProvider(memberId));
+    final children = switch (training) {
+      AsyncData(:final value) => [
+        for (final each in value)
+          MemberTrainingTile(
+            key: Key('training-${each.id}'),
+            training: each,
+            // It may be paid, cancelled or booked on there.
+            onTap: () => unawaited(
+              context.push(StaffRoutes.memberTraining(each.id)).then((_) {
+                if (context.mounted) onChanged();
+              }),
+            ),
+          ),
+      ],
+      AsyncError(:final error) => [
+        LoadFailedCard(
+          failure: error is Failure ? error : const UnexpectedFailure(),
+          onRetry: () => ref.invalidate(memberTrainingProvider(memberId)),
+        ),
+      ],
+      _ => const <Widget>[],
+    };
+    if (children.isEmpty) return const SizedBox.shrink();
+    return _Section(title: context.l10n.trainingTitle, icon: Icons.fitness_center_rounded, children: children);
   }
 }
 

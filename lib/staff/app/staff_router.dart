@@ -18,6 +18,9 @@ import '../features/numbers/presentation/numbers_page.dart';
 import '../features/desk/presentation/desk_page.dart';
 import '../features/scan/presentation/scan_page.dart';
 import '../features/today/presentation/today_page.dart';
+import '../features/training/presentation/member_training_page.dart';
+import '../features/training/presentation/trainer_hours_page.dart';
+import '../features/training/presentation/training_page.dart';
 import 'desk_shell.dart';
 import 'staff_routes.dart';
 
@@ -59,6 +62,12 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/classes/:id',
         builder: (context, state) => ClassPage(classId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(path: StaffRoutes.training, builder: (context, state) => const TrainingPage()),
+      GoRoute(path: StaffRoutes.trainerHours, builder: (context, state) => const TrainerHoursPage()),
+      GoRoute(
+        path: '/training/:id',
+        builder: (context, state) => MemberTrainingPage(trainingId: int.parse(state.pathParameters['id']!)),
       ),
       GoRoute(
         path: '/member/:id',

@@ -2862,4 +2862,263 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskClassPassCancelled => 'The class pass is cancelled.';
+
+  @override
+  String get deskMembersTraining => 'Members\' training';
+
+  @override
+  String get deskMembersTrainingNone =>
+      'Nobody has training running. Sell it from a member\'s page.';
+
+  @override
+  String get deskSessionsAsked => 'Asked for in the app';
+
+  @override
+  String get deskSessionsToMark => 'Still to mark, from the last two weeks';
+
+  @override
+  String get deskSessionsNoneThisDay => 'No sessions this day.';
+
+  @override
+  String get deskSessionMarkDone => 'Mark done';
+
+  @override
+  String get deskSessionMarkNoShow => 'Mark no-show';
+
+  @override
+  String deskSessionDoneTitle(String name) {
+    return 'Mark $name\'s session done?';
+  }
+
+  @override
+  String deskSessionNoShowTitle(String name) {
+    return 'Mark $name a no-show?';
+  }
+
+  @override
+  String get deskSessionMarkBody =>
+      'It uses one of their sessions, and can\'t be changed afterwards.';
+
+  @override
+  String get deskSessionMarkedDone => 'Marked done.';
+
+  @override
+  String get deskSessionMarkedNoShow => 'Marked no-show.';
+
+  @override
+  String get deskSessionConfirm => 'Confirm';
+
+  @override
+  String get deskSessionConfirmed => 'Session confirmed. The member is told.';
+
+  @override
+  String get deskSessionDecline => 'Decline';
+
+  @override
+  String deskSessionDeclineTitle(String name) {
+    return 'Decline $name\'s session?';
+  }
+
+  @override
+  String deskSessionDeclineBody(String trainer) {
+    return 'The member is told $trainer can\'t take it, and asks for another time.';
+  }
+
+  @override
+  String get deskSessionWasDeclined => 'Session declined. The member is told.';
+
+  @override
+  String get deskSessionCancelBody =>
+      'The session goes back to their training, and the member is told.';
+
+  @override
+  String deskWithTrainer(String trainer) {
+    return 'with $trainer';
+  }
+
+  @override
+  String get deskSessionsLeft => 'Sessions left to book';
+
+  @override
+  String get deskBookSession => 'Book a session';
+
+  @override
+  String deskBookSessionTitle(String name, String trainer) {
+    return 'A session for $name with $trainer';
+  }
+
+  @override
+  String get deskBookOtherDay => 'Another day';
+
+  @override
+  String get deskSessionNote =>
+      'A note for the trainer, such as what to work on';
+
+  @override
+  String deskBookSessionAt(String day, String time) {
+    return 'Book $day, $time';
+  }
+
+  @override
+  String deskSessionBookedFor(String day, String time) {
+    return 'Session booked for $day, $time. The member is told.';
+  }
+
+  @override
+  String get deskSellTraining => 'Sell training';
+
+  @override
+  String deskSellTrainingTitle(String name) {
+    return 'Personal training for $name';
+  }
+
+  @override
+  String get deskSellTrainingBody =>
+      'Sessions with a trainer of this branch. Payment comes next.';
+
+  @override
+  String get deskNoTrainingPackages =>
+      'No training is on sale at this branch. Add a package in the staff panel.';
+
+  @override
+  String get deskTrainingPackage => 'Package';
+
+  @override
+  String get deskPickTrainer => 'Pick a trainer';
+
+  @override
+  String get deskTrainersKnownHere =>
+      'Trainers who have training or classes at this branch. An owner or manager sees the others too.';
+
+  @override
+  String get deskCancelTraining => 'Cancel training';
+
+  @override
+  String get deskCancelTrainingBody =>
+      'Nothing more is owed on it and no more sessions are booked. Sessions already booked stay. Any refund is made in the staff panel.';
+
+  @override
+  String get deskTrainingCancelled => 'Training cancelled.';
+
+  @override
+  String get deskOpenTraining => 'Open the training';
+
+  @override
+  String get deskTopicOffers => 'Scheduled offers given';
+
+  @override
+  String get deskTrainerHours => 'Trainer hours';
+
+  @override
+  String get deskMyHours => 'My hours';
+
+  @override
+  String get deskMyHoursNone =>
+      'Your hours show here once you have training or a class at this branch.';
+
+  @override
+  String get deskHoursWeek => 'Every week';
+
+  @override
+  String get deskHoursAlways => 'Whenever the branch is open';
+
+  @override
+  String get deskHoursOff => 'Off';
+
+  @override
+  String get deskSetHours => 'Set hours';
+
+  @override
+  String deskSetHoursTitle(String name) {
+    return '$name\'s hours';
+  }
+
+  @override
+  String get deskSetHoursBody =>
+      'Sessions are booked only in these hours. Leave every day empty to let them be booked whenever the branch is open.';
+
+  @override
+  String get deskHoursAdd => 'Add hours';
+
+  @override
+  String get deskHoursRemove => 'Remove these hours';
+
+  @override
+  String get deskHoursFrom => 'From';
+
+  @override
+  String get deskHoursTo => 'To';
+
+  @override
+  String get deskHoursSave => 'Save hours';
+
+  @override
+  String deskHoursSaved(String name) {
+    return 'Hours saved for $name.';
+  }
+
+  @override
+  String get deskTimeOffAhead => 'Time off ahead';
+
+  @override
+  String get deskTimeOffNone => 'No time off ahead.';
+
+  @override
+  String get deskTimeOffAdd => 'Add time off';
+
+  @override
+  String deskTimeOffTitle(String name) {
+    return 'Time off for $name';
+  }
+
+  @override
+  String get deskTimeOffBody =>
+      'Sessions booked or asked for on these days are cancelled, and the members are told. Classes are left without a trainer.';
+
+  @override
+  String get deskTimeOffFirstDay => 'First day';
+
+  @override
+  String get deskTimeOffLastDay => 'Last day';
+
+  @override
+  String get deskTimeOffReason => 'Why, such as a holiday (if you like)';
+
+  @override
+  String deskTimeOffSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions on those days will be cancelled.',
+      one: '1 session on those days will be cancelled.',
+      zero: 'No sessions are booked on those days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deskTimeOffAdded(String name) {
+    return 'Time off added for $name.';
+  }
+
+  @override
+  String deskTimeOffAddedCancelled(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Time off added for $name. $count sessions are cancelled.',
+      one: 'Time off added for $name. 1 session is cancelled.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskTimeOffRemove => 'Remove time off';
+
+  @override
+  String get deskTimeOffRemoveBody =>
+      'The days become working days again. Sessions cancelled for them stay cancelled.';
+
+  @override
+  String get deskTimeOffRemoved => 'Time off removed.';
 }

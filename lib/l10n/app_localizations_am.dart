@@ -2813,4 +2813,260 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get deskClassPassCancelled => 'ካርዱ ተሰርዟል።';
+
+  @override
+  String get deskMembersTraining => 'የአባላት ስልጠና';
+
+  @override
+  String get deskMembersTrainingNone =>
+      'አሁን የሚሰራ ስልጠና ያለው አባል የለም። ከአባል ገጽ ስልጠና ይሽጡ።';
+
+  @override
+  String get deskSessionsAsked => 'በመተግበሪያው የተጠየቁ';
+
+  @override
+  String get deskSessionsToMark => 'ባለፉት ሁለት ሳምንታት ምልክት ያልተደረገባቸው';
+
+  @override
+  String get deskSessionsNoneThisDay => 'በዚህ ቀን ክፍለ ጊዜ የለም።';
+
+  @override
+  String get deskSessionMarkDone => 'ተጠናቋል በል';
+
+  @override
+  String get deskSessionMarkNoShow => 'አልመጣም በል';
+
+  @override
+  String deskSessionDoneTitle(String name) {
+    return 'የ$name ክፍለ ጊዜ ተጠናቋል?';
+  }
+
+  @override
+  String deskSessionNoShowTitle(String name) {
+    return '$name «አልመጣም» ይባል?';
+  }
+
+  @override
+  String get deskSessionMarkBody =>
+      'ከክፍለ ጊዜዎቻቸው አንዱን ይጠቀማል፤ ከዚያ በኋላ ሊቀየር አይችልም።';
+
+  @override
+  String get deskSessionMarkedDone => 'ተጠናቋል ተብሏል።';
+
+  @override
+  String get deskSessionMarkedNoShow => 'አልመጣም ተብሏል።';
+
+  @override
+  String get deskSessionConfirm => 'አረጋግጥ';
+
+  @override
+  String get deskSessionConfirmed => 'ክፍለ ጊዜው ተረጋግጧል። ለአባሉ ተነግሯል።';
+
+  @override
+  String get deskSessionDecline => 'ውድቅ አድርግ';
+
+  @override
+  String deskSessionDeclineTitle(String name) {
+    return 'የ$name ክፍለ ጊዜ ውድቅ ይደረግ?';
+  }
+
+  @override
+  String deskSessionDeclineBody(String trainer) {
+    return '$trainer ክፍለ ጊዜውን መውሰድ እንደማይችል ለአባሉ ይነገራል፤ አባሉም ሌላ ሰዓት ይጠይቃል።';
+  }
+
+  @override
+  String get deskSessionWasDeclined => 'ክፍለ ጊዜው ውድቅ ተደርጓል። ለአባሉ ተነግሯል።';
+
+  @override
+  String get deskSessionCancelBody => 'ክፍለ ጊዜው ወደ ስልጠናው ይመለሳል፤ ለአባሉም ይነገራል።';
+
+  @override
+  String deskWithTrainer(String trainer) {
+    return 'ከ$trainer ጋር';
+  }
+
+  @override
+  String get deskSessionsLeft => 'ለመያዝ የቀሩ ክፍለ ጊዜዎች';
+
+  @override
+  String get deskBookSession => 'ክፍለ ጊዜ ያዝ';
+
+  @override
+  String deskBookSessionTitle(String name, String trainer) {
+    return 'ክፍለ ጊዜ ለ$name ከ$trainer ጋር';
+  }
+
+  @override
+  String get deskBookOtherDay => 'ሌላ ቀን';
+
+  @override
+  String get deskSessionNote => 'ለአሰልጣኙ ማስታወሻ፤ ለምሳሌ ምን ላይ እንደሚሰራ';
+
+  @override
+  String deskBookSessionAt(String day, String time) {
+    return '$day፣ $time ያዝ';
+  }
+
+  @override
+  String deskSessionBookedFor(String day, String time) {
+    return 'ክፍለ ጊዜ ለ$day፣ $time ተይዟል። ለአባሉ ተነግሯል።';
+  }
+
+  @override
+  String get deskSellTraining => 'ስልጠና ሽጥ';
+
+  @override
+  String deskSellTrainingTitle(String name) {
+    return 'የግል ስልጠና ለ$name';
+  }
+
+  @override
+  String get deskSellTrainingBody =>
+      'ከዚህ ቅርንጫፍ አሰልጣኝ ጋር የሚደረጉ ክፍለ ጊዜዎች። ክፍያው ቀጥሎ ነው።';
+
+  @override
+  String get deskNoTrainingPackages =>
+      'በዚህ ቅርንጫፍ የሚሸጥ ስልጠና የለም። በሰራተኞች ፓነል ላይ ጥቅል ይጨምሩ።';
+
+  @override
+  String get deskTrainingPackage => 'ጥቅል';
+
+  @override
+  String get deskPickTrainer => 'አሰልጣኝ ይምረጡ';
+
+  @override
+  String get deskTrainersKnownHere =>
+      'በዚህ ቅርንጫፍ ስልጠና ያላቸው አሰልጣኞች። ሌሎቹን ባለቤት ወይም ስራ አስኪያጅ ያያል።';
+
+  @override
+  String get deskCancelTraining => 'ስልጠናውን ሰርዝ';
+
+  @override
+  String get deskCancelTrainingBody =>
+      'ከዚህ በኋላ ምንም ዕዳ አይኖርበትም፤ አዲስ ክፍለ ጊዜም አይያዝም። አስቀድሞ የተያዙ ክፍለ ጊዜዎች ይቆያሉ። ተመላሽ ገንዘብ ካለ በሰራተኞች ፓነል ይሰጣል።';
+
+  @override
+  String get deskTrainingCancelled => 'ስልጠናው ተሰርዟል።';
+
+  @override
+  String get deskOpenTraining => 'ስልጠናውን ክፈት';
+
+  @override
+  String get deskTopicOffers => 'የተሰጡ የታቀዱ የቅናሽ ዘመቻዎች';
+
+  @override
+  String get deskTrainerHours => 'የአሰልጣኞች የስራ ሰዓት';
+
+  @override
+  String get deskMyHours => 'የእኔ የስራ ሰዓት';
+
+  @override
+  String get deskMyHoursNone => 'በዚህ ቅርንጫፍ ስልጠና ሲኖርዎት የስራ ሰዓትዎ እዚህ ይታያል።';
+
+  @override
+  String get deskHoursWeek => 'በየሳምንቱ';
+
+  @override
+  String get deskHoursAlways => 'ቅርንጫፉ ክፍት በሆነበት ጊዜ ሁሉ';
+
+  @override
+  String get deskHoursOff => 'እረፍት';
+
+  @override
+  String get deskSetHours => 'የስራ ሰዓት ወስን';
+
+  @override
+  String deskSetHoursTitle(String name) {
+    return 'የ$name የስራ ሰዓት';
+  }
+
+  @override
+  String get deskSetHoursBody =>
+      'ክፍለ ጊዜዎች የሚያዙት በእነዚህ ሰዓታት ብቻ ነው። ቅርንጫፉ ክፍት በሆነበት በማንኛውም ጊዜ እንዲያዙ ሁሉንም ቀን ባዶ ይተዉት።';
+
+  @override
+  String get deskHoursAdd => 'የስራ ሰዓት አክል';
+
+  @override
+  String get deskHoursRemove => 'ይህን የስራ ሰዓት አስወግድ';
+
+  @override
+  String get deskHoursFrom => 'ከ';
+
+  @override
+  String get deskHoursTo => 'እስከ';
+
+  @override
+  String get deskHoursSave => 'የስራ ሰዓቱን አስቀምጥ';
+
+  @override
+  String deskHoursSaved(String name) {
+    return 'የ$name የስራ ሰዓት ተቀምጧል።';
+  }
+
+  @override
+  String get deskTimeOffAhead => 'የሚመጣ እረፍት';
+
+  @override
+  String get deskTimeOffNone => 'የሚመጣ እረፍት የለም።';
+
+  @override
+  String get deskTimeOffAdd => 'እረፍት አክል';
+
+  @override
+  String deskTimeOffTitle(String name) {
+    return 'እረፍት ለ$name';
+  }
+
+  @override
+  String get deskTimeOffBody =>
+      'በእነዚህ ቀናት የተያዙ ወይም የተጠየቁ ክፍለ ጊዜዎች ይሰረዛሉ፤ ለአባላቱም ይነገራል። የቡድን ስልጠናዎች ያለ አሰልጣኝ ይቀራሉ።';
+
+  @override
+  String get deskTimeOffFirstDay => 'የመጀመሪያ ቀን';
+
+  @override
+  String get deskTimeOffLastDay => 'የመጨረሻ ቀን';
+
+  @override
+  String get deskTimeOffReason => 'ምክንያት፤ ለምሳሌ ህመም (ከፈለጉ)';
+
+  @override
+  String deskTimeOffSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'በእነዚያ ቀናት $count ክፍለ ጊዜ ይሰረዛል።',
+      one: 'በእነዚያ ቀናት 1 ክፍለ ጊዜ ይሰረዛል።',
+      zero: 'በእነዚያ ቀናት የተያዘ ክፍለ ጊዜ የለም።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deskTimeOffAdded(String name) {
+    return 'ለ$name እረፍት ተጨምሯል።';
+  }
+
+  @override
+  String deskTimeOffAddedCancelled(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ለ$name እረፍት ተጨምሯል። $count ክፍለ ጊዜ ተሰርዟል።',
+      one: 'ለ$name እረፍት ተጨምሯል። 1 ክፍለ ጊዜ ተሰርዟል።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskTimeOffRemove => 'እረፍቱን አስወግድ';
+
+  @override
+  String get deskTimeOffRemoveBody =>
+      'ቀናቱ እንደገና የስራ ቀናት ይሆናሉ። ለእነሱ የተሰረዙ ክፍለ ጊዜዎች እንደተሰረዙ ይቆያሉ።';
+
+  @override
+  String get deskTimeOffRemoved => 'እረፍቱ ተወግዷል።';
 }

@@ -21,6 +21,11 @@ final class StaffMessage {
   /// Classes left without a trainer; `data.group_class_id` is the first.
   static const classesNeedATrainer = 'staff_classes_need_a_trainer';
 
+  /// To a trainer (ADR 0052): a member asked for a session in the app,
+  /// cancelled one, or bought training with them; `data.training_pack_id`
+  /// says which.
+  static const aboutTraining = {'staff_session_asked', 'staff_session_cancelled', 'staff_new_client'};
+
   final String id;
   final String type;
   final String title;
@@ -50,7 +55,9 @@ enum StaffTopic {
   appFreezes('app_freezes'),
   membersToCall('members_to_call'),
   turnedAway('turned_away'),
-  classes('classes');
+  training('training'),
+  classes('classes'),
+  offers('offers');
 
   const StaffTopic(this.apiName);
 

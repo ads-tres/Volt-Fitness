@@ -6,10 +6,11 @@ import '../../../../core/design/tokens.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
-import '../../../../core/time/clock.dart' as clock;
+import '../../../../core/time/clock.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/day_switcher.dart';
 import '../../../core/paged_list.dart';
 import '../data/desk_classes_repository.dart';
 import '../domain/desk_class.dart';
@@ -27,26 +28,11 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
   /// Null is today, also once midnight has passed.
   LocalDate? _chosen;
 
-  void _show(LocalDate day) => setState(() => _chosen = day == ref.read(clock.todayProvider) ? null : day);
-
-  Future<void> _pickDay(LocalDate day) async {
-    final today = ref.read(clock.todayProvider);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: day.toDateTime(),
-      firstDate: today.addDays(-365).toDateTime(),
-      lastDate: today.addDays(365).toDateTime(),
-    );
-    if (picked != null && mounted) _show(LocalDate.of(picked));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    final dates = ref.watch(dateTextProvider);
-    final today = ref.watch(clock.todayProvider);
-    final day = _chosen ?? today;
+    final LocalDate day = _chosen ?? ref.watch(todayProvider);
     final classes = ref.watch(deskClassesProvider(day));
     return Scaffold(
       appBar: AppBar(title: Text(l10n.classesTitle)),
@@ -56,33 +42,7 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            Row(
-              children: [
-                IconButton(
-                  key: const Key('classes-day-before'),
-                  tooltip: l10n.deskDayBefore,
-                  onPressed: () => _show(day.addDays(-1)),
-                  icon: const Icon(Icons.chevron_left_rounded),
-                ),
-                Expanded(
-                  child: TextButton(
-                    key: const Key('classes-day'),
-                    onPressed: () => _pickDay(day),
-                    child: Text(
-                      [if (day == today) l10n.today, dates.weekdayDate(day)].join(' · '),
-                      textAlign: TextAlign.center,
-                      style: textTheme.titleMedium,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  key: const Key('classes-day-after'),
-                  tooltip: l10n.deskDayAfter,
-                  onPressed: () => _show(day.addDays(1)),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
-              ],
-            ),
+            DaySwitcher(name: 'classes', day: _chosen, onChanged: (day) => setState(() => _chosen = day)),
             const SizedBox(height: 8),
             ...switch (classes) {
               AsyncData(value: []) => [Text(l10n.deskClassesNoneThisDay, style: textTheme.bodyMedium)],

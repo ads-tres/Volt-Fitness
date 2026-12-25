@@ -85,7 +85,11 @@ Future<void> openScanner(WidgetTester tester) async {
 /// Scrolls until [finder] is built and in the middle of the screen.
 Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+    // Not a row of tabs or days above the list.
+    final list = find.byWidgetPredicate(
+      (widget) => widget is Scrollable && axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
+    );
+    await tester.scrollUntilVisible(finder, 200, scrollable: list.first);
   }
   await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
   await tester.pumpAndSettle();
