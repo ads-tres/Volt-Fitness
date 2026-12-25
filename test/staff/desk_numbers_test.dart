@@ -87,6 +87,7 @@ void main() {
     expect((week.checkInsByHour[6], week.checkInsByHour[18], week.checkInsByHour[12]), (12, 20, 0));
     expect(week.money?.net.amountMinor, 400000);
     expect(week.money?.byMethod['telebirr']?.amountMinor, 300000);
+    expect((week.money?.takenAtTheShop, week.money?.productsRunningLow), (null, 0), reason: 'an older API leaves them out');
     expect((week.money?.openLinks, week.money?.refundsNeededAmount.amountMinor), (2, 150000));
     expect((week.owed?.total.amountMinor, week.owed?.members), (100000, 1));
     expect((week.toCall.single.name, week.toCall.single.visitsLeft), ('Hana Girma', 1));
@@ -98,6 +99,7 @@ void main() {
     expect((today.letIn, today.turnedAway), (1, 1), reason: 'the two seeded check-ins at Main Branch');
     expect(today.turnedAwayByReason, [('OUTSIDE_HOURS', 1)]);
     expect(today.money, isNotNull);
+    expect((today.money?.takenAtTheShop?.amountMinor, today.money?.productsRunningLow), (0, 1), reason: 'one gym towel left');
     expect(today.toCall.first.balanceDue?.amountMinor, 100000);
 
     final receptionist = await desk(phone: FakeFrontDesk.twoGymsPhone);

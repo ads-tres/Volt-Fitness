@@ -43,6 +43,7 @@ import '../../scan/data/scan_outbox.dart';
 import '../../scan/domain/desk_check_in.dart';
 import '../../scan/presentation/check_in_result.dart';
 import '../../scan/presentation/scan_page.dart';
+import '../../shop/presentation/sell_products_sheet.dart';
 import '../../training/data/desk_training_repository.dart';
 import '../../training/presentation/member_training_tile.dart';
 import '../../training/presentation/sell_training_sheet.dart';
@@ -349,6 +350,14 @@ class _Actions extends ConsumerWidget {
             onPressed: () => showSellClassPassSheet(context, member, onChanged: onChanged),
             icon: const Icon(Icons.confirmation_number_outlined, size: 18),
             label: Text(l10n.deskSellClassPass),
+          ),
+        if (roles.maySell)
+          OutlinedButton.icon(
+            key: const Key('member-page-sell-products'),
+            style: style,
+            onPressed: () => sellProducts(context, member: member, onSold: onChanged),
+            icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+            label: Text(l10n.shopSell),
           ),
         if (roles.maySell)
           OutlinedButton.icon(

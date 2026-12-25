@@ -542,6 +542,28 @@ in the app, and about a new client, open the training, and **Personal
 training** is in the notification choices. The packages, trainers' pay and
 refunds stay in the staff panel.
 
+**The desk shop.** **Shop** in the menu (the gym platform's ADR 0073) sells
+water, protein bars, towels and the like, for everyone but trainers.
+
+- **Sales** lists them, the newest first (`GET shop-sales`), with
+  **Walk-ins** and **Voided** beside it.
+- **Sell products**, there and on the member page, takes products from the
+  desk's branch, each with how many are left (`GET stock`), and who buys: a
+  walk-in, or a member found by name or phone. It is paid now in cash or by
+  transfer, or put on an invoice for a member to pay later, with a due date
+  if there is one (`POST shop-sales`). Cash goes in the seller's drawer.
+- A sale opens with what was sold and its receipt or invoice. Owners and
+  managers void one with a reason (`POST shop-sales/{id}/void`), which voids
+  its payment or cancels its invoice, and puts the products back.
+- **Stock** shows how many of each product are left at each branch, and which
+  are **Running low**. **Receive delivery** adds what came in at the desk's
+  branch (`POST stock/deliveries`). Owners and managers **Count** a product
+  (`POST stock/counts`), and see how many are missing.
+
+Accountants look without changing anything. Numbers shows what the shop took,
+of the money taken, and how many products run low. The products themselves,
+with their prices, the stock ledger and the reports stay in the staff panel.
+
 **Leads and free trials.** **Leads** in the menu (the gym platform's ADR
 0075) are people who asked about joining, for owners, managers and
 receptionists: those at their branches and those who named none. It opens
@@ -603,8 +625,8 @@ page** on a check-in result, opens everything about them in one place:
 - **Header:** their photo (tap to take or remove), phone (tap to call),
   status and plan, discount group, what they owe, and when they joined.
 - **Actions:** **Check in**, **Take payment**, **Sell a plan**, **Sell
-  training**, **Sell class pass**, **Raise invoice** and **Membership**, as
-  their role allows.
+  training**, **Sell class pass**, **Sell products**, **Raise invoice** and
+  **Membership**, as their role allows.
 - **Lists:** every membership with its freezes, their personal training,
   their class passes, their invoices, their payments and what each was for
   (`GET payments?member_id=`, not for trainers) and their visits (`GET
@@ -730,7 +752,10 @@ took 2,000 ETB since their last count and the receptionist 1,500, of which
 they handed the owner 1,000 this morning, for the owner to confirm. Cash
 taken at the desk adds to it, and yesterday's two counts are there: the
 receptionist's 50 ETB short and not checked, and the owner's, checked. The
-links to receipts and slips lead nowhere in the fake.
+links to receipts and slips lead nowhere in the fake. The shop at Main Branch
+has 22 waters (25 ETB), 9 protein bars (120 ETB), 12 sports drinks (60 ETB)
+and one gym towel (350 ETB), which runs low; Bole Branch has 10 waters.
+Yesterday a walk-in bought two waters, and a sports drink was brought back.
 Month by month comes from fixed figures that grow each month, about half
 of them at one branch; the receptionist gets none and the accountant only
 money. Every plan has 7 freeze days; Hana has a

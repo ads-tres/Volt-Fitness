@@ -16,6 +16,7 @@ abstract final class StaffRoutes {
   static const training = '/training';
   static const trainerHours = '/trainer-hours';
   static const leads = '/leads';
+  static const shop = '/shop';
   static const notificationSettings = '/notification-settings';
 
   /// Cash handed over or banked: `/cash/handovers/{id}`.
@@ -29,6 +30,9 @@ abstract final class StaffRoutes {
 
   /// Someone who asked about joining: `/leads/{id}`.
   static String lead(int id) => '/leads/$id';
+
+  /// One sale at the desk shop: `/shop/sales/{id}`.
+  static String shopSale(int id) => '/shop/sales/$id';
 
   /// One member's page: `/member/{id}`.
   static String member(int id) => '/member/$id';

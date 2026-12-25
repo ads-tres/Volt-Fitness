@@ -5974,6 +5974,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cash handed to you'**
   String get deskTopicCash;
+
+  /// No description provided for @shopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop'**
+  String get shopTitle;
+
+  /// No description provided for @shopSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get shopSales;
+
+  /// No description provided for @shopStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get shopStock;
+
+  /// No description provided for @shopSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell products'**
+  String get shopSell;
+
+  /// No description provided for @shopSellBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Products from the shop, to a member or a walk-in. The stock at {branch} goes down.'**
+  String shopSellBody(String branch);
+
+  /// No description provided for @shopSellToBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Products from the shop for {name}. The stock at {branch} goes down.'**
+  String shopSellToBody(String name, String branch);
+
+  /// No description provided for @shopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get shopProducts;
+
+  /// No description provided for @shopLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{none left} other{{count} left}}'**
+  String shopLeft(int count);
+
+  /// No description provided for @shopNoProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'No products yet. An owner adds what the desk sells in the staff panel.'**
+  String get shopNoProducts;
+
+  /// No description provided for @shopBuyer.
+  ///
+  /// In en, this message translates to:
+  /// **'Who buys'**
+  String get shopBuyer;
+
+  /// No description provided for @shopWalkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-in'**
+  String get shopWalkIn;
+
+  /// No description provided for @shopChooseMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a member'**
+  String get shopChooseMember;
+
+  /// No description provided for @shopHowPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'How it is paid'**
+  String get shopHowPaid;
+
+  /// No description provided for @shopPayLater.
+  ///
+  /// In en, this message translates to:
+  /// **'On an invoice, to pay later'**
+  String get shopPayLater;
+
+  /// No description provided for @shopTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{items, plural, =0{Add a product to see the total.} =1{Total {total}, 1 item} other{Total {total}, {items} items}}'**
+  String shopTotal(int items, String total);
+
+  /// No description provided for @shopSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale {sale} of {total} recorded.'**
+  String shopSold(String sale, String total);
+
+  /// No description provided for @shopSoldLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale {sale} of {total} recorded. It is on an invoice for {name} to pay later.'**
+  String shopSoldLater(String sale, String total, String name);
+
+  /// No description provided for @shopSaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale {sale}'**
+  String shopSaleTitle(String sale);
+
+  /// No description provided for @shopWalkIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-ins'**
+  String get shopWalkIns;
+
+  /// No description provided for @shopVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided'**
+  String get shopVoided;
+
+  /// No description provided for @shopSalesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No shop sales here.'**
+  String get shopSalesNone;
+
+  /// No description provided for @shopOnInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'On invoice {number}'**
+  String shopOnInvoice(String number);
+
+  /// No description provided for @shopSoldTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold to'**
+  String get shopSoldTo;
+
+  /// No description provided for @shopSoldBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold by'**
+  String get shopSoldBy;
+
+  /// No description provided for @shopSoldOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold on'**
+  String get shopSoldOn;
+
+  /// No description provided for @shopVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Void sale'**
+  String get shopVoid;
+
+  /// No description provided for @shopVoidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Void sale {sale}?'**
+  String shopVoidTitle(String sale);
+
+  /// No description provided for @shopVoidPaidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its payment is voided and the products go back into stock.'**
+  String get shopVoidPaidBody;
+
+  /// No description provided for @shopVoidLaterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its invoice is cancelled and the products go back into stock. Only while nothing is paid on the invoice.'**
+  String get shopVoidLaterBody;
+
+  /// No description provided for @shopVoidDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale voided. The products are back in stock.'**
+  String get shopVoidDone;
+
+  /// No description provided for @shopRunningLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Running low'**
+  String get shopRunningLow;
+
+  /// No description provided for @shopNothingLow.
+  ///
+  /// In en, this message translates to:
+  /// **'No product is running low.'**
+  String get shopNothingLow;
+
+  /// No description provided for @shopReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive delivery'**
+  String get shopReceive;
+
+  /// No description provided for @shopReceiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How many came of each product at {branch}. Its stock there goes up by that.'**
+  String shopReceiveBody(String branch);
+
+  /// No description provided for @shopReceiveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier, invoice number (optional)'**
+  String get shopReceiveNote;
+
+  /// No description provided for @shopReceiveNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one product and how many came.'**
+  String get shopReceiveNothing;
+
+  /// No description provided for @shopReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delivery of 1 product received.} other{Delivery of {count} products received.}}'**
+  String shopReceived(int count);
+
+  /// No description provided for @shopCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get shopCount;
+
+  /// No description provided for @shopCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count {product}'**
+  String shopCountTitle(String product);
+
+  /// No description provided for @shopCountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How many are on the shelf at {branch}. The difference from the {expected} expected is recorded, and in the money log; a shortfall is flagged.'**
+  String shopCountBody(String branch, String expected);
+
+  /// No description provided for @shopCountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how many there are, such as 12.'**
+  String get shopCountInvalid;
+
+  /// No description provided for @shopCountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} missing'**
+  String shopCountShort(int count);
+
+  /// No description provided for @shopCountOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more than expected'**
+  String shopCountOver(int count);
+
+  /// No description provided for @shopCountDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted {count} · {difference}'**
+  String shopCountDone(int count, String difference);
+
+  /// No description provided for @numbersShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Of that, taken at the shop'**
+  String get numbersShop;
+
+  /// No description provided for @numbersLowStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Products running low'**
+  String get numbersLowStock;
+
+  /// No description provided for @numbersSeeShop.
+  ///
+  /// In en, this message translates to:
+  /// **'See the shop'**
+  String get numbersSeeShop;
 }
 
 class _AppLocalizationsDelegate
