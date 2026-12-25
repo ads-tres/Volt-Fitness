@@ -14,7 +14,8 @@ import '../core/network/api_headers.dart';
 /// Sign in with [staffPhone] (Demo Gym, both branches), [twoGymsPhone]
 /// (Demo Gym's Main Branch, and Bole Fitness) or [accountantPhone] (Demo
 /// Gym's Main Branch, who may not add members) or [trainerPhone] (Dawit
-/// Tesfaye, who teaches Spinning at Main Branch), password [password].
+/// Tesfaye, who teaches Spinning at Main Branch and trains Meron), password
+/// [password].
 ///
 /// Any GQ1 code lets Hana Girma in; one with `EXPIRED` in it is Tigist
 /// Haile's ended membership, and one with `OWES` lets Abebe Kebede in with
@@ -24,7 +25,8 @@ import '../core/network/api_headers.dart';
 /// later are recorded at the time they were made, flagged for review when
 /// the fake would have decided otherwise.
 /// At the desk, Tigist is turned away and anyone else let in. Meron Bekele's
-/// plan is paid, but they owe on training, a class pass and two invoices. Today's list
+/// plan is paid, but they owe on training, a class pass and two invoices. Dawit has a
+/// session of Meron's to mark this morning, and one they asked for in the app. Today's list
 /// holds every check-in made here, newest first, after two from earlier.
 ///
 /// The inbox starts with one unread message of each staff type at each gym;
@@ -175,7 +177,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return switch ((options.method, path)) {
       ('GET', '/branches') => _json(200, {'data': _branches(phone, gym)}),
       ('GET', '/plans') => _planList(phone, gym),
-      ('GET', '/payments' || '/training-packs' || '/invoices' || '/payment-links') when phone == trainerPhone => _json(403, {
+      ('GET', '/payments' || '/invoices' || '/payment-links') when phone == trainerPhone => _json(403, {
         'message': 'This action is unauthorized.',
       }),
       ('GET', '/payments') => _payments(options),
@@ -224,10 +226,40 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('POST', final path) when _payPath.hasMatch(path) => _pay(options, phone, gym, _dueAt(_payPath.firstMatch(path)!)),
       ('POST', final path) when _linkPath.hasMatch(path) => _openLink(options, phone, gym, _dueAt(_linkPath.firstMatch(path)!)),
       ('GET', '/payment-links') => _openLinks(options),
-      ('GET', '/training-packs') => _json(200, {'data': _duesOf(options, 'training-packs')}),
+      ('GET', '/staff') => _staffList(options, phone),
+      ('GET', '/training-packages') => _packageList(options),
+      ('GET', '/training-packs') => _trainingList(options, phone, gym),
+      ('POST', '/training-packs') => _sellTraining(options, phone, gym),
+      ('GET', final path) when RegExp(r'^/training-packs/\d+$').hasMatch(path) => _onTraining(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (training) => _json(200, {'data': _trainingJson(training, phone)}),
+      ),
+      ('GET', final path) when RegExp(r'^/training-packs/\d+/free-times$').hasMatch(path) => _onTraining(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (training) => _freeTimes(options, training),
+      ),
+      ('POST', final path) when RegExp(r'^/training-packs/\d+/(sessions|cancel)$').hasMatch(path) => _onTraining(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (training) =>
+            path.endsWith('/cancel') ? _cancelTraining(options, phone, training) : _bookSession(options, phone, training),
+      ),
+      ('GET', '/training-sessions') => _sessionList(options, phone, gym),
+      ('POST', final path) when RegExp(r'^/training-sessions/\d+/(done|no-show|confirm|decline|cancel)$').hasMatch(path) =>
+        _changeSession(phone, gym, int.parse(path.split('/')[2]), path.split('/')[3]),
+      ('GET', final path) when RegExp(r'^/trainers/\d+/hours$').hasMatch(path) => _hours(int.parse(path.split('/')[2])),
+      ('PUT', final path) when RegExp(r'^/trainers/\d+/hours$').hasMatch(path) => _setHours(options, phone, int.parse(path.split('/')[2])),
+      ('GET', '/trainer-time-off') => _timeOffList(options, phone),
+      ('POST', '/trainer-time-off') => _addTimeOff(options, phone),
+      ('DELETE', final path) when RegExp(r'^/trainer-time-off/\d+$').hasMatch(path) => _removeTimeOff(phone, int.parse(path.split('/')[2])),
       ('GET', '/class-passes') => phone == trainerPhone
           ? _json(403, {'message': 'This action is unauthorized.'})
-          : _json(200, {'data': _duesOf(options, 'class-passes')}),
+          : _json(200, {'data': _passesOf(options)}),
       ('GET', '/class-pass-types') => _passTypeList(options),
       ('POST', '/class-passes') => _sellClassPass(options, phone, gym),
       ('POST', final path) when RegExp(r'^/class-passes/\d+/cancel$').hasMatch(path) => _cancelClassPass(options, phone, int.parse(path.split('/')[2])),
@@ -315,11 +347,12 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// training, class pass and invoices, one of them overdue. Invoices raised
   /// at the desk join them.
   late final _otherDues = <_FakeDue>[
-    _FakeDue(kind: 'training-packs', id: 601, memberId: 4, name: '10 sessions', priceMinor: 500000, owedMinor: 200000, startsOn: _inDays(-20), endsOn: _inDays(40)),
+    _FakeTraining(id: 601, memberId: 4, package: _packages[1], trainer: _dawit, owedMinor: 200000, startsOn: _inDays(-20), endsOn: _inDays(39)),
     _FakeClassPass(id: 51, memberId: 4, type: _passTypes[1], priceMinor: 100000, owedMinor: 60000, startsOn: _inDays(-10), endsOn: _inDays(19), usedBefore: 2),
     _FakeInvoice(id: 304, number: 4, memberId: 4, lines: [_line(1, 'Locker for a month', 1, 30000)], owedMinor: 0, startsOn: _inDays(-45), dueOn: _inDays(-38)),
     _FakeInvoice(id: 309, number: 9, memberId: 4, lines: [_line(1, 'Locker for a month', 1, 30000), _line(2, 'Towel', 2, 5000)], owedMinor: 30000, startsOn: _inDays(-15), dueOn: _inDays(-8), repeats: true),
     _FakeInvoice(id: 312, number: 12, memberId: 4, lines: [_line(null, 'A lost locker key', 1, 15000)], owedMinor: 15000, startsOn: _inDays(-1), dueOn: _inDays(6), note: 'Lost on Monday.'),
+    _FakeTraining(id: 602, memberId: 3, package: _packages[0], trainer: _sara, owedMinor: 0, startsOn: _inDays(-10), endsOn: _inDays(19)),
   ];
 
   DateTime _inDays(int days) => _todayDate.add(Duration(days: days));
@@ -781,29 +814,26 @@ final class FakeFrontDesk implements HttpClientAdapter {
     });
   }
 
-  // Training, class passes and invoices
+  // Class passes and invoices
 
-  /// A member's training or class passes, newest first.
-  List<Map<String, Object?>> _duesOf(RequestOptions options, String kind) {
+  /// A member's class passes, newest first.
+  List<Map<String, Object?>> _passesOf(RequestOptions options) {
     final memberId = int.tryParse('${options.queryParameters['member_id'] ?? ''}');
     return [
-      for (final due in _otherDues.reversed)
-        if (due.kind == kind && (memberId == null || due.memberId == memberId))
+      for (final pass in _otherDues.reversed.whereType<_FakeClassPass>())
+        if (memberId == null || pass.memberId == memberId)
           {
-            'id': due.id,
-            'member': _memberJson(due.memberId),
-            if (kind == 'training-packs') 'package': {'id': 1, 'name': due.name},
-            if (kind == 'training-packs') 'trainer': {'id': 4, 'name': 'Dawit Tesfaye'},
-            if (due is _FakeClassPass) ..._passJson(due),
+            'id': pass.id,
+            'member': _memberJson(pass.memberId),
+            ..._passJson(pass),
             'branch': _branch(1, 'MAIN', 'Main Branch'),
-            'status': 'active',
-            'starts_on': _iso(due.startsOn),
-            'ends_on': _iso(due.endsOn!),
-            'price': _money(due.priceMinor),
-            'amount_paid': _money(due.priceMinor - due.owedMinor),
-            'balance_due': _money(due.cancelReason == null ? due.owedMinor : 0),
-            'cancelled': due.cancelReason == null ? null : {'at': _now().toUtc().toIso8601String(), 'reason': due.cancelReason},
-            if (due is _FakeClassPass) 'status': _passStatus(due),
+            'status': _passStatus(pass),
+            'starts_on': _iso(pass.startsOn),
+            'ends_on': _iso(pass.endsOn!),
+            'price': _money(pass.priceMinor),
+            'amount_paid': _money(pass.priceMinor - pass.owedMinor),
+            'balance_due': _money(pass.cancelReason == null ? pass.owedMinor : 0),
+            'cancelled': pass.cancelReason == null ? null : {'at': _now().toUtc().toIso8601String(), 'reason': pass.cancelReason},
           },
     ];
   }
@@ -994,10 +1024,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
     // Classes over before today are marked already.
     final past = day < 0 ? 'attended' : 'booked';
     return [
-      _FakeClass(id: first + 1, type: _yoga, branchId: 1, startsAt: at(7), minutes: 60, capacity: 12, trainer: (id: 5, name: 'Sara Alemu'), room: 'Studio', cancelReason: day == 1 ? 'Sara is ill.' : null)
+      _FakeClass(id: first + 1, type: _yoga, branchId: 1, startsAt: at(7), minutes: 60, capacity: 12, trainer: _sara, room: 'Studio', cancelReason: day == 1 ? 'Sara is ill.' : null)
         ..places.addAll([place(1, inTheApp: true, status: past), place(3, status: past)]),
-      _FakeClass(id: first + 2, type: _yoga, branchId: 2, startsAt: at(17), minutes: 60, capacity: 12, trainer: (id: 5, name: 'Sara Alemu')),
-      _FakeClass(id: first + 3, type: _spinning, branchId: 1, startsAt: at(18), minutes: 45, capacity: 10, trainer: (id: 4, name: 'Dawit Tesfaye'), room: 'Bike room')
+      _FakeClass(id: first + 2, type: _yoga, branchId: 2, startsAt: at(17), minutes: 60, capacity: 12, trainer: _sara),
+      _FakeClass(id: first + 3, type: _spinning, branchId: 1, startsAt: at(18), minutes: 45, capacity: 10, trainer: _dawit, room: 'Bike room')
         ..places.add(place(4, inTheApp: true, status: past)),
       _FakeClass(id: first + 4, type: _zumba, branchId: 1, startsAt: at(19, 30), minutes: 45, capacity: 2)
         ..places.addAll([place(1, inTheApp: true, status: past), place(3, status: past), if (day >= 0) place(4, inTheApp: true, status: 'waiting')]),
@@ -1060,6 +1090,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     final page = int.tryParse('${query['page'] ?? ''}') ?? 1;
     return _json(200, {
       'data': [for (final groupClass in found.skip((page - 1) * 50).take(50)) _classJson(groupClass)],
+      'links': {'next': found.length > page * 50 ? '?page=${page + 1}' : null},
       'meta': {'current_page': page, 'last_page': found.isEmpty ? 1 : (found.length / 50).ceil(), 'total': found.length},
     });
   }
@@ -1255,7 +1286,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   };
 
   ResponseBody _onePass(_FakeClassPass pass, {int status = 200}) => _json(status, {
-    'data': _duesOf(RequestOptions(), 'class-passes').firstWhere((each) => each['id'] == pass.id),
+    'data': _passesOf(RequestOptions()).firstWhere((each) => each['id'] == pass.id),
   });
 
   ResponseBody _sellClassPass(RequestOptions options, String phone, String gym) {
@@ -1296,6 +1327,448 @@ final class FakeFrontDesk implements HttpClientAdapter {
     pass.cancelReason = reason;
     _links.removeWhere((_, link) => link.due == pass);
     return _onePass(pass);
+  }
+
+  // Personal training
+
+  static const _dawit = (id: 4, name: 'Dawit Tesfaye'), _sara = (id: 5, name: 'Sara Alemu');
+
+  static const _packages = [
+    _FakePackage(id: 2, name: '5 sessions', sessions: 5, days: 30, priceMinor: 300000),
+    _FakePackage(id: 1, name: '10 sessions', sessions: 10, days: 60, priceMinor: 500000),
+  ];
+
+  /// Every session, oldest first. Meron's with Dawit: two already used, one
+  /// from yesterday and one of 08:00 today to mark, one booked for tomorrow
+  /// and one asked for in the app. Hana's with Sara is this evening.
+  late final _sessions = <_FakeSession>[
+    _FakeSession(id: 801, training: _trainingAt(601), startsAt: _at(-5, 17), minutes: 60, status: 'no_show'),
+    _FakeSession(id: 802, training: _trainingAt(601), startsAt: _at(-2, 17), minutes: 60, status: 'done'),
+    _FakeSession(id: 803, training: _trainingAt(601), startsAt: _at(-1, 17), minutes: 60, status: 'booked'),
+    _FakeSession(id: 804, training: _trainingAt(601), startsAt: _at(0, 8), minutes: 60, status: 'booked', note: 'Legs and core'),
+    _FakeSession(id: 805, training: _trainingAt(601), startsAt: _at(1, 16), minutes: 60, status: 'booked'),
+    _FakeSession(id: 806, training: _trainingAt(601), startsAt: _at(2, 16), minutes: 60, status: 'requested', note: 'My back is still sore.'),
+    _FakeSession(id: 807, training: _trainingAt(602), startsAt: _at(0, 17), minutes: 45, status: 'booked'),
+  ];
+
+  /// Dawit works weekday mornings and afternoons and Saturday morning; Sara
+  /// whenever the branch is open, here from 06:00 to 21:00.
+  final _trainerHours = <int, List<_FakeWindow>>{
+    4: [
+      for (var weekday = 1; weekday <= 5; weekday++) ...[
+        (weekday: weekday, branchId: 1, startsAt: '07:00', endsAt: '11:00'),
+        (weekday: weekday, branchId: 1, startsAt: '15:00', endsAt: '19:00'),
+      ],
+      (weekday: 6, branchId: 1, startsAt: '08:00', endsAt: '12:00'),
+    ],
+    5: [],
+  };
+
+  late final _timeOff = <_FakeTimeOff>[
+    (id: 71, trainerId: 4, startsOn: _inDays(20), endsOn: _inDays(22), reason: 'Family visit'),
+  ];
+
+  _FakeTraining _trainingAt(int id) => _otherDues.whereType<_FakeTraining>().firstWhere((training) => training.id == id);
+
+  DateTime _at(int day, int hour) {
+    final date = _inDays(day);
+    return DateTime(date.year, date.month, date.day, hour);
+  }
+
+  Iterable<_FakeSession> _sessionsOf(_FakeTraining training) => _sessions.where((session) => session.training == training);
+  int _sessionsUsed(_FakeTraining training) =>
+      _sessionsOf(training).where((session) => session.status == 'done' || session.status == 'no_show').length;
+  int _sessionsHeld(_FakeTraining training) => _sessionsOf(training).where((session) => session.holds).length;
+  int _sessionsLeft(_FakeTraining training) =>
+      (training.package.sessions - _sessionsUsed(training) - _sessionsHeld(training)).clamp(0, training.package.sessions);
+
+  String _trainingStatus(_FakeTraining training) => training.cancelReason != null
+      ? 'cancelled'
+      : _sessionsUsed(training) >= training.package.sessions
+      ? 'used_up'
+      : _todayDate.isAfter(training.endsOn!)
+      ? 'expired'
+      : _todayDate.isBefore(training.startsOn)
+      ? 'upcoming'
+      : 'active';
+
+  /// The gym's staff, for owners and managers.
+  ResponseBody _staffList(RequestOptions options, String phone) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    Map<String, Object?> staff(int id, String name, String role, {bool everywhere = false}) => {
+      'id': id,
+      'name': name,
+      'phone': '+25191100000$id',
+      'email': null,
+      'role': role,
+      'works_at_all_branches': everywhere,
+      'branches': everywhere ? <Object?>[] : [_branch(1, 'MAIN', 'Main Branch')],
+      'invite_pending': false,
+      'archived_at': null,
+      'added_at': '2026-09-01T07:00:00Z',
+    };
+    return _paged(options, [
+      staff(1, 'Demo Owner', 'owner', everywhere: true),
+      staff(2, 'Demo Receptionist', 'receptionist'),
+      staff(3, 'Demo Accountant', 'accountant'),
+      staff(_dawit.id, _dawit.name, 'trainer'),
+      staff(_sara.id, _sara.name, 'trainer', everywhere: true),
+    ]);
+  }
+
+  ResponseBody _packageList(RequestOptions options) => _json(200, {
+    'data': [
+      for (final package in _packages)
+        {
+          'id': package.id,
+          'name': package.name,
+          'description': null,
+          'sessions_count': package.sessions,
+          'valid_days': package.days,
+          'price': _money(package.priceMinor),
+          'price_per_session': _money(package.priceMinor ~/ package.sessions),
+          'branch_ids': null,
+        },
+    ],
+  });
+
+  /// Training as the API shows it: a trainer isn't told its money.
+  Map<String, Object?> _trainingJson(_FakeTraining training, String phone) {
+    final seesMoney = phone != trainerPhone;
+    final cancelled = training.cancelReason != null;
+    return {
+      'id': training.id,
+      'member': _memberJson(training.memberId),
+      'package': {'id': training.package.id, 'name': training.package.name},
+      'trainer': {'id': training.trainer.id, 'name': training.trainer.name},
+      'branch': _branch(1, 'MAIN', 'Main Branch'),
+      'status': _trainingStatus(training),
+      'starts_on': _iso(training.startsOn),
+      'ends_on': _iso(training.endsOn!),
+      'sessions': {
+        'count': training.package.sessions,
+        'used': _sessionsUsed(training),
+        'booked': _sessionsHeld(training),
+        'left_to_book': _sessionsLeft(training),
+      },
+      'price': seesMoney ? _money(training.priceMinor) : null,
+      'list_price': seesMoney ? _money(training.package.priceMinor) : null,
+      'discount_reason': seesMoney ? training.discountReason : null,
+      'amount_paid': seesMoney ? _money(training.priceMinor - training.owedMinor) : null,
+      'balance_due': seesMoney ? _money(cancelled ? 0 : training.owedMinor) : null,
+      'cancelled': cancelled ? {'at': _now().toUtc().toIso8601String(), 'reason': training.cancelReason} : null,
+    };
+  }
+
+  /// Everyone sees the training at Demo Gym, a trainer their own.
+  bool _seesTraining(String phone, String gym, _FakeTraining training) =>
+      gym == 'demo-gym' && (phone != trainerPhone || training.trainer.id == _staffId(phone));
+
+  /// Members' training, newest first.
+  ResponseBody _trainingList(RequestOptions options, String phone, String gym) {
+    final query = options.queryParameters;
+    final memberId = int.tryParse('${query['member_id'] ?? ''}');
+    return _json(200, {
+      'data': [
+        for (final training in _otherDues.reversed.whereType<_FakeTraining>())
+          if (_seesTraining(phone, gym, training) &&
+              (memberId == null || training.memberId == memberId) &&
+              (query['status'] == null || _trainingStatus(training) == query['status']))
+            _trainingJson(training, phone),
+      ],
+    });
+  }
+
+  ResponseBody _onTraining(String phone, String gym, int id, ResponseBody Function(_FakeTraining training) respond) {
+    final training = _otherDues.whereType<_FakeTraining>().where((training) => training.id == id).firstOrNull;
+    if (training == null) return _json(404, {'message': 'Not found.'});
+    if (!_seesTraining(phone, gym, training)) return _json(403, {'message': 'This action is unauthorized.'});
+    return respond(training);
+  }
+
+  ResponseBody _sellTraining(RequestOptions options, String phone, String gym) {
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final package = _packages.where((package) => package.id == body['training_package_id']).firstOrNull;
+    if (package == null || !_members.any((member) => member['id'] == body['member_id'])) return _json(404, {'message': 'Not found.'});
+    if (!_branches(phone, gym).any((branch) => branch['id'] == body['branch_id'])) {
+      return _refuse('branch_id', 'Choose a branch you work at.');
+    }
+    final trainer = [
+      if (body['branch_id'] == 1) _dawit,
+      _sara,
+    ].where((trainer) => trainer.id == body['trainer_staff_id']).firstOrNull;
+    if (trainer == null) return _refuse('trainer_staff_id', 'Choose a trainer who works at this branch.');
+    final startsOn = body['starts_on'] is String ? DateTime.parse(body['starts_on']! as String) : _todayDate;
+    if (startsOn.isBefore(_todayDate)) return _refuse('starts_on', 'Training can start today at the earliest.');
+    final sale = _salePrice(body, package.priceMinor, owner: phone == staffPhone);
+    if (sale.refusal case final refusal?) return refusal;
+    final training = _FakeTraining(
+      id: 601 + _otherDues.whereType<_FakeTraining>().length,
+      memberId: body['member_id']! as int,
+      package: package,
+      trainer: trainer,
+      priceMinor: sale.priceMinor,
+      owedMinor: sale.priceMinor,
+      startsOn: startsOn,
+      endsOn: DateTime(startsOn.year, startsOn.month, startsOn.day + package.days - 1),
+      discountReason: sale.reason,
+    );
+    _otherDues.add(training);
+    return _json(201, {'data': _trainingJson(training, phone)});
+  }
+
+  /// Cancels training; owners only here. Sessions booked on it stay.
+  ResponseBody _cancelTraining(RequestOptions options, String phone, _FakeTraining training) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final reason = '${(options.data as Map?)?['reason'] ?? ''}'.trim();
+    if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
+    if (training.cancelReason != null) return _refuse('training_pack', 'This training is already cancelled.');
+    training.cancelReason = reason;
+    _links.removeWhere((_, link) => link.due == training);
+    return _json(200, {'data': _trainingJson(training, phone)});
+  }
+
+  Map<String, Object?> _sessionJson(_FakeSession session) => {
+    'id': session.id,
+    'training_pack_id': session.training.id,
+    'package': {'id': session.training.package.id, 'name': session.training.package.name},
+    'member': _memberJson(session.training.memberId),
+    'trainer': {'id': session.training.trainer.id, 'name': session.training.trainer.name},
+    'starts_at': _withOffset(session.startsAt),
+    'minutes': session.minutes,
+    'status': session.status,
+    'asked_for_in_the_app': session.id == 806,
+    'note': session.note,
+    'can_mark': session.status == 'booked' && !session.startsAt.isAfter(_now()),
+    'can_answer': session.status == 'requested' && session.startsAt.isAfter(_now()),
+    'earned': null,
+  };
+
+  /// Sessions by start time, 25 a page here (50 in the API).
+  ResponseBody _sessionList(RequestOptions options, String phone, String gym) {
+    final query = options.queryParameters;
+    final from = DateTime.tryParse('${query['from'] ?? ''}');
+    final to = DateTime.tryParse('${query['to'] ?? ''}');
+    final memberId = int.tryParse('${query['member_id'] ?? ''}');
+    final trainerId = int.tryParse('${query['trainer_id'] ?? ''}');
+    final found = [
+      for (final session in _sessions)
+        if (_seesTraining(phone, gym, session.training) &&
+            (from == null || !session.startsAt.isBefore(from)) &&
+            (to == null || session.startsAt.isBefore(DateTime(to.year, to.month, to.day + 1))) &&
+            (memberId == null || session.training.memberId == memberId) &&
+            (trainerId == null || session.training.trainer.id == trainerId) &&
+            (query['status'] == null || session.status == query['status']))
+          session,
+    ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    return _paged(options, [for (final session in found) _sessionJson(session)]);
+  }
+
+  static DateTime _onDay(DateTime day, String time) {
+    final [hour, minute] = time.split(':').map(int.parse).toList();
+    return DateTime(day.year, day.month, day.day, hour, minute);
+  }
+
+  bool _isOff(int trainerId, DateTime at) {
+    final day = DateTime(at.year, at.month, at.day);
+    return _timeOff.any((off) => off.trainerId == trainerId && !day.isBefore(off.startsOn) && !day.isAfter(off.endsOn));
+  }
+
+  /// Why the trainer can't take a session then, in the API's words.
+  String? _trainerRefusal(int trainerId, DateTime startsAt, int minutes) {
+    final endsAt = startsAt.add(Duration(minutes: minutes));
+    if (_isOff(trainerId, startsAt)) return 'The trainer is off that day.';
+    final week = _trainerHours[trainerId] ?? const <_FakeWindow>[];
+    final windows = week.isEmpty
+        ? [('06:00', '21:00')]
+        : [
+            for (final window in week)
+              if (window.weekday == startsAt.weekday && window.branchId == 1) (window.startsAt, window.endsAt),
+          ];
+    final works = windows.any(
+      (window) => !startsAt.isBefore(_onDay(startsAt, window.$1)) && !endsAt.isAfter(_onDay(startsAt, window.$2)),
+    );
+    if (!works) return "The trainer doesn't work at this branch then. Choose one of the free times.";
+    bool clashes(DateTime from, DateTime to) => from.isBefore(endsAt) && to.isAfter(startsAt);
+    if (_sessions.any((each) => each.holds && each.training.trainer.id == trainerId && clashes(each.startsAt, each.endsAt))) {
+      return 'The trainer already has a session then.';
+    }
+    if (_classes.any((each) => each.trainer?.id == trainerId && each.cancelReason == null && clashes(each.startsAt, each.endsAt))) {
+      return 'The trainer is teaching a class then.';
+    }
+    return null;
+  }
+
+  ResponseBody _freeTimes(RequestOptions options, _FakeTraining training) {
+    final day = DateTime.parse('${options.queryParameters['date']}');
+    final minutes = int.parse('${options.queryParameters['minutes']}');
+    return _json(200, {
+      'data': [
+        if (!day.isBefore(training.startsOn) && !day.isAfter(training.endsOn!))
+          for (var slot = 0; slot < 48; slot++)
+            if (DateTime(day.year, day.month, day.day, slot ~/ 2, slot.isOdd ? 30 : 0) case final at
+                when at.isAfter(_now()) && _trainerRefusal(training.trainer.id, at, minutes) == null)
+              _withOffset(at),
+      ],
+    });
+  }
+
+  ResponseBody _bookSession(RequestOptions options, String phone, _FakeTraining training) {
+    if (phone == accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = options.data as Map<String, dynamic>;
+    final minutes = body['minutes'];
+    if (!const {'active', 'upcoming'}.contains(_trainingStatus(training))) {
+      return _refuse('training_pack', 'No more sessions can be booked on this training: it is cancelled, ended or used up.');
+    }
+    if (_sessionsLeft(training) < 1) {
+      return _refuse('training_pack', 'Every session of this training is used or already booked.');
+    }
+    if (!const [30, 45, 60, 90, 120].contains(minutes)) return _refuse('minutes', 'Choose a session length from the list.');
+    final startsAt = DateTime.parse('${body['starts_at']}').toLocal();
+    if (startsAt.isBefore(training.startsOn) || !startsAt.isBefore(training.endsOn!.add(const Duration(days: 1)))) {
+      return _refuse('starts_at', 'Book a session between ${_longDate(training.startsOn)} and ${_longDate(training.endsOn!)}, while the training runs.');
+    }
+    if (_trainerRefusal(training.trainer.id, startsAt, minutes as int) case final refusal?) return _refuse('starts_at', refusal);
+    final session = _FakeSession(
+      id: 801 + _sessions.length,
+      training: training,
+      startsAt: startsAt,
+      minutes: minutes,
+      status: 'booked',
+      note: body['note'] as String?,
+    );
+    _sessions.add(session);
+    return _json(201, {'data': _sessionJson(session)});
+  }
+
+  /// Marks, answers or cancels a session. Accountants only look.
+  ResponseBody _changeSession(String phone, String gym, int id, String action) {
+    final session = _sessions.where((session) => session.id == id).firstOrNull;
+    if (session == null) return _json(404, {'message': 'Not found.'});
+    if (phone == accountantPhone || !_seesTraining(phone, gym, session.training)) {
+      return _json(403, {'message': 'This action is unauthorized.'});
+    }
+    ResponseBody refuse(String message) => _refuse('training_session', message);
+    final started = !session.startsAt.isAfter(_now());
+    switch (action) {
+      case 'done' || 'no-show':
+        if (session.status != 'booked') return refuse("This session isn't booked.");
+        if (!started) return refuse('A session can be marked once it has started.');
+        session.status = action == 'done' ? 'done' : 'no_show';
+      case 'confirm' || 'decline':
+        if (session.status != 'requested') return refuse("This session isn't waiting for an answer.");
+        if (action == 'confirm' && started) return refuse("Choose a time that hasn't passed.");
+        session.status = action == 'confirm' ? 'booked' : 'declined';
+      default:
+        if (!session.holds) return refuse("This session isn't booked.");
+        session.status = 'cancelled';
+    }
+    return _json(200, {'data': _sessionJson(session)});
+  }
+
+  ResponseBody _hours(int trainerId) {
+    final week = _trainerHours[trainerId];
+    if (week == null) return _json(404, {'message': 'Not found.'});
+    return _json(200, {
+      'data': [
+        for (final window in week)
+          {
+            'weekday': window.weekday,
+            'branch_id': window.branchId,
+            'starts_at': window.startsAt,
+            'ends_at': window.endsAt,
+          },
+      ],
+    });
+  }
+
+  ResponseBody _setHours(RequestOptions options, String phone, int trainerId) {
+    if (!_trainerHours.containsKey(trainerId)) return _json(404, {'message': 'Not found.'});
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final week = <_FakeWindow>[
+      for (final window in ((options.data as Map)['hours'] as List<dynamic>).cast<Map<String, dynamic>>())
+        (
+          weekday: window['weekday'] as int,
+          branchId: window['branch_id'] as int,
+          startsAt: window['starts_at'] as String,
+          endsAt: window['ends_at'] as String,
+        ),
+    ];
+    // Times written alike sort and compare as text.
+    for (final (index, window) in week.indexed) {
+      if (window.endsAt.compareTo(window.startsAt) <= 0) {
+        return _refuse('hours', 'Each window must end after it starts, on a weekday.');
+      }
+      if (trainerId == _dawit.id && window.branchId != 1) return _refuse('hours', 'Choose branches the trainer works at.');
+      final overlaps = week.skip(index + 1).any(
+        (other) =>
+            other.weekday == window.weekday &&
+            other.startsAt.compareTo(window.endsAt) < 0 &&
+            window.startsAt.compareTo(other.endsAt) < 0,
+      );
+      if (overlaps) return _refuse('hours', 'Two windows on the same day overlap.');
+    }
+    week.sort((a, b) => a.weekday != b.weekday ? a.weekday - b.weekday : a.startsAt.compareTo(b.startsAt));
+    _trainerHours[trainerId] = week;
+    return _hours(trainerId);
+  }
+
+  Map<String, Object?> _timeOffJson(_FakeTimeOff off) => {
+    'id': off.id,
+    'trainer_staff_id': off.trainerId,
+    'starts_on': _iso(off.startsOn),
+    'ends_on': _iso(off.endsOn),
+    'reason': off.reason,
+  };
+
+  /// Time off from today on; a trainer sees only their own.
+  ResponseBody _timeOffList(RequestOptions options, String phone) {
+    final trainerId = int.tryParse('${options.queryParameters['trainer_id'] ?? ''}');
+    return _json(200, {
+      'data': [
+        for (final off in _timeOff.toList()..sort((a, b) => a.startsOn.compareTo(b.startsOn)))
+          if (!off.endsOn.isBefore(_todayDate) &&
+              (trainerId == null || off.trainerId == trainerId) &&
+              (phone != trainerPhone || off.trainerId == _staffId(phone)))
+            _timeOffJson(off),
+      ],
+    });
+  }
+
+  /// Owners and managers manage everyone's time off, a trainer their own.
+  bool _managesTimeOff(String phone, int trainerId) => phone == staffPhone || trainerId == _staffId(phone);
+
+  ResponseBody _addTimeOff(RequestOptions options, String phone) {
+    final body = options.data as Map<String, dynamic>;
+    final trainerId = body['trainer_staff_id'];
+    if (trainerId is! int || !_trainerHours.containsKey(trainerId)) return _json(404, {'message': 'Not found.'});
+    if (!_managesTimeOff(phone, trainerId)) return _json(403, {'message': 'This action is unauthorized.'});
+    final startsOn = DateTime.parse('${body['starts_on']}');
+    final endsOn = DateTime.parse('${body['ends_on']}');
+    if (endsOn.isBefore(startsOn)) return _refuse('ends_on', "Time off can't end before it starts.");
+    if (startsOn.isBefore(_todayDate)) return _refuse('starts_on', 'Time off can start today at the earliest.');
+    final off = (id: 71 + _timeOffIds++, trainerId: trainerId, startsOn: startsOn, endsOn: endsOn, reason: body['reason'] as String?);
+    _timeOff.add(off);
+    final cancelled = _sessions
+        .where((session) => session.holds && session.training.trainer.id == trainerId && _isOff(trainerId, session.startsAt))
+        .toList();
+    for (final session in cancelled) {
+      session.status = 'cancelled';
+    }
+    return _json(201, {
+      'data': {..._timeOffJson(off), 'cancelled_sessions': cancelled.length},
+    });
+  }
+
+  var _timeOffIds = 1;
+
+  ResponseBody _removeTimeOff(String phone, int id) {
+    final off = _timeOff.where((off) => off.id == id).firstOrNull;
+    if (off == null) return _json(404, {'message': 'Not found.'});
+    if (!_managesTimeOff(phone, off.trainerId)) return _json(403, {'message': 'This action is unauthorized.'});
+    _timeOff.remove(off);
+    return _empty();
   }
 
   // Offline: the door list
@@ -1783,6 +2256,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
       'created_at': _now().subtract(Duration(minutes: minutesAgo)).toUtc().toIso8601String(),
     };
     return [
+      if (phone == trainerPhone)
+        message('9b1d4c6e-0000-4000-8000-000000000007', 'staff_session_asked', 'Session asked for',
+            'Meron Bekele asked for a session in two days at 16:00. Confirm or decline it in Sessions.',
+            {'training_pack_id': '601', 'training_session_id': '806'}, 2),
       message('9b1d4c6e-0000-4000-8000-000000000001', 'staff_online_payment', 'Online payment',
           'Abebe Kebede paid 1,500.00 ETB for Monthly with Chapa.', {'payment_id': '41', 'membership_id': '101'}, 5),
       message('9b1d4c6e-0000-4000-8000-000000000002', 'staff_member_froze', 'Membership frozen in the app',
@@ -1821,7 +2298,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _empty();
   }
 
-  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'classes'];
+  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'training', 'classes', 'offers'];
 
   Map<String, Map<String, bool>> _choices(String phone, String gym) => _preferences.putIfAbsent(
     '$phone|$gym',
@@ -2150,7 +2627,7 @@ abstract interface class _Payable {
 
 typedef _FakeLine = ({int? chargeId, String description, int quantity, int unitMinor});
 
-/// Training or a class pass the fake sold, and what is still owed on it.
+/// Something the fake sold besides memberships, and what is still owed on it.
 base class _FakeDue implements _Payable {
   _FakeDue({
     required this.kind,
@@ -2245,6 +2722,69 @@ final class _FakeClassPass extends _FakeDue {
   final int usedBefore;
   final String? discountReason;
 }
+
+/// Personal training of the fake gym, on sale at both branches.
+final class _FakePackage {
+  const _FakePackage({
+    required this.id,
+    required this.name,
+    required this.sessions,
+    required this.days,
+    required this.priceMinor,
+  });
+
+  final int id;
+  final String name;
+  final int sessions;
+  final int days;
+  final int priceMinor;
+}
+
+/// Training the fake sold with [trainer].
+final class _FakeTraining extends _FakeDue {
+  _FakeTraining({
+    required super.id,
+    required super.memberId,
+    required this.package,
+    required this.trainer,
+    required super.owedMinor,
+    required super.startsOn,
+    required super.endsOn,
+    int? priceMinor,
+    this.discountReason,
+  }) : super(kind: 'training-packs', name: package.name, priceMinor: priceMinor ?? package.priceMinor);
+
+  final _FakePackage package;
+  final ({int id, String name}) trainer;
+  final String? discountReason;
+}
+
+/// A session of training, by the API's session statuses.
+final class _FakeSession {
+  _FakeSession({
+    required this.id,
+    required this.training,
+    required this.startsAt,
+    required this.minutes,
+    required this.status,
+    this.note,
+  });
+
+  final int id;
+  final _FakeTraining training;
+  final DateTime startsAt;
+  final int minutes;
+  final String? note;
+  String status;
+
+  DateTime get endsAt => startsAt.add(Duration(minutes: minutes));
+
+  /// Whether it takes up a session and the trainer's time.
+  bool get holds => status == 'booked' || status == 'requested';
+}
+
+typedef _FakeWindow = ({int weekday, int branchId, String startsAt, String endsAt});
+typedef _FakeTimeOff = ({int id, int trainerId, DateTime startsOn, DateTime endsOn, String? reason});
 
 /// A member's place in a class, by the API's booking statuses.
 final class _FakePlace {

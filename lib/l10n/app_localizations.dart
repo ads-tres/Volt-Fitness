@@ -4714,6 +4714,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The class pass is cancelled.'**
   String get deskClassPassCancelled;
+
+  /// No description provided for @deskMembersTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Members\' training'**
+  String get deskMembersTraining;
+
+  /// No description provided for @deskMembersTrainingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has training running. Sell it from a member\'s page.'**
+  String get deskMembersTrainingNone;
+
+  /// No description provided for @deskSessionsAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked for in the app'**
+  String get deskSessionsAsked;
+
+  /// No description provided for @deskSessionsToMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to mark, from the last two weeks'**
+  String get deskSessionsToMark;
+
+  /// No description provided for @deskSessionsNoneThisDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions this day.'**
+  String get deskSessionsNoneThisDay;
+
+  /// No description provided for @deskSessionMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get deskSessionMarkDone;
+
+  /// No description provided for @deskSessionMarkNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark no-show'**
+  String get deskSessionMarkNoShow;
+
+  /// No description provided for @deskSessionDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name}\'s session done?'**
+  String deskSessionDoneTitle(String name);
+
+  /// No description provided for @deskSessionNoShowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name} a no-show?'**
+  String deskSessionNoShowTitle(String name);
+
+  /// No description provided for @deskSessionMarkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It uses one of their sessions, and can\'t be changed afterwards.'**
+  String get deskSessionMarkBody;
+
+  /// No description provided for @deskSessionMarkedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked done.'**
+  String get deskSessionMarkedDone;
+
+  /// No description provided for @deskSessionMarkedNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked no-show.'**
+  String get deskSessionMarkedNoShow;
+
+  /// No description provided for @deskSessionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get deskSessionConfirm;
+
+  /// No description provided for @deskSessionConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Session confirmed. The member is told.'**
+  String get deskSessionConfirmed;
+
+  /// No description provided for @deskSessionDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get deskSessionDecline;
+
+  /// No description provided for @deskSessionDeclineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline {name}\'s session?'**
+  String deskSessionDeclineTitle(String name);
+
+  /// No description provided for @deskSessionDeclineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The member is told {trainer} can\'t take it, and asks for another time.'**
+  String deskSessionDeclineBody(String trainer);
+
+  /// No description provided for @deskSessionWasDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Session declined. The member is told.'**
+  String get deskSessionWasDeclined;
+
+  /// No description provided for @deskSessionCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The session goes back to their training, and the member is told.'**
+  String get deskSessionCancelBody;
+
+  /// No description provided for @deskWithTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'with {trainer}'**
+  String deskWithTrainer(String trainer);
+
+  /// No description provided for @deskSessionsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions left to book'**
+  String get deskSessionsLeft;
+
+  /// No description provided for @deskBookSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a session'**
+  String get deskBookSession;
+
+  /// No description provided for @deskBookSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A session for {name} with {trainer}'**
+  String deskBookSessionTitle(String name, String trainer);
+
+  /// No description provided for @deskBookOtherDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Another day'**
+  String get deskBookOtherDay;
+
+  /// No description provided for @deskSessionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A note for the trainer, such as what to work on'**
+  String get deskSessionNote;
+
+  /// No description provided for @deskBookSessionAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Book {day}, {time}'**
+  String deskBookSessionAt(String day, String time);
+
+  /// No description provided for @deskSessionBookedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Session booked for {day}, {time}. The member is told.'**
+  String deskSessionBookedFor(String day, String time);
+
+  /// No description provided for @deskSellTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell training'**
+  String get deskSellTraining;
+
+  /// No description provided for @deskSellTrainingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal training for {name}'**
+  String deskSellTrainingTitle(String name);
+
+  /// No description provided for @deskSellTrainingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions with a trainer of this branch. Payment comes next.'**
+  String get deskSellTrainingBody;
+
+  /// No description provided for @deskNoTrainingPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'No training is on sale at this branch. Add a package in the staff panel.'**
+  String get deskNoTrainingPackages;
+
+  /// No description provided for @deskTrainingPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get deskTrainingPackage;
+
+  /// No description provided for @deskPickTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a trainer'**
+  String get deskPickTrainer;
+
+  /// No description provided for @deskTrainersKnownHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Trainers who have training or classes at this branch. An owner or manager sees the others too.'**
+  String get deskTrainersKnownHere;
+
+  /// No description provided for @deskCancelTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel training'**
+  String get deskCancelTraining;
+
+  /// No description provided for @deskCancelTrainingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing more is owed on it and no more sessions are booked. Sessions already booked stay. Any refund is made in the staff panel.'**
+  String get deskCancelTrainingBody;
+
+  /// No description provided for @deskTrainingCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Training cancelled.'**
+  String get deskTrainingCancelled;
+
+  /// No description provided for @deskOpenTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the training'**
+  String get deskOpenTraining;
+
+  /// No description provided for @deskTopicOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled offers given'**
+  String get deskTopicOffers;
+
+  /// No description provided for @deskTrainerHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Trainer hours'**
+  String get deskTrainerHours;
+
+  /// No description provided for @deskMyHours.
+  ///
+  /// In en, this message translates to:
+  /// **'My hours'**
+  String get deskMyHours;
+
+  /// No description provided for @deskMyHoursNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your hours show here once you have training or a class at this branch.'**
+  String get deskMyHoursNone;
+
+  /// No description provided for @deskHoursWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get deskHoursWeek;
+
+  /// No description provided for @deskHoursAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Whenever the branch is open'**
+  String get deskHoursAlways;
+
+  /// No description provided for @deskHoursOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get deskHoursOff;
+
+  /// No description provided for @deskSetHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Set hours'**
+  String get deskSetHours;
+
+  /// No description provided for @deskSetHoursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s hours'**
+  String deskSetHoursTitle(String name);
+
+  /// No description provided for @deskSetHoursBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions are booked only in these hours. Leave every day empty to let them be booked whenever the branch is open.'**
+  String get deskSetHoursBody;
+
+  /// No description provided for @deskHoursAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add hours'**
+  String get deskHoursAdd;
+
+  /// No description provided for @deskHoursRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove these hours'**
+  String get deskHoursRemove;
+
+  /// No description provided for @deskHoursFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get deskHoursFrom;
+
+  /// No description provided for @deskHoursTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get deskHoursTo;
+
+  /// No description provided for @deskHoursSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save hours'**
+  String get deskHoursSave;
+
+  /// No description provided for @deskHoursSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours saved for {name}.'**
+  String deskHoursSaved(String name);
+
+  /// No description provided for @deskTimeOffAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Time off ahead'**
+  String get deskTimeOffAhead;
+
+  /// No description provided for @deskTimeOffNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No time off ahead.'**
+  String get deskTimeOffNone;
+
+  /// No description provided for @deskTimeOffAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add time off'**
+  String get deskTimeOffAdd;
+
+  /// No description provided for @deskTimeOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time off for {name}'**
+  String deskTimeOffTitle(String name);
+
+  /// No description provided for @deskTimeOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions booked or asked for on these days are cancelled, and the members are told. Classes are left without a trainer.'**
+  String get deskTimeOffBody;
+
+  /// No description provided for @deskTimeOffFirstDay.
+  ///
+  /// In en, this message translates to:
+  /// **'First day'**
+  String get deskTimeOffFirstDay;
+
+  /// No description provided for @deskTimeOffLastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Last day'**
+  String get deskTimeOffLastDay;
+
+  /// No description provided for @deskTimeOffReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why, such as a holiday (if you like)'**
+  String get deskTimeOffReason;
+
+  /// No description provided for @deskTimeOffSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No sessions are booked on those days.} =1{1 session on those days will be cancelled.} other{{count} sessions on those days will be cancelled.}}'**
+  String deskTimeOffSessions(int count);
+
+  /// No description provided for @deskTimeOffAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Time off added for {name}.'**
+  String deskTimeOffAdded(String name);
+
+  /// No description provided for @deskTimeOffAddedCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Time off added for {name}. 1 session is cancelled.} other{Time off added for {name}. {count} sessions are cancelled.}}'**
+  String deskTimeOffAddedCancelled(int count, String name);
+
+  /// No description provided for @deskTimeOffRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove time off'**
+  String get deskTimeOffRemove;
+
+  /// No description provided for @deskTimeOffRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The days become working days again. Sessions cancelled for them stay cancelled.'**
+  String get deskTimeOffRemoveBody;
+
+  /// No description provided for @deskTimeOffRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Time off removed.'**
+  String get deskTimeOffRemoved;
 }
 
 class _AppLocalizationsDelegate

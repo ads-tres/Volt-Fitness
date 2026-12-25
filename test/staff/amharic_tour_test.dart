@@ -214,6 +214,72 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('personal training and trainers\' hours fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+
+      Future<void> open(String name, Finder button) async {
+        errors.screen = name;
+        await bringIntoView(tester, button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      errors.screen = 'training: sessions';
+      router(tester).go(StaffRoutes.training);
+      await tester.pumpAndSettle();
+      // Down the list: what scrolls away is unloaded.
+      for (final id in [806, 804, 807, 803]) {
+        await bringIntoView(tester, find.byKey(Key('session-$id')));
+      }
+      for (final (name, button) in [('decline', 'decline-806'), ('mark done', 'done-804'), ('no-show', 'no-show-804')]) {
+        router(tester).go(StaffRoutes.today);
+        await tester.pumpAndSettle();
+        router(tester).go(StaffRoutes.training);
+        await tester.pumpAndSettle();
+        await open(name, find.byKey(Key(button)));
+        await closeTop(tester);
+      }
+      errors.screen = 'members\' training';
+      await tester.tap(find.text(am.deskMembersTraining));
+      await tester.pumpAndSettle();
+
+      errors.screen = 'a member\'s training';
+      router(tester).go(StaffRoutes.memberTraining(601));
+      await tester.pumpAndSettle();
+      await open('book a session', find.byKey(const Key('book-session')));
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await tester.tap(find.byKey(const Key('free-times')), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      await closeTop(tester);
+      for (final id in [806, 805, 804, 803, 802, 801]) {
+        await bringIntoView(tester, find.byKey(Key('session-$id')));
+      }
+      await open('cancel training', find.byKey(const Key('cancel-training')));
+      await closeTop(tester);
+
+      errors.screen = 'sell training';
+      router(tester).go(StaffRoutes.member(2));
+      await tester.pumpAndSettle();
+      await peek(tester, errors, 'sell training', find.byKey(const Key('member-page-sell-training')));
+
+      errors.screen = 'trainer hours';
+      router(tester).go(StaffRoutes.trainerHours);
+      await tester.pumpAndSettle();
+      await open('set hours', find.byKey(const Key('set-hours')));
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await closeTop(tester);
+      await open('remove time off', find.byKey(const Key('remove-time-off-71')));
+      await closeTop(tester);
+      await open('add time off', find.byKey(const Key('add-time-off')));
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await closeTop(tester);
+      errors.expectNoOverflow();
+    });
+
     testWidgets('search, the member page and every member sheet fit in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       await startDesk(tester, language: 'am', textScale: textScale);

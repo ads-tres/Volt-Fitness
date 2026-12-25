@@ -139,7 +139,13 @@ class _MessageSheet extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final panel = message.type == StaffMessage.membersToCall ? _panel(ref) : null;
     // What it is about, when the desk has a page for it.
+    final trainingId = StaffMessage.aboutTraining.contains(message.type) ? message.idOf('training_pack_id') : null;
     final opens = switch ((message.type, message.idOf('member_id'), message.idOf('group_class_id'))) {
+      _ when trainingId != null => (
+        l10n.deskOpenTraining,
+        Icons.fitness_center_rounded,
+        StaffRoutes.memberTraining(trainingId),
+      ),
       (StaffMessage.turnedAway, final memberId?, _) => (
         l10n.memberOpenPage,
         Icons.person_rounded,
