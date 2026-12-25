@@ -15,6 +15,7 @@ import '../../../../core/money/money.dart';
 import '../../../../core/time/clock.dart' as clock;
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
+import '../../../core/quantity_stepper.dart';
 import '../../payments/data/desk_payments_repository.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_invoices_repository.dart';
@@ -229,22 +230,12 @@ class _RaiseInvoiceSheetState extends ConsumerState<RaiseInvoiceSheet> {
                   style: textTheme.bodyMedium,
                 ),
               ),
-              IconButton(
-                key: Key('line-fewer-$index'),
-                tooltip: line.quantity == 1 ? l10n.deskInvoiceRemoveLine : l10n.deskInvoiceFewer,
-                onPressed: _raising
-                    ? null
-                    : line.quantity == 1
-                    ? () => _remove(line)
-                    : () => setState(() => line.quantity--),
-                icon: Icon(line.quantity == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded),
-              ),
-              Text('${line.quantity}', key: Key('line-quantity-$index'), style: textTheme.titleSmall),
-              IconButton(
-                key: Key('line-more-$index'),
-                tooltip: l10n.deskInvoiceMore,
-                onPressed: _raising || line.quantity == _mostOfOne ? null : () => setState(() => line.quantity++),
-                icon: const Icon(Icons.add_rounded),
+              QuantityStepper(
+                name: index,
+                quantity: line.quantity,
+                most: _mostOfOne,
+                onChanged: _raising ? null : (quantity) => setState(() => line.quantity = quantity),
+                onRemove: _raising ? null : () => _remove(line),
               ),
             ],
           ),

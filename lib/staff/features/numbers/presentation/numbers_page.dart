@@ -138,7 +138,16 @@ class _Figures extends ConsumerWidget {
               for (final MapEntry(:key, :value) in money.byMethod.entries) ('· ${paymentMethodName(l10n, key)}', format(value)),
               (l10n.numbersOpenLinks(money.openLinks), format(money.openLinksAmount)),
               (l10n.numbersRefundsNeeded(money.refundsNeeded), format(money.refundsNeededAmount)),
+              if (money.takenAtTheShop case final shop?) (l10n.numbersShop, format(shop)),
+              if (money.productsRunningLow > 0) (l10n.numbersLowStock, '${money.productsRunningLow}'),
             ],
+            action: money.takenAtTheShop == null
+                ? null
+                : TextButton(
+                    key: const Key('see-shop'),
+                    onPressed: () => context.push(StaffRoutes.shop),
+                    child: Text(l10n.numbersSeeShop),
+                  ),
           ),
         if (numbers.owed case final owed?)
           _Card(

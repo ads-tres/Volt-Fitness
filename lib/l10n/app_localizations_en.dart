@@ -3608,4 +3608,200 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskTopicCash => 'Cash handed to you';
+
+  @override
+  String get shopTitle => 'Shop';
+
+  @override
+  String get shopSales => 'Sales';
+
+  @override
+  String get shopStock => 'Stock';
+
+  @override
+  String get shopSell => 'Sell products';
+
+  @override
+  String shopSellBody(String branch) {
+    return 'Products from the shop, to a member or a walk-in. The stock at $branch goes down.';
+  }
+
+  @override
+  String shopSellToBody(String name, String branch) {
+    return 'Products from the shop for $name. The stock at $branch goes down.';
+  }
+
+  @override
+  String get shopProducts => 'Products';
+
+  @override
+  String shopLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count left',
+      zero: 'none left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shopNoProducts =>
+      'No products yet. An owner adds what the desk sells in the staff panel.';
+
+  @override
+  String get shopBuyer => 'Who buys';
+
+  @override
+  String get shopWalkIn => 'Walk-in';
+
+  @override
+  String get shopChooseMember => 'Choose a member';
+
+  @override
+  String get shopHowPaid => 'How it is paid';
+
+  @override
+  String get shopPayLater => 'On an invoice, to pay later';
+
+  @override
+  String shopTotal(int items, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      items,
+      locale: localeName,
+      other: 'Total $total, $items items',
+      one: 'Total $total, 1 item',
+      zero: 'Add a product to see the total.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shopSold(String sale, String total) {
+    return 'Sale $sale of $total recorded.';
+  }
+
+  @override
+  String shopSoldLater(String sale, String total, String name) {
+    return 'Sale $sale of $total recorded. It is on an invoice for $name to pay later.';
+  }
+
+  @override
+  String shopSaleTitle(String sale) {
+    return 'Sale $sale';
+  }
+
+  @override
+  String get shopWalkIns => 'Walk-ins';
+
+  @override
+  String get shopVoided => 'Voided';
+
+  @override
+  String get shopSalesNone => 'No shop sales here.';
+
+  @override
+  String shopOnInvoice(String number) {
+    return 'On invoice $number';
+  }
+
+  @override
+  String get shopSoldTo => 'Sold to';
+
+  @override
+  String get shopSoldBy => 'Sold by';
+
+  @override
+  String get shopSoldOn => 'Sold on';
+
+  @override
+  String get shopVoid => 'Void sale';
+
+  @override
+  String shopVoidTitle(String sale) {
+    return 'Void sale $sale?';
+  }
+
+  @override
+  String get shopVoidPaidBody =>
+      'Its payment is voided and the products go back into stock.';
+
+  @override
+  String get shopVoidLaterBody =>
+      'Its invoice is cancelled and the products go back into stock. Only while nothing is paid on the invoice.';
+
+  @override
+  String get shopVoidDone => 'Sale voided. The products are back in stock.';
+
+  @override
+  String get shopRunningLow => 'Running low';
+
+  @override
+  String get shopNothingLow => 'No product is running low.';
+
+  @override
+  String get shopReceive => 'Receive delivery';
+
+  @override
+  String shopReceiveBody(String branch) {
+    return 'How many came of each product at $branch. Its stock there goes up by that.';
+  }
+
+  @override
+  String get shopReceiveNote => 'Supplier, invoice number (optional)';
+
+  @override
+  String get shopReceiveNothing =>
+      'Add at least one product and how many came.';
+
+  @override
+  String shopReceived(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delivery of $count products received.',
+      one: 'Delivery of 1 product received.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shopCount => 'Count';
+
+  @override
+  String shopCountTitle(String product) {
+    return 'Count $product';
+  }
+
+  @override
+  String shopCountBody(String branch, String expected) {
+    return 'How many are on the shelf at $branch. The difference from the $expected expected is recorded, and in the money log; a shortfall is flagged.';
+  }
+
+  @override
+  String get shopCountInvalid => 'Enter how many there are, such as 12.';
+
+  @override
+  String shopCountShort(int count) {
+    return '$count missing';
+  }
+
+  @override
+  String shopCountOver(int count) {
+    return '$count more than expected';
+  }
+
+  @override
+  String shopCountDone(int count, String difference) {
+    return 'Counted $count · $difference';
+  }
+
+  @override
+  String get numbersShop => 'Of that, taken at the shop';
+
+  @override
+  String get numbersLowStock => 'Products running low';
+
+  @override
+  String get numbersSeeShop => 'See the shop';
 }

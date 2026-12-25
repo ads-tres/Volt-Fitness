@@ -3552,4 +3552,198 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get deskTopicCash => 'የተረከቡት ጥሬ ገንዘብ';
+
+  @override
+  String get shopTitle => 'ሱቅ';
+
+  @override
+  String get shopSales => 'ሽያጮች';
+
+  @override
+  String get shopStock => 'ክምችት';
+
+  @override
+  String get shopSell => 'ዕቃዎችን ይሽጡ';
+
+  @override
+  String shopSellBody(String branch) {
+    return 'ከሱቁ ዕቃዎችን ለአባል ወይም ለድንገተኛ ጎብኚ ይሽጡ። በ$branch ያለው ክምችት ይቀንሳል።';
+  }
+
+  @override
+  String shopSellToBody(String name, String branch) {
+    return 'ለ$name ከሱቁ ዕቃዎችን ይሽጡ። በ$branch ያለው ክምችት ይቀንሳል።';
+  }
+
+  @override
+  String get shopProducts => 'ዕቃዎች';
+
+  @override
+  String shopLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ቀርቷል',
+      zero: 'ምንም አልቀረም',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shopNoProducts =>
+      'እስካሁን ዕቃ የለም። መስተንግዶው የሚሸጣቸውን ባለቤቱ በፓነሉ ውስጥ ያክላል።';
+
+  @override
+  String get shopBuyer => 'የሚገዛው';
+
+  @override
+  String get shopWalkIn => 'ድንገተኛ ጎብኚ';
+
+  @override
+  String get shopChooseMember => 'አባል ይምረጡ';
+
+  @override
+  String get shopHowPaid => 'የተከፈለበት መንገድ';
+
+  @override
+  String get shopPayLater => 'በክፍያ መጠየቂያ ላይ፣ በኋላ የሚከፈል';
+
+  @override
+  String shopTotal(int items, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      items,
+      locale: localeName,
+      other: 'ድምር $total፣ $items ዕቃዎች',
+      one: 'ድምር $total፣ 1 ዕቃ',
+      zero: 'ድምሩን ለማየት ዕቃ ያክሉ።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shopSold(String sale, String total) {
+    return 'የ$total ሽያጭ $sale ተመዝግቧል።';
+  }
+
+  @override
+  String shopSoldLater(String sale, String total, String name) {
+    return 'የ$total ሽያጭ $sale ተመዝግቧል። $name በኋላ እንዲከፍል በክፍያ መጠየቂያ ላይ ነው።';
+  }
+
+  @override
+  String shopSaleTitle(String sale) {
+    return 'ሽያጭ $sale';
+  }
+
+  @override
+  String get shopWalkIns => 'ድንገተኛ ጎብኚዎች';
+
+  @override
+  String get shopVoided => 'ውድቅ የተደረገ';
+
+  @override
+  String get shopSalesNone => 'እዚህ የሱቅ ሽያጭ የለም።';
+
+  @override
+  String shopOnInvoice(String number) {
+    return 'በክፍያ መጠየቂያ $number ላይ';
+  }
+
+  @override
+  String get shopSoldTo => 'የገዛው';
+
+  @override
+  String get shopSoldBy => 'የሸጠው';
+
+  @override
+  String get shopSoldOn => 'የተሸጠበት ቀን';
+
+  @override
+  String get shopVoid => 'ሽያጩን ውድቅ አድርግ';
+
+  @override
+  String shopVoidTitle(String sale) {
+    return 'ሽያጭ $sale ውድቅ ይደረግ?';
+  }
+
+  @override
+  String get shopVoidPaidBody => 'ክፍያው ውድቅ ይደረጋል፣ ዕቃዎቹም ወደ ክምችት ይመለሳሉ።';
+
+  @override
+  String get shopVoidLaterBody =>
+      'የክፍያ መጠየቂያው ይሰረዛል፣ ዕቃዎቹም ወደ ክምችት ይመለሳሉ። በክፍያ መጠየቂያው ላይ ምንም ያልተከፈለ ሲሆን ብቻ።';
+
+  @override
+  String get shopVoidDone => 'ሽያጩ ውድቅ ተደርጓል። ዕቃዎቹ ወደ ክምችት ተመልሰዋል።';
+
+  @override
+  String get shopRunningLow => 'እያለቀ ያለ';
+
+  @override
+  String get shopNothingLow => 'እያለቀ ያለ ዕቃ የለም።';
+
+  @override
+  String get shopReceive => 'ገቢ ይመዝግቡ';
+
+  @override
+  String shopReceiveBody(String branch) {
+    return 'በ$branch ከእያንዳንዱ ዕቃ የገባውን ብዛት ያስገቡ። ክምችቱ በዚያው ልክ ይጨምራል።';
+  }
+
+  @override
+  String get shopReceiveNote => 'አቅራቢ፣ የደረሰኝ ቁጥር (አማራጭ)';
+
+  @override
+  String get shopReceiveNothing => 'ቢያንስ አንድ ዕቃና የመጣውን ብዛት ያክሉ።';
+
+  @override
+  String shopReceived(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'የ$count ዕቃዎች ገቢ ተመዝግቧል።',
+      one: 'የ1 ዕቃ ገቢ ተመዝግቧል።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shopCount => 'ቆጠራ';
+
+  @override
+  String shopCountTitle(String product) {
+    return 'የ$product ቆጠራ';
+  }
+
+  @override
+  String shopCountBody(String branch, String expected) {
+    return 'በ$branch በመደርደሪያው ላይ ያለውን ብዛት ያስገቡ። ከሚጠበቀው $expected ያለው ልዩነት ይመዘገባል፣ በገንዘብ መዝገቡም ይገባል፤ ጉድለት ምልክት ይደረግበታል።';
+  }
+
+  @override
+  String get shopCountInvalid => 'ስንት እንዳለ ያስገቡ፤ ለምሳሌ 12።';
+
+  @override
+  String shopCountShort(int count) {
+    return '$count ጎድሏል';
+  }
+
+  @override
+  String shopCountOver(int count) {
+    return 'ከሚጠበቀው በ$count በልጧል';
+  }
+
+  @override
+  String shopCountDone(int count, String difference) {
+    return '$count ተቆጥሯል · $difference';
+  }
+
+  @override
+  String get numbersShop => 'ከዚያ ውስጥ በሱቅ የተገኘ';
+
+  @override
+  String get numbersLowStock => 'እያለቁ ያሉ ዕቃዎች';
+
+  @override
+  String get numbersSeeShop => 'ሱቁን እይ';
 }

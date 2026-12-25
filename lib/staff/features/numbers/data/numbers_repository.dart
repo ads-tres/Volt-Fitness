@@ -108,6 +108,11 @@ DeskNumbers deskNumbersFromJson(Map<String, dynamic> json) {
           final overdue? => (count: overdue.optional<int>('count') ?? 0, amount: _money(overdue, 'amount')),
           null => null,
         },
+        takenAtTheShop: switch (money.optional<Map<String, dynamic>>('shop_net')) {
+          final shop? => Money.fromJson(shop),
+          null => null,
+        },
+        productsRunningLow: money.optional<int>('products_running_low') ?? 0,
       ),
       null => null,
     },

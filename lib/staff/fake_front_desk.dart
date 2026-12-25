@@ -30,7 +30,8 @@ import '../core/network/api_headers.dart';
 /// holds every check-in made here, newest first, after two from earlier.
 /// Selamawit signed up online and Rahel's free trial was yesterday, both to
 /// follow up today. The receptionist handed the owner 1,000 ETB this
-/// morning, for them to confirm.
+/// morning, for them to confirm. The shop at Main Branch has one gym towel
+/// left.
 ///
 /// The inbox starts with one unread message of each staff type at each gym;
 /// choices start push on, SMS off, and are kept until the app restarts.
@@ -283,6 +284,26 @@ final class FakeFrontDesk implements HttpClientAdapter {
         gym,
         int.parse(path.split('/')[2]),
         path.endsWith('/mark') ? (groupClass, place) => _markPlace(options, groupClass, place) : _giveUpPlace,
+      ),
+      (_, final path) when phone == trainerPhone && RegExp('^/(stock|shop-sales)').hasMatch(path) => _json(403, {
+        'message': 'This action is unauthorized.',
+      }),
+      ('GET', '/stock') => _stockList(phone, gym),
+      ('POST', '/stock/deliveries') => _receiveDelivery(options, phone, gym),
+      ('POST', '/stock/counts') => _countStock(options, phone, gym),
+      ('GET', '/shop-sales') => _saleList(options, phone, gym),
+      ('POST', '/shop-sales') => _sellProducts(options, phone, gym),
+      ('GET', final path) when RegExp(r'^/shop-sales/\d+$').hasMatch(path) => _onSale(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (sale) => _json(200, {'data': _saleJson(sale)}),
+      ),
+      ('POST', final path) when RegExp(r'^/shop-sales/\d+/void$').hasMatch(path) => _onSale(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (sale) => _voidSale(options, phone, sale),
       ),
       ('GET', '/expense-categories') => phone == trainerPhone
           ? _json(403, {'message': 'This action is unauthorized.'})
@@ -810,7 +831,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
     final memberId = int.tryParse('${options.queryParameters['member_id'] ?? ''}');
     return _paged(options, [
       for (final payment in _paid.reversed)
-        if (memberId == null || (payment['member']! as Map)['id'] == memberId) payment,
+        // A walk-in's payment for a shop sale names no member.
+        if (memberId == null || (payment['member'] as Map?)?['id'] == memberId) payment,
     ]);
   }
 
@@ -1005,6 +1027,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
     final reason = '${(options.data as Map?)?['reason'] ?? ''}'.trim();
     if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
     if (invoice.cancelReason != null) return _refuse('invoice', 'This invoice is already cancelled.');
+    if (_sales.where((sale) => sale.invoice == invoice).firstOrNull case final sale?) {
+      return _refuse('invoice', 'This invoice is for shop sale ${sale.label}. Void the sale instead, so its stock goes back.');
+    }
     if (invoice.owedMinor < invoice.priceMinor) {
       return _refuse('invoice', 'Something is paid on this invoice. Void the payments first.');
     }
@@ -1825,6 +1850,288 @@ final class FakeFrontDesk implements HttpClientAdapter {
     if (!_managesTimeOff(phone, off.trainerId)) return _json(403, {'message': 'This action is unauthorized.'});
     _timeOff.remove(off);
     return _empty();
+  }
+
+  // The desk shop
+
+  /// What the desk sells, by name (ADR 0073).
+  static const _products = <_FakeProduct>[
+    (id: 4, name: 'Gym towel', priceMinor: 35000, lowAt: 2),
+    (id: 2, name: 'Protein bar', priceMinor: 12000, lowAt: 3),
+    (id: 3, name: 'Sports drink', priceMinor: 6000, lowAt: 6),
+    (id: 1, name: 'Water 500 ml', priceMinor: 2500, lowAt: 5),
+  ];
+
+  /// How many of each product, by its id, each branch has. Bole Branch only
+  /// stocks water.
+  final _stock = <int, Map<int, int>>{
+    1: {4: 1, 2: 9, 3: 12, 1: 22},
+    2: {1: 10},
+  };
+
+  /// Yesterday's sales to walk-ins, oldest first: waters paid in cash and
+  /// counted since, and a sports drink brought back.
+  late final _sales = <_FakeSale>[
+    _FakeSale(
+      id: 951,
+      number: 1,
+      branchId: 1,
+      phone: twoGymsPhone,
+      soldOn: _inDays(-1),
+      lines: [(product: _products[3], quantity: 2)],
+      payment: (method: 'cash', receipt: 'R-2026-0098'),
+    )..counted = true,
+    _FakeSale(
+      id: 952,
+      number: 2,
+      branchId: 1,
+      phone: staffPhone,
+      soldOn: _inDays(-1),
+      lines: [(product: _products[2], quantity: 1)],
+      payment: (method: 'telebirr', receipt: 'R-2026-0099'),
+    )..voidReason = 'Brought back unopened',
+  ];
+
+  int _leftOf(int productId, int branchId) => _stock[branchId]?[productId] ?? 0;
+
+  void _move(int productId, int branchId, int change) =>
+      _stock.putIfAbsent(branchId, () => {}).update(productId, (left) => left + change, ifAbsent: () => change);
+
+  /// At or under its level at a branch that stocks it, or stocked at none.
+  bool _isLow(_FakeProduct product, List<int> branchIds) {
+    final levels = [for (final id in branchIds) ?_stock[id]?[product.id]];
+    return levels.isEmpty || levels.any((left) => left <= product.lowAt);
+  }
+
+  ResponseBody _stockList(String phone, String gym) {
+    final branches = _branches(phone, gym);
+    final ids = [for (final branch in branches) branch['id']! as int];
+    return _json(200, {
+      'data': [
+        if (gym == 'demo-gym')
+          for (final product in _products)
+            {
+              'product': {'id': product.id, 'name': product.name, 'price': _money(product.priceMinor), 'low_stock_at': product.lowAt},
+              'branches': [
+                for (final branch in branches)
+                  {'id': branch['id'], 'name': branch['name'], 'in_stock': _leftOf(product.id, branch['id']! as int)},
+              ],
+              'running_low': _isLow(product, ids),
+            },
+      ],
+    });
+  }
+
+  /// The products and quantities of a sale or a delivery, or why not.
+  ({List<_FakeSaleLine> lines, ResponseBody? refusal}) _productLines(Map<String, Object?> body) {
+    final lines = <_FakeSaleLine>[];
+    for (final (index, line) in (body['lines'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>().indexed) {
+      final product = _products.where((product) => product.id == line['product_id']).firstOrNull;
+      if (product == null) return (lines: const [], refusal: _refuse('lines.$index.product_id', 'The selected product is invalid.'));
+      final quantity = line['quantity'];
+      if (quantity is! int || quantity < 1 || quantity > 9999) {
+        return (lines: const [], refusal: _refuse('lines', 'Each quantity is from 1 to 9,999.'));
+      }
+      lines.add((product: product, quantity: quantity));
+    }
+    return (lines: lines, refusal: lines.isEmpty ? _refuse('lines', 'Add at least one product.') : null);
+  }
+
+  ResponseBody _receiveDelivery(RequestOptions options, String phone, String gym) {
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = _fields(options);
+    final branchId = body['branch_id'];
+    if (branchId is! int || !_branches(phone, gym).any((branch) => branch['id'] == branchId)) {
+      return _refuse('branch_id', 'Choose a branch you work at.');
+    }
+    final (:lines, :refusal) = _productLines(body);
+    if (refusal != null) return refusal;
+    for (final line in lines) {
+      _move(line.product.id, branchId, line.quantity);
+    }
+    return _json(201, {
+      'data': [
+        for (final line in lines)
+          {'product_id': line.product.id, 'received': line.quantity, 'in_stock': _leftOf(line.product.id, branchId)},
+      ],
+    });
+  }
+
+  ResponseBody _countStock(RequestOptions options, String phone, String gym) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = _fields(options);
+    final (branchId, productId, counted) = (body['branch_id']! as int, body['product_id']! as int, body['counted']! as int);
+    final difference = counted - _leftOf(productId, branchId);
+    _move(productId, branchId, difference);
+    return _json(201, {
+      'data': {'product_id': productId, 'branch_id': branchId, 'counted': counted, 'difference': difference},
+    });
+  }
+
+  Map<String, Object?> _saleJson(_FakeSale sale) => {
+    'id': sale.id,
+    'number': sale.label,
+    'member': sale.memberId == null ? null : _memberJson(sale.memberId!),
+    'branch': _branch(sale.branchId, sale.branchId == 1 ? 'MAIN' : 'BOLE', _branchNames[sale.branchId]!),
+    'sold_on': _iso(sale.soldOn),
+    'lines': [
+      for (final (index, line) in sale.lines.indexed)
+        {
+          'id': sale.id * 10 + index,
+          'product_id': line.product.id,
+          'description': line.product.name,
+          'quantity': line.quantity,
+          'unit_price': _money(line.product.priceMinor),
+          'amount': _money(line.product.priceMinor * line.quantity),
+        },
+    ],
+    'total': _money(sale.totalMinor),
+    'invoice': switch (sale.invoice) {
+      final invoice? => {'id': invoice.id, 'number': invoice.name},
+      null => null,
+    },
+    'payments': [
+      if (sale.payment case final payment?)
+        {
+          'id': 5000 + sale.id,
+          'receipt_number': payment.receipt,
+          'method': payment.method,
+          'amount': _money(sale.totalMinor),
+          'voided': sale.voidReason != null,
+        },
+    ],
+    'sold_by': {'id': _staffId(sale.phone), 'name': _staffName(sale.phone)},
+    'voided': sale.voidReason == null ? null : {'at': _now().toUtc().toIso8601String(), 'reason': sale.voidReason},
+  };
+
+  bool _seesSale(String phone, String gym, _FakeSale sale) =>
+      gym == 'demo-gym' && _branches(phone, gym).any((branch) => branch['id'] == sale.branchId);
+
+  ResponseBody _saleList(RequestOptions options, String phone, String gym) {
+    final query = options.queryParameters;
+    return _paged(options, [
+      for (final sale in _sales.reversed)
+        if (_seesSale(phone, gym, sale) &&
+            ('${query['walk_in'] ?? ''}' != '1' || sale.memberId == null) &&
+            (query['voided'] == null || (sale.voidReason != null) == ('${query['voided']}' == '1')))
+          _saleJson(sale),
+    ]);
+  }
+
+  ResponseBody _onSale(String phone, String gym, int id, ResponseBody Function(_FakeSale sale) respond) {
+    final sale = _sales.where((sale) => sale.id == id).firstOrNull;
+    if (sale == null) return _json(404, {'message': 'Not found.'});
+    if (!_seesSale(phone, gym, sale)) return _json(403, {'message': 'This action is unauthorized.'});
+    return respond(sale);
+  }
+
+  /// Sells products to a member or a walk-in, with the API's rules: paid at
+  /// once, or for a member on an invoice.
+  ResponseBody _sellProducts(RequestOptions options, String phone, String gym) {
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = _fields(options);
+    final branch = _branches(phone, gym).where((branch) => branch['id'] == body['branch_id']).firstOrNull;
+    if (branch == null) return _refuse('branch_id', 'Choose a branch you work at.');
+    final branchId = branch['id']! as int;
+    final memberId = body['member_id'] as int?;
+    final how = '${body['how']}';
+    if (how == 'invoice' && memberId == null) {
+      return _refuse('member_id', 'Only a member can pay later on an invoice. Choose the member, or take the payment now.');
+    }
+    final reference = '${body['reference'] ?? ''}'.trim();
+    if (!const {'cash', 'invoice'}.contains(how)) {
+      if (reference.isEmpty) return _refuse('reference', 'Enter the transaction number from the payment confirmation.');
+      if (_paid.where((payment) => payment['reference'] == reference).firstOrNull case final payment?) {
+        return _refuse('reference', 'This transaction number is already recorded, on receipt ${payment['receipt_number']}.');
+      }
+    }
+    final (:lines, :refusal) = _productLines(body);
+    if (refusal != null) return refusal;
+    for (final line in lines) {
+      final left = _leftOf(line.product.id, branchId);
+      if (left < line.quantity) {
+        return _refuse('lines', '${left == 0 ? 'No' : 'Only $left'} ${line.product.name} left at ${branch['name']}.');
+      }
+    }
+    final receipt = how == 'invoice' ? null : 'R-${(++_receipts).toString().padLeft(6, '0')}';
+    final number = _sales.last.number + 1;
+    final sale = _FakeSale(
+      id: 950 + number,
+      number: number,
+      branchId: branchId,
+      phone: phone,
+      soldOn: _todayDate,
+      lines: lines,
+      memberId: memberId,
+      payment: receipt == null ? null : (method: how, receipt: receipt),
+    );
+    if (receipt == null) {
+      final dueOn = body['due_on'] is String ? DateTime.parse(body['due_on']! as String) : null;
+      if (dueOn != null && dueOn.isBefore(_todayDate)) return _refuse('due_on', "The due date can't be before today.");
+      final invoiceNumber = _invoices.map((invoice) => invoice.number).fold(0, (most, each) => each > most ? each : most) + 1;
+      sale.invoice = _FakeInvoice(
+        id: 300 + invoiceNumber,
+        number: invoiceNumber,
+        memberId: memberId!,
+        lines: [for (final line in lines) _line(null, line.product.name, line.quantity, line.product.priceMinor)],
+        owedMinor: sale.totalMinor,
+        startsOn: _todayDate,
+        dueOn: dueOn,
+        issuedBy: _staffName(phone),
+      );
+      _otherDues.add(sale.invoice!);
+    } else {
+      _paid.add({
+        'id': 900 + _receipts,
+        'receipt_number': receipt,
+        'type': 'payment',
+        'amount': _money(sale.totalMinor),
+        'method': how,
+        'reference': reference.isEmpty ? null : reference,
+        'paid_on': _iso(_todayDate),
+        'branch': branch,
+        'member': memberId == null ? null : _memberJson(memberId),
+        'membership': null,
+        'training_pack': null,
+        'class_pass': null,
+        'invoice': null,
+        'shop_sale': {'id': sale.id, 'number': sale.label},
+        'void': null,
+      });
+      if (how == 'cash') _addCash(phone, branchId, sale.totalMinor);
+    }
+    for (final line in lines) {
+      _move(line.product.id, branchId, -line.quantity);
+    }
+    _sales.add(sale);
+    return _json(201, {'data': _saleJson(sale)});
+  }
+
+  /// Voids a sale, for owners: its payment or invoice goes, and its products
+  /// come back.
+  ResponseBody _voidSale(RequestOptions options, String phone, _FakeSale sale) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final reason = '${_fields(options)['reason'] ?? ''}'.trim();
+    if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
+    if (sale.voidReason != null) return _refuse('sale', 'This sale is already voided.');
+    if (sale.invoice case final invoice?) {
+      if (invoice.owedMinor < invoice.priceMinor) {
+        return _refuse('sale', 'Something is paid on its invoice ${invoice.name}. Void those payments first.');
+      }
+      invoice.cancelReason = reason;
+    }
+    sale.voidReason = reason;
+    if (sale.payment case final payment?) {
+      _paid.where((each) => each['receipt_number'] == payment.receipt).firstOrNull?['void'] = {
+        'voided_at': _now().toUtc().toIso8601String(),
+        'reason': reason,
+      };
+      if (payment.method == 'cash' && !sale.counted) _addCash(sale.phone, sale.branchId, -sale.totalMinor);
+    }
+    for (final line in sale.lines) {
+      _move(line.product.id, sale.branchId, line.quantity);
+    }
+    return _json(200, {'data': _saleJson(sale)});
   }
 
   // Leads and free trials
@@ -2660,6 +2967,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
     for (final handover in _toCountHandedOver(phone, branchId).toList()) {
       handover.counted = true;
     }
+    for (final sale in _sales) {
+      if (sale.phone == phone && sale.branchId == branchId) sale.counted = true;
+    }
     _uncountedCash.remove('$phone|$branchId');
     return _json(201, {'data': count});
   }
@@ -2821,6 +3131,19 @@ final class FakeFrontDesk implements HttpClientAdapter {
                   'count': _invoices.where(_isOverdue).length,
                   'amount': _money(_invoices.where(_isOverdue).fold(0, (sum, invoice) => sum + invoice.owedMinor)),
                 },
+                'shop_net': _money(
+                  _sales
+                      .where(
+                        (sale) =>
+                            sale.payment != null &&
+                            sale.voidReason == null &&
+                            (branchId == null || sale.branchId == branchId) &&
+                            !sale.soldOn.isBefore(from) &&
+                            !sale.soldOn.isAfter(to),
+                      )
+                      .fold(0, (sum, sale) => sum + sale.totalMinor),
+                ),
+                'products_running_low': _products.where((product) => _isLow(product, branchId == null ? [1, 2] : [branchId])).length,
               }
             : null,
         'owed': seesMoney
@@ -3534,6 +3857,48 @@ final class _FakeInvoice extends _FakeDue {
       : owedMinor < priceMinor
       ? 'part_paid'
       : 'open';
+}
+
+/// A product of the fake shop, low at a branch with [lowAt] or fewer left.
+typedef _FakeProduct = ({int id, String name, int priceMinor, int lowAt});
+typedef _FakeSaleLine = ({_FakeProduct product, int quantity});
+
+/// Products the fake shop sold, paid at once or put on an invoice.
+final class _FakeSale {
+  _FakeSale({
+    required this.id,
+    required this.number,
+    required this.branchId,
+    required this.phone,
+    required this.soldOn,
+    required this.lines,
+    this.memberId,
+    this.payment,
+  });
+
+  final int id;
+  final int number;
+  final int branchId;
+
+  /// Who sold it.
+  final String phone;
+  final DateTime soldOn;
+  final List<_FakeSaleLine> lines;
+
+  /// Null for a walk-in.
+  final int? memberId;
+
+  /// Null when it is on [invoice].
+  final ({String method, String receipt})? payment;
+  _FakeInvoice? invoice;
+  String? voidReason;
+
+  /// Its cash is in a closed count.
+  bool counted = false;
+
+  String get label => 'SALE-$number';
+
+  int get totalMinor => lines.fold(0, (sum, line) => sum + line.product.priceMinor * line.quantity);
 }
 
 /// Cash the fake gym spent.

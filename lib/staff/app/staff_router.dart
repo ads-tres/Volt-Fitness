@@ -22,6 +22,8 @@ import '../features/numbers/presentation/insights_page.dart';
 import '../features/numbers/presentation/numbers_page.dart';
 import '../features/desk/presentation/desk_page.dart';
 import '../features/scan/presentation/scan_page.dart';
+import '../features/shop/presentation/sale_page.dart';
+import '../features/shop/presentation/shop_page.dart';
 import '../features/today/presentation/today_page.dart';
 import '../features/training/presentation/member_training_page.dart';
 import '../features/training/presentation/trainer_hours_page.dart';
@@ -79,6 +81,11 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/training/:id',
         builder: (context, state) => MemberTrainingPage(trainingId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(path: StaffRoutes.shop, builder: (context, state) => const ShopPage()),
+      GoRoute(
+        path: '/shop/sales/:id',
+        builder: (context, state) => SalePage(saleId: int.parse(state.pathParameters['id']!)),
       ),
       GoRoute(path: StaffRoutes.leads, builder: (context, state) => const LeadsPage()),
       GoRoute(
