@@ -4120,4 +4120,146 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deskPartsLateOwners =>
       'A part is late, so only an owner or manager can agree new dates.';
+
+  @override
+  String get referTitle => 'Refer a friend';
+
+  @override
+  String referCardBoth(String reward, String welcome) {
+    return 'You get $reward off, and your friend $welcome.';
+  }
+
+  @override
+  String referCardYou(String reward) {
+    return 'Get $reward off when a friend joins.';
+  }
+
+  @override
+  String referCardFriend(String welcome) {
+    return 'Your friend gets $welcome off.';
+  }
+
+  @override
+  String get referYouGet => 'You get';
+
+  @override
+  String get referFriendGets => 'Your friend gets';
+
+  @override
+  String referYouGetWhen(int days) {
+    return 'A code, once your friend\'s first plan is paid in full. It is for memberships, training and class passes, and lasts $days days.';
+  }
+
+  @override
+  String referFriendGetsWhen(int days) {
+    return 'A code, when the gym registers them. It is for a membership, and lasts $days days.';
+  }
+
+  @override
+  String get referYourCode => 'Your invite code';
+
+  @override
+  String get referHow =>
+      'Share your link, or have your friend give this code at the front desk.';
+
+  @override
+  String get referCopyCode => 'Copy the code';
+
+  @override
+  String get referCopyLink => 'Copy the link';
+
+  @override
+  String get referCopied => 'Copied';
+
+  @override
+  String get referShare => 'Share your link';
+
+  @override
+  String referShareText(String gym, String link, String code) {
+    return 'I train at $gym. Come and join me: $link\nOr give my code at the front desk: $code';
+  }
+
+  @override
+  String referShareTextOff(
+    String gym,
+    String discount,
+    String link,
+    String code,
+  ) {
+    return 'I train at $gym. Join with my link and get $discount off a membership: $link\nOr give my code at the front desk: $code';
+  }
+
+  @override
+  String get referYourFriends => 'Your friends';
+
+  @override
+  String get referInvited => 'Invited';
+
+  @override
+  String get referJoined => 'Joined';
+
+  @override
+  String get referEarned => 'Codes earned';
+
+  @override
+  String get referSeeCodes => 'See your codes';
+
+  @override
+  String referOff(String gym) {
+    return '$gym isn\'t giving anything for inviting friends right now.';
+  }
+
+  @override
+  String get deskInviteCode => 'Invite code';
+
+  @override
+  String get deskSentByNobody => 'Nobody';
+
+  @override
+  String get deskSentByHelp =>
+      'The member who sent them, if one did. Search by invite code, name or phone.';
+
+  @override
+  String get deskSentBySearch => 'Invite code, name or phone';
+
+  @override
+  String get deskSentByTitle => 'Who sent them?';
+
+  @override
+  String deskUseInviteCode(String code) {
+    return 'Use the invite code $code';
+  }
+
+  @override
+  String deskSentByCode(String code) {
+    return 'The member with the code $code';
+  }
+
+  @override
+  String get deskSentByClear => 'Nobody sent them';
+
+  @override
+  String get deskFriendsSent => 'Friends they sent';
+
+  @override
+  String deskFriendsCounts(int sent, int joined) {
+    return '$sent sent, $joined joined';
+  }
+
+  @override
+  String get deskSetSender => 'Set who sent them';
+
+  @override
+  String deskSetSenderBody(String name) {
+    return 'The member who told $name about the gym. Set it before their first plan; it can\'t be changed afterwards.';
+  }
+
+  @override
+  String deskSenderSet(String member, String friend) {
+    return '$member sent $friend.';
+  }
+
+  @override
+  String get deskReferHelp =>
+      'They share the link or the code, or a friend names them at the desk.';
 }

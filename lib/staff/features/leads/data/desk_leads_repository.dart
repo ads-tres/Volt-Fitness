@@ -9,6 +9,7 @@ import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../core/desk_session.dart';
 import '../../../core/paged_list.dart';
 import '../../../core/staff_list.dart';
+import '../../referrals/data/desk_referrals_repository.dart';
 import '../domain/desk_lead.dart';
 
 ({int id, String name})? _someone(Map<String, dynamic>? json) =>
@@ -82,6 +83,7 @@ final class NewLead {
     this.interest = '',
     this.branchId,
     this.followUpOn,
+    this.sentBy,
   });
 
   final String name;
@@ -93,6 +95,9 @@ final class NewLead {
   /// Null when they aren't sure yet.
   final int? branchId;
   final LocalDate? followUpOn;
+
+  /// The member who sent them, or null (ADR 0076).
+  final WhoSentThem? sentBy;
 }
 
 /// Leads at the desk (the gym platform's ADR 0075): people who asked about
@@ -146,6 +151,7 @@ final class DeskLeadsRepository {
         if (lead.interest.trim().isNotEmpty) 'interest': lead.interest.trim(),
         'branch_id': ?lead.branchId,
         'next_follow_up_on': ?lead.followUpOn?.toIso(),
+        ...?lead.sentBy?.toApi(),
       },
     ),
   );

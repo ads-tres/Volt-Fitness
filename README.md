@@ -65,6 +65,7 @@ never use the fake.
 | Books group classes            | `0930 30 30 30` | `123456`      |
 | Changed plans 3 days ago       | `0940 40 40 40` | `123456`      |
 | Pays in parts, one of them late | `0950 50 50 50` | `123456`      |
+| Invited 3 friends and earned a code | `0960 60 60 60` | `123456`      |
 | Number with no gym             | `0900 00 00 00` | `123456`      |
 | Wrong or expired code          | any             | anything else |
 | Too many wrong codes           | any             | 5 wrong codes, then 429 |
@@ -319,6 +320,29 @@ about parts agreed, due soon, due today and late open what they are for.
 In the fake, `0950 50 50 50` pays three things in parts: Quarterly, with
 1,300 ETB 3 days late and as much in 27 days; training, 1,000 ETB in 4 days
 and 1,000 in 34; and the last 600 ETB of a class pass in 11 days.
+
+### Refer a friend
+
+A member can invite friends (`GET referrals`, the gym platform's ADR 0076).
+The home screen has a **Refer a friend** card, only while the gym gives
+something for it (`on`). It opens a page with:
+
+- what each side gets, and when. The member's code comes once the friend's
+  first plan is paid in full, and is for memberships, training and class
+  passes. The friend's comes when the gym registers them, and is for a
+  membership.
+- the member's invite code, to say at the front desk, and **Share your
+  link**, which opens the phone's share sheet with the gym's sign-up page.
+  Both can be copied.
+- how many friends were invited, how many joined, and the codes earned. The
+  API never says which friends.
+
+**See your codes** and the message about a friend who joined open Payments,
+where the member's own codes are.
+
+In the fake, Bole Iron Gym gives 300 ETB off and the friend 10% off, and
+Kazanchis Fit Club gives nothing. `0960 60 60 60` invited 3 friends: 2
+joined, and one of them earned `GIFT-7K2QXM`, 300 ETB off anything.
 
 ### Freezing
 
@@ -611,8 +635,8 @@ message about an online sign-up.
 
 - **Add lead** is at the top, and in Desk search under "no member matches",
   with what was typed (`POST leads`). It takes a name, a phone, what they
-  want, where they came from, a branch or **Not sure yet**, and the day to
-  follow up. A phone that already has a lead is added to that lead's
+  want, where they came from, the member who sent them, a branch or **Not
+  sure yet**, and the day to follow up. A phone that already has a lead is added to that lead's
   history, and a lost lead is reopened.
 - **Log a call or note** keeps what they said and the next day to follow up
   (`POST leads/{id}/notes`). A call or visit makes a new lead **Contacted**.
@@ -712,6 +736,22 @@ part is late. Only owners and managers end an agreement, with a reason
 What is late shows on the answer to a check-in, which still lets the member
 in, with **Take payment** for it; on the member's page; and under **Owed** in
 Numbers for the roles that see money.
+
+**Refer a friend.** Every member has an invite code to give friends (the gym
+platform's ADR 0076). **Sent by**, on the form for a lead and the one for a
+new member, says which member sent them: found by name or phone, or by the
+code itself (`referred_by_member_id` or `referral_code`). A lead's sender
+stays with them when they are registered. What the API refuses shows under
+the field: a code nobody has, someone naming themselves, or a friend who
+already had a plan.
+
+A member's page has their invite code to copy, who sent them, how many
+friends they sent and how many joined, and the codes they earned. It shows
+while the gym gives something for a friend (`GET settings`), or once there is
+a friend or a sender to show. **Set who sent them** is there for owners,
+managers and receptionists until the member's first plan (`PATCH
+members/{id}`); the first one recorded stays. What the gym gives, and the
+report of who sent whom, are in the staff panel.
 
 **Freezing and cancelling.** Owners, managers and receptionists see
 **Membership** on each member in Desk search. It lists the memberships that
@@ -817,8 +857,8 @@ pay links work and a second text within 5 minutes is refused; Bole Fitness
 doesn't. The plans are Monthly (1,500 ETB), 3 months (4,000 ETB) and 10
 visits (1,200 ETB, Main Branch only); `VOLT10` takes 10% off. Trial day, a
 free day, is only for leads. Two leads are to follow up today: Selamawit,
-who signed up online, and Rahel, sent by Meron, whose trial day was
-yesterday. Yared is to be called tomorrow, Hana joined, Kaleb is lost (too
+who signed up online, and Rahel, sent by Meron (invite code `MRN7K2`), whose
+trial day was yesterday. Yared is to be called tomorrow, Hana joined, Kaleb is lost (too
 far from home), and Lidya asked at Bole Branch, so the receptionist doesn't
 see them. Selling
 Tigist a plan lets her in again. For Cash, the drawer at Main Branch starts with a float of 500 ETB. The owner
@@ -893,6 +933,7 @@ lib/
     payments/     plans, invoices, receipts and Chapa checkout
     profile/      account, settings, signed-in devices
     progress/     body measurements and goals
+    referrals/    refer a friend
     shell/        tabs and navigation bar
   staff/        the front desk app, laid out the same way
     app/          app widget, router, tabs

@@ -33,7 +33,8 @@ import '../core/network/api_headers.dart';
 /// morning, for them to confirm. The shop at Main Branch has one gym towel
 /// left. The demo members' plans run from days counted from today, so there
 /// is always one to freeze, change or cancel. Meron pays the class pass in
-/// parts, one of them 3 days late.
+/// parts, one of them 3 days late. Meron sent Rahel, and earns a code once
+/// Rahel's first plan is paid in full; Meron's invite code is MRN7K2.
 ///
 /// The inbox starts with one unread message of each staff type at each gym;
 /// choices start push on, SMS off, and are kept until the app restarts.
@@ -65,6 +66,11 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// 0077); tests set 0 parts, which leaves it to owners and managers.
   int mostParts = 3;
   int mostDays = 30;
+
+  /// What the gym gives the member and the friend (ADR 0076); tests set both
+  /// null, which turns refer a friend off.
+  String? reward = '300';
+  String? welcome = '10%';
   final DateTime Function() _now;
   final _scanned = <String>{};
   var _checkIns = 0;
@@ -207,6 +213,11 @@ final class FakeFrontDesk implements HttpClientAdapter {
         gym,
         int.parse(path.split('/')[2]),
       ),
+      ('PATCH', final path) when RegExp(r'^/members/\d+$').hasMatch(path) => _recordSender(
+        options,
+        phone,
+        int.parse(path.split('/')[2]),
+      ),
       ('POST', '/members') => _addMember(options, phone, gym),
       ('POST', final path) when RegExp(r'^/memberships/\d+/freezes$').hasMatch(path) => _freeze(options, phone, int.parse(path.split('/')[2])),
       ('POST', final path) when RegExp(r'^/memberships/\d+/freezes/\d+/end$').hasMatch(path) => _endFreeze(
@@ -251,6 +262,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('GET', '/settings') => _json(200, {
         'data': {
           'message_language': 'en',
+          'refer_a_friend': {'on': _refersFriends, 'reward': reward, 'welcome': welcome},
           'pay_in_parts': {'most_parts': mostParts, 'most_days': mostDays},
         },
       }),
@@ -481,7 +493,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return {
       'id': membership.id,
       'member_id': membership.memberId,
-      'plan': {'id': membership.plan.id, 'name': membership.plan.name},
+      'plan': {'id': membership.plan.id, 'name': membership.plan.name, 'for_trials': membership.plan == _trialDay},
       'status': membership.statusOn(_todayDate),
       'starts_on': _iso(membership.startsOn),
       'ends_on': _iso(membership.endsOn),
@@ -1291,6 +1303,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
         'balance_due': _money(_owed(member)),
         'discount_group': abebe ? {'id': 1, 'name': 'Student', 'discount': '20%', 'until': null} : null,
         'registered_at': memberId <= 5 ? '2026-09-01T07:00:00Z' : _now().toUtc().toIso8601String(),
+        'referral_code': _inviteCodeOf(memberId),
+        'referred_by': _sentBy[memberId],
+        'friends': _friendsOf(memberId),
       },
     });
   }
@@ -2563,6 +2578,104 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _json(200, {'data': _saleJson(sale)});
   }
 
+  // Refer a friend
+
+  bool get _refersFriends => reward != null || welcome != null;
+
+  /// Who sent each member, by member id, as `GET members/{id}` shows it.
+  late final _sentBy = <int, Map<String, Object?>>{
+    5: {'id': 4, 'name': 'Meron Bekele', 'recorded_at': _at(-1, 8).toUtc().toIso8601String()},
+  };
+
+  static String _inviteCodeOf(int memberId) => switch (memberId) {
+    1 => 'ABK4T9',
+    2 => 'TGH8W3',
+    3 => 'HNG5P6',
+    4 => 'MRN7K2',
+    5 => 'RHA9C4',
+    _ => 'NEW${(memberId % 1000).toString().padLeft(3, '2').replaceAll('0', 'X').replaceAll('1', 'Y')}',
+  };
+
+  /// Whether anyone with the phone bought a plan that isn't free or a trial.
+  bool _boughtAPlan(Object? phone) => _members.any(
+    (member) => member['phone'] == phone && _firstRealPlanOf(member['id']! as int) != null,
+  );
+
+  _FakeMembership? _firstRealPlanOf(int memberId) => _sold
+      .where((each) => each.memberId == memberId && each.cancelReason == null && each.priceMinor > 0 && each.plan != _trialDay)
+      .firstOrNull;
+
+  /// The friends they sent, as leads or members, each phone once; those who
+  /// bought a plan; and those who paid for it in full, which earned a code.
+  Map<String, Object?> _friendsOf(int memberId) {
+    final members = [
+      for (final member in _members)
+        if (_sentBy[member['id']]?['id'] == memberId) member,
+    ];
+    final joined = [for (final member in members) ?_firstRealPlanOf(member['id']! as int)];
+    return {
+      'sent': {
+        for (final member in members) member['phone'],
+        for (final lead in _leads)
+          if (lead.referredBy?.id == memberId) lead.phone,
+      }.length,
+      'joined': joined.length,
+      'rewarded': reward == null ? 0 : joined.where((plan) => plan.owedMinor == 0).length,
+    };
+  }
+
+  /// The member [body] says sent the person with [phone], or why they can't
+  /// have, with the API's words on the field that was sent. Both null when
+  /// it names nobody.
+  ({({int id, String name})? sender, ResponseBody? refusal}) _senderIn(Map<String, dynamic> body, Object? phone) {
+    final code = '${body['referral_code'] ?? ''}'.replaceAll(RegExp(r'\s'), '').toUpperCase();
+    final id = body['referred_by_member_id'];
+    if (code.isEmpty && id == null) return (sender: null, refusal: null);
+    final field = code.isEmpty ? 'referred_by_member_id' : 'referral_code';
+    final member = _members
+        .where((member) => code.isEmpty ? member['id'] == id : _inviteCodeOf(member['id']! as int) == code)
+        .firstOrNull;
+    final refusal = switch (member) {
+      null => code.isEmpty ? 'The selected referred by member id is invalid.' : 'No member has this invite code.',
+      _ when member['phone'] == phone => "Someone can't be sent by themselves.",
+      _ when _boughtAPlan(phone) => 'Only someone new can be sent by a member: this phone number already had a plan here.',
+      _ => null,
+    };
+    if (refusal != null) return (sender: null, refusal: _refuse(field, refusal));
+    return (sender: (id: member!['id']! as int, name: '${member['full_name']}'), refusal: null);
+  }
+
+  /// Who sent the lead with [phone]: they stay when the lead is registered.
+  ({int id, String name})? _whoSentTheLeadOf(Object? phone) =>
+      _leads.reversed.where((lead) => lead.phone == phone && lead.referredBy != null).firstOrNull?.referredBy;
+
+  void _sent(int memberId, ({int id, String name}) sender) => _sentBy[memberId] = {
+    'id': sender.id,
+    'name': sender.name,
+    'recorded_at': _now().toUtc().toIso8601String(),
+  };
+
+  /// Records who sent a member already registered (`PATCH members/{id}`),
+  /// until their first plan. The first one recorded stays.
+  ResponseBody _recordSender(RequestOptions options, String phone, int memberId) {
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    final member = _members.where((member) => member['id'] == memberId).firstOrNull;
+    if (member == null) return _json(404, {'message': 'Not found.'});
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final field = body['referral_code'] == null ? 'referred_by_member_id' : 'referral_code';
+    final (:sender, :refusal) = _senderIn(body, member['phone']);
+    if (refusal != null) return refusal;
+    final first = _sentBy[memberId] ?? switch (_whoSentTheLeadOf(member['phone'])) {
+      final first? => {'id': first.id, 'name': first.name},
+      null => null,
+    };
+    if (sender != null && first != null && first['id'] != sender.id) {
+      return _refuse(field, '${first['name']} already sent them.');
+    }
+    if (sender != null && _sentBy[memberId] == null) _sent(memberId, sender);
+    return _member(memberId);
+  }
+
   // Leads and free trials
 
   static const _reception = (id: 2, name: 'Demo Receptionist');
@@ -2725,6 +2838,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
     if (member != null && _hasMembershipNow(member)) {
       return _refuse('phone', '${member['full_name']} is already a member with a membership now.');
     }
+    final (:sender, :refusal) = _senderIn(body, body['phone']);
+    if (refusal != null) return refusal;
     final followUpOn = body['next_follow_up_on'] is String ? DateTime.parse(body['next_follow_up_on'] as String) : null;
     final interest = _textIn(body, 'interest');
     final theirs = _leads.where((lead) => lead.gym == gym && lead.phone == body['phone'] && lead.status != 'joined');
@@ -2734,6 +2849,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       existing
         ..followUpOn = followUpOn ?? existing.followUpOn
         ..branchId ??= body['branch_id'] as int?
+        ..referredBy ??= sender
         ..email ??= _textIn(body, 'email');
       _note(existing, 'note', 'Asked again: ${_sourceNames[body['source']]}${interest == null ? '' : '. $interest'}', phone);
       return _seesLead(phone, gym, existing) ? _oneLead(existing) : _json(200, {'data': _leadJson(existing)});
@@ -2749,7 +2865,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
       branchId: body['branch_id'] as int?,
       addedBy: (id: _staffId(phone), name: _staffName(phone)),
       addedAt: _now(),
-    )..followUpOn = followUpOn;
+    )
+      ..followUpOn = followUpOn
+      ..referredBy = sender;
     _leads.add(lead);
     return _oneLead(lead, status: 201);
   }
@@ -2817,6 +2935,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       member = {'id': 10 + _members.length, 'full_name': lead.name, 'phone': lead.phone};
       _members.add(member);
       _details[member['id']! as int] = _detailsFrom({'email': lead.email}, branch);
+      if (_whoSentTheLeadOf(lead.phone) case final sender?) _sent(member['id']! as int, sender);
     }
     _sold.add(
       _FakeMembership(
@@ -3919,10 +4038,21 @@ final class FakeFrontDesk implements HttpClientAdapter {
     final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
     final check = _checkMember(body, phone, gym);
     if (check.errors.isNotEmpty) return _json(422, {'message': check.errors.values.first.first, 'errors': check.errors});
+    final memberPhone = '${body['phone']}'.trim();
+    final (:sender, :refusal) = _senderIn(body, memberPhone);
+    if (refusal != null) return refusal;
+    final first = _whoSentTheLeadOf(memberPhone);
+    if (sender != null && first != null && first.id != sender.id) {
+      return _refuse(
+        body['referral_code'] == null ? 'referred_by_member_id' : 'referral_code',
+        '${first.name} already sent them.',
+      );
+    }
     final id = 10 + _members.length;
     final member = <String, Object?>{'id': id, 'full_name': '${body['full_name']}'.trim(), 'phone': '${body['phone']}'.trim()};
     _members.add(member);
     _details[id] = _detailsFrom(body, check.branch!);
+    if (sender ?? first case final sentBy?) _sent(id, sentBy);
     return _member(id, status: 201);
   }
 

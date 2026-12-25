@@ -46,6 +46,7 @@ class PaymentsPage extends ConsumerWidget {
           onRefresh: () async {
             ref
               ..invalidate(plansProvider)
+              ..invalidate(memberPromoCodesProvider)
               ..invalidate(invoicesProvider)
               ..invalidate(memberInvoicesProvider);
             await ref.read(dashboardProvider.notifier).refresh();

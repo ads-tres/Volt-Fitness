@@ -6,6 +6,7 @@ import '../../../../core/network/json.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../core/desk_session.dart';
+import '../../referrals/data/desk_referrals_repository.dart';
 import 'member_search.dart';
 
 /// Someone joining at the desk, as typed.
@@ -19,6 +20,7 @@ final class NewMember {
     this.messageLanguage,
     this.emergencyContactName = '',
     this.emergencyContactPhone = '',
+    this.sentBy,
   });
 
   final String fullName;
@@ -33,6 +35,10 @@ final class NewMember {
   final String? messageLanguage;
   final String emergencyContactName;
   final String emergencyContactPhone;
+
+  /// The member who sent them (the API's ADR 0076), or null. Sent only when
+  /// adding them.
+  final WhoSentThem? sentBy;
 
   /// As `POST members` takes it, at [homeBranchId]. An Ethiopian mobile is
   /// sent as E.164; anything else as typed, for the API to judge. With
@@ -74,7 +80,10 @@ final class NewMemberRepository {
       DeskSignedIn(branch: final branch?) => branch.id,
       _ => throw StateError('No branch is chosen'),
     };
-    final response = await _api.post(deskPath(session, '/members'), body: member.toApi(branchId));
+    final response = await _api.post(
+      deskPath(session, '/members'),
+      body: {...member.toApi(branchId), ...?member.sentBy?.toApi()},
+    );
     return readResponse(
       () => deskMemberFromJson((response! as Map<String, dynamic>).field<Map<String, dynamic>>('data')),
     );

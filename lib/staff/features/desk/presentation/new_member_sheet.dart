@@ -15,6 +15,8 @@ import '../../../core/desk_session.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../gym/data/branches_repository.dart';
 import '../../member/data/member_profile_repository.dart';
+import '../../referrals/data/desk_referrals_repository.dart';
+import '../../referrals/presentation/sent_by_field.dart';
 import '../data/member_search.dart';
 import '../data/new_member_repository.dart';
 
@@ -24,12 +26,14 @@ typedef NewMemberOutcome = ({DeskMember? added, bool saved, String? findPhone});
 
 /// The form for someone joining at the desk, filled in from what was typed
 /// in search: digits go in the phone, anything else in the name. [filledIn]
-/// is what is known of them already, as of a lead. With [editing], the same
-/// form changes that member's details.
+/// is what is known of them already, as of a lead, and [leadSentBy] the
+/// member who sent that lead, who stays. With [editing], the same form
+/// changes that member's details.
 Future<NewMemberOutcome?> showNewMemberSheet(
   BuildContext context, {
   String typed = '',
   NewMember? filledIn,
+  String? leadSentBy,
   DeskMemberProfile? editing,
 }) {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
@@ -40,17 +44,20 @@ Future<NewMemberOutcome?> showNewMemberSheet(
     showDragHandle: true,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-    builder: (context) => NewMemberSheet(typed: typed, filledIn: filledIn, editing: editing),
+    builder: (context) => NewMemberSheet(typed: typed, filledIn: filledIn, leadSentBy: leadSentBy, editing: editing),
   );
 }
 
 class NewMemberSheet extends ConsumerStatefulWidget {
-  const NewMemberSheet({super.key, this.typed = '', this.filledIn, this.editing});
+  const NewMemberSheet({super.key, this.typed = '', this.filledIn, this.leadSentBy, this.editing});
 
   final String typed;
 
   /// The name, phone and email known already, or null.
   final NewMember? filledIn;
+
+  /// Who sent them as a lead. The API passes it on by itself.
+  final String? leadSentBy;
 
   /// The member whose details are changed, or null to add one.
   final DeskMemberProfile? editing;
@@ -69,6 +76,7 @@ class _NewMemberSheetState extends ConsumerState<NewMemberSheet> {
   LocalDate? _dateOfBirth;
   String? _language;
   int? _homeBranchId;
+  WhoSentThem? _sentBy;
   var _adding = false;
   Map<String, List<String>> _fieldErrors = const {};
   String? _error;
@@ -156,6 +164,7 @@ class _NewMemberSheetState extends ConsumerState<NewMemberSheet> {
         messageLanguage: _language ?? ref.read(languageCodeProvider),
         emergencyContactName: _contactName.text,
         emergencyContactPhone: _contactPhone.text,
+        sentBy: _sentBy,
       );
       final repository = ref.read(newMemberRepositoryProvider);
       if (widget.editing case final member?) {
@@ -177,6 +186,7 @@ class _NewMemberSheetState extends ConsumerState<NewMemberSheet> {
         'emergency_contact_name',
         'emergency_contact_phone',
         'home_branch_id',
+        ...WhoSentThem.fields,
       };
       setState(() {
         _adding = false;
@@ -389,6 +399,28 @@ class _NewMemberSheetState extends ConsumerState<NewMemberSheet> {
                 keyboard: TextInputType.emailAddress,
               ),
             ]),
+            if (widget.editing == null) ...[
+              const SizedBox(height: 16),
+              if (widget.leadSentBy case final name?)
+                ListTile(
+                  key: const Key('lead-sent-by'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.card_giftcard_rounded),
+                  title: Text(l10n.leadSentBy),
+                  subtitle: Text(name),
+                )
+              else
+                SentByField(
+                  sentBy: _sentBy,
+                  error: WhoSentThem.refusalIn(_fieldErrors),
+                  onChanged: _adding
+                      ? null
+                      : (sentBy) {
+                          _sentBy = sentBy;
+                          _changed();
+                        },
+                ),
+            ],
             _section(Icons.contact_emergency_outlined, l10n.newMemberEmergency, l10n.newMemberEmergencyHelp, [
               _field(
                 _contactName,

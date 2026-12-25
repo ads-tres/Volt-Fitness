@@ -73,6 +73,10 @@ final class FakeBackend implements HttpClientAdapter {
   /// class pass in 11 days.
   static const partsPhone = '+251950505050';
 
+  /// Invited 3 friends to Bole Iron Gym (ADR 0076): 2 joined, and one paid
+  /// for their first plan in full, which earned them [friendCode].
+  static const referralsPhone = '+251960606060';
+
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
   /// is one the member has used; any other code doesn't exist.
   static const promoCode = 'NEWYEAR';
@@ -84,12 +88,17 @@ final class FakeBackend implements HttpClientAdapter {
   static const memberCode = 'ABEBE15';
   static const passCode = 'PASS200';
 
+  /// Earned by [referralsPhone] for a friend: 300 ETB off anything, ending in
+  /// 88 days.
+  static const friendCode = 'GIFT-7K2QXM';
+
   /// Each code: percent off, or minor units off; whether it covers plans,
   /// training and class passes; the member it was given to; days to its end.
   static const _codes = <String, (int?, int?, bool, bool, bool, String?, int?)>{
     promoCode: (10, null, true, false, false, null, null),
     memberCode: (15, null, true, true, true, classesPhone, 20),
     passCode: (null, 20000, false, false, true, classesPhone, 5),
+    friendCode: (null, 30000, true, true, true, referralsPhone, 88),
   };
 
   static const _tokenPrefix = 'fake-token:';
@@ -295,6 +304,7 @@ final class FakeBackend implements HttpClientAdapter {
       ),
       ('GET', '/class-pass-types') => _inGym(request, (phone, gym) => _classPassShop(request, phone, gym)),
       ('GET', '/promo-codes') => _inGym(request, (phone, gym) => _json(200, {'data': _memberCodes(phone)})),
+      ('GET', '/referrals') => _inGym(request, (phone, gym) => _json(200, {'data': _referrals(phone, gym)})),
       ('GET', '/class-passes') => _inGym(
         request,
         (phone, gym) => _json(200, {
@@ -801,6 +811,36 @@ final class FakeBackend implements HttpClientAdapter {
           'class_passes_cover': passes ? 'all' : 'none',
         },
   ];
+
+  /// Refer a friend: 300 ETB off for a friend who joins Bole Iron Gym, and
+  /// 10% off for the friend. Kazanchis gives nothing for it.
+  Map<String, Object?> _referrals(String phone, String gym) {
+    final on = gym == _boleIronGym['id'];
+    final code = _inviteCode(phone);
+    final (sent, joined, rewarded) = on && phone == referralsPhone ? (3, 2, 1) : (0, 0, 0);
+    return {
+      'on': on,
+      'code': code,
+      'link': 'https://gym.example.com/join/$gym?ref=$code',
+      'you_get': on ? {'discount': '300', 'days': 90} : null,
+      'friend_gets': on ? {'discount': '10%', 'days': 30} : null,
+      'friends': {'sent': sent, 'joined': joined, 'rewarded': rewarded},
+    };
+  }
+
+  /// The same for a phone every time, in the API's letters and digits.
+  static String _inviteCode(String phone) {
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var left = int.parse(phone.substring(4)) * 7919;
+    return [
+      for (var index = 0; index < 6; index++)
+        () {
+          final letter = letters[left % letters.length];
+          left ~/= letters.length;
+          return letter;
+        }(),
+    ].join();
+  }
 
   /// The code from a purchase's body: refused, or not for this [kind].
   ResponseBody? _refuseCode(_Request request, String phone, String? code, String kind, Map<String, Object?> priced) {
@@ -2364,6 +2404,15 @@ final class FakeBackend implements HttpClientAdapter {
               "Taken off its price for what you didn't use: 900.00 ETB. Left to pay: 0.00 ETB.",
               at(3, 10, 0),
               data: {'membership_id': '${_membershipId(gym)}'},
+            ),
+          if (phone == referralsPhone && !kazanchis)
+            _notification(
+              'referral_rewarded',
+              'Your friend joined: 300.00 ETB off',
+              'A friend you invited joined Bole Iron Gym. Thank you! Your code $friendCode takes 300.00 ETB off. '
+                  'Use it in the app or at the desk.',
+              at(2, 13, 0),
+              data: {'promo_code_id': '101', 'code': friendCode},
             ),
           if (phone == partsPhone && !kazanchis) ...[
             _notification(

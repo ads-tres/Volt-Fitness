@@ -9,6 +9,7 @@ NotificationTopic? topicOf(String type) => switch (type) {
   'announcement' => NotificationTopic.announcements,
   // A branch closing or keeping other hours is gym news (ADR 0037).
   _ when type.startsWith('branch_') => NotificationTopic.announcements,
+  _ when isAboutTheirCodes(type) => NotificationTopic.announcements,
   // A visit pack running low is about the membership (ADR 0016).
   'visits_running_low' => NotificationTopic.membership,
   _ when type.startsWith('membership_') => NotificationTopic.membership,
@@ -29,6 +30,10 @@ NotificationTopic? topicOf(String type) => switch (type) {
   _ when type.startsWith('visit_') => NotificationTopic.visits,
   _ => null,
 };
+
+/// A promo code the gym gave this member alone (ADR 0061), or gave them for
+/// a friend who joined (ADR 0076).
+bool isAboutTheirCodes(String type) => type == 'promo_code_given' || type == 'referral_rewarded';
 
 /// One entry in the member's inbox (`GET /notifications`). The API writes
 /// the title and body in the member's language.

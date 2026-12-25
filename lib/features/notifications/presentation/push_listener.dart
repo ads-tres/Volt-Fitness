@@ -13,7 +13,9 @@ import '../../../core/localization/member_language_sync.dart';
 import '../../../core/push/push_service.dart';
 import '../../../core/push/push_token_sync.dart';
 import '../../classes/data/classes_repository.dart';
+import '../../payments/data/billing_repository.dart';
 import '../../progress/data/progress_repository.dart';
+import '../../referrals/data/referrals_repository.dart';
 import '../../training/data/training_repository.dart';
 import '../../home/data/dashboard_repository.dart';
 import '../data/inbox_controller.dart';
@@ -116,6 +118,11 @@ class _PushListenerState extends ConsumerState<PushListener> {
       ref
         ..invalidate(progressProvider)
         ..invalidate(goalsProvider);
+    }
+    if (isAboutTheirCodes(message.type)) {
+      ref
+        ..invalidate(memberPromoCodesProvider)
+        ..invalidate(referralsProvider);
     }
     if (topicOf(message.type) == NotificationTopic.classes) {
       ref

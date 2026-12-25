@@ -19,6 +19,9 @@ abstract final class AppRoutes {
 
   /// Measurements and goals (the gym platform's ADR 0074).
   static const progress = '/home/progress';
+
+  /// Refer a friend (ADR 0076).
+  static const refer = '/home/refer';
   static const devices = '/profile/devices';
   static const branches = '/profile/branches';
   static const notificationSettings = '/profile/notifications';

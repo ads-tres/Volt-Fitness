@@ -11,6 +11,8 @@ import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
 import '../../../core/form_sheet.dart';
 import '../../gym/data/branches_repository.dart';
+import '../../referrals/data/desk_referrals_repository.dart';
+import '../../referrals/presentation/sent_by_field.dart';
 import '../data/desk_leads_repository.dart';
 import '../domain/desk_lead.dart';
 import 'follow_up_day_field.dart';
@@ -54,7 +56,16 @@ class _LeadFormSheet extends ConsumerStatefulWidget {
 }
 
 class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
-  static const _shownByField = {'full_name', 'phone', 'email', 'source', 'interest', 'branch_id', 'next_follow_up_on'};
+  static const _shownByField = {
+    'full_name',
+    'phone',
+    'email',
+    'source',
+    'interest',
+    'branch_id',
+    'next_follow_up_on',
+    ...WhoSentThem.fields,
+  };
 
   late final _name = TextEditingController(text: widget.changing?.name);
   final _phone = TextEditingController();
@@ -65,6 +76,7 @@ class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
   /// Null when they aren't sure yet.
   late int? _branchId;
   LocalDate? _followUpOn;
+  WhoSentThem? _sentBy;
   var _saving = false;
   Map<String, List<String>> _fieldErrors = const {};
   String? _error;
@@ -122,6 +134,7 @@ class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
             interest: _interest.text,
             branchId: _branchId,
             followUpOn: _followUpOn,
+            sentBy: _sentBy,
           ),
         ),
       });
@@ -227,6 +240,19 @@ class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
           onSelected: _saving ? null : (source) => _change(() => _source = source),
           error: _fieldErrors['source']?.firstOrNull,
         ),
+        const SizedBox(height: 12),
+        // The first member recorded stays, so it isn't among the changes.
+        if (lead == null)
+          SentByField(
+            sentBy: _sentBy,
+            error: WhoSentThem.refusalIn(_fieldErrors),
+            onChanged: _saving
+                ? null
+                : (sentBy) => _change(() {
+                    _sentBy = sentBy;
+                    if (sentBy != null) _source = LeadSource.referral;
+                  }),
+          ),
         const SizedBox(height: 12),
         FormChoice<int?>(
           title: l10n.invoiceBranch,

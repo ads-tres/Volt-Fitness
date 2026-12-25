@@ -102,6 +102,7 @@ void main() {
       ('a member who books group classes', '0930303030'),
       ('a member who changed plans', '0940404040'),
       ('a member who pays in parts', '0950505050'),
+      ('a member who invited friends', '0960606060'),
     ]) {
       testWidgets('every screen fits in Amharic for $who at ${textScale}x text', (tester) async {
         final errors = LayoutErrors();
@@ -139,6 +140,25 @@ void main() {
         await visit(tester, errors, AppRoutes.buyTraining);
         final package = find.text('10 sessions');
         if (package.evaluate().isNotEmpty) await openSheet(tester, errors, 'buy training sheet', package.first);
+        if (phone == '0960606060') {
+          await visit(tester, errors, AppRoutes.refer);
+          expect(find.byKey(const Key('codes-earned')), findsOneWidget);
+          errors.screen = 'copied';
+          await Scrollable.ensureVisible(tester.element(find.byKey(const Key('copy-link'))), alignment: 0.5);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('copy-link')));
+          await tester.pumpAndSettle();
+          expect(find.text(am.referCopied), findsOneWidget);
+        }
+        if (phone == '0911111111') {
+          errors.screen = 'refer a friend, off';
+          router(tester).go(AppRoutes.selectGym);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Kazanchis Fit Club'));
+          await tester.pumpAndSettle();
+          await visit(tester, errors, AppRoutes.refer);
+          expect(find.text(am.referOff('Kazanchis Fit Club')), findsOneWidget);
+        }
         if (phone == '0920202020') {
           await visit(tester, errors, AppRoutes.training('601'));
           await openSheet(tester, errors, 'ask for a session sheet', find.text(am.trainingAsk));

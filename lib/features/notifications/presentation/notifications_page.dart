@@ -16,6 +16,7 @@ import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
 import '../../../core/time/local_date.dart';
 import '../../attendance/presentation/visit_card.dart';
+import '../../payments/data/billing_repository.dart';
 import '../data/inbox_controller.dart';
 import '../domain/app_notification.dart';
 import 'notification_routes.dart';
@@ -121,6 +122,8 @@ class NotificationsPage extends ConsumerWidget {
 /// points at nothing.
 void openNotification(BuildContext context, WidgetRef ref, AppNotification notification) {
   unawaited(ref.read(inboxProvider.notifier).markRead(notification.id));
+  // Payments may have loaded them before this one was given.
+  if (isAboutTheirCodes(notification.type)) ref.invalidate(memberPromoCodesProvider);
   switch (notificationRoute(notification.type, notification.data)) {
     case final route?:
       context.go(route);

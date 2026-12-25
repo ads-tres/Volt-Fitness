@@ -569,6 +569,56 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('refer a friend fits in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+
+      Future<void> lookForSender(String typed) async {
+        await tapInView(tester, find.byKey(const Key('sent-by')));
+        expect(find.text(am.deskSentByTitle), findsOneWidget);
+        await tester.enterText(find.byKey(const Key('pick-member-search')), typed);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+      }
+
+      errors.screen = 'add a member with an unknown code';
+      await search(tester, 'zzz');
+      await tester.tap(find.byKey(const Key('add-member')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('new-member-name')), 'Bethel Alemu');
+      await tester.enterText(find.byKey(const Key('new-member-phone')), '0955 000 077');
+      await tester.pumpAndSettle();
+      await lookForSender('zzzz99');
+      await tester.tap(find.byKey(const Key('use-invite-code')));
+      await tester.pumpAndSettle();
+      expect(find.text(am.deskSentByCode('ZZZZ99')), findsOneWidget);
+      await tapInView(tester, find.text(am.newMemberAdd).last);
+      await bringIntoView(tester, find.text('No member has this invite code.'));
+      await tapInView(tester, find.byKey(const Key('clear-sent-by')));
+      await tapInView(tester, find.text(am.newMemberAdd).last);
+      errors.screen = 'welcome a member';
+      await closeTop(tester);
+
+      errors.screen = 'a new member nobody sent';
+      router(tester).go(StaffRoutes.member(15));
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('set-sender')));
+      await lookForSender('meron');
+      await tester.tap(find.byKey(const Key('pick-member-4')));
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('save-sender')));
+      expect(find.text(am.deskSenderSet('Meron Bekele', 'Bethel Alemu')), findsOneWidget);
+      await scrollToEnd(tester);
+
+      await visit(tester, errors, StaffRoutes.member(4));
+      await bringIntoView(tester, find.byKey(const Key('friends-sent')));
+      expect(find.text(am.deskFriendsCounts(2, 0)), findsOneWidget);
+      errors.expectNoOverflow();
+    });
+
     testWidgets('search, the member page and every member sheet fit in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       await startDesk(tester, language: 'am', textScale: textScale);
@@ -606,7 +656,7 @@ void main() {
       await tester.pumpAndSettle();
       await closeTop(tester);
 
-      for (final id in [1, 2, 3, 4]) {
+      for (final id in [1, 2, 3, 4, 5]) {
         await visit(tester, errors, StaffRoutes.member(id));
       }
       await visit(tester, errors, StaffRoutes.member(1));

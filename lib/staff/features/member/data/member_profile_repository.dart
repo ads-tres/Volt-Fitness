@@ -30,6 +30,9 @@ final class DeskMemberProfile {
     this.endsOn,
     this.discountGroupName,
     this.registeredOn,
+    this.inviteCode,
+    this.sentBy,
+    this.friends = (sent: 0, joined: 0, rewarded: 0),
   });
 
   final int id;
@@ -59,6 +62,16 @@ final class DeskMemberProfile {
   final LocalDate? endsOn;
   final String? discountGroupName;
   final LocalDate? registeredOn;
+
+  /// Theirs to give friends (ADR 0076).
+  final String? inviteCode;
+
+  /// The member who sent them, and the UTC date it was recorded.
+  final ({int id, String name, LocalDate? on})? sentBy;
+
+  /// How many friends they sent, how many of those joined, and the codes
+  /// earned for them.
+  final ({int sent, int joined, int rewarded}) friends;
 }
 
 /// A payment or refund on something of the member's: a membership, training,
@@ -125,6 +138,23 @@ DeskMemberProfile deskMemberProfileFromJson(Map<String, dynamic> json) {
     discountGroupName: json.optional<Map<String, dynamic>>('discount_group')?.optional<String>('name'),
     // The gym's day it was made on is near enough; the UTC date is shown.
     registeredOn: day(json.optional<String>('registered_at')),
+    inviteCode: json.optional<String>('referral_code'),
+    sentBy: switch (json.optional<Map<String, dynamic>>('referred_by')) {
+      final member? => (
+        id: member.field<int>('id'),
+        name: member.optional<String>('name') ?? '',
+        on: day(member.optional<String>('recorded_at')),
+      ),
+      null => null,
+    },
+    friends: switch (json.optional<Map<String, dynamic>>('friends')) {
+      final friends? => (
+        sent: friends.optional<int>('sent') ?? 0,
+        joined: friends.optional<int>('joined') ?? 0,
+        rewarded: friends.optional<int>('rewarded') ?? 0,
+      ),
+      null => (sent: 0, joined: 0, rewarded: 0),
+    },
   );
 }
 

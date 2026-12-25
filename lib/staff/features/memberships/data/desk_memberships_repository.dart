@@ -44,6 +44,7 @@ final class DeskMembership {
     this.changedFromPlan,
     this.unusedValue,
     this.leftToGiveBack,
+    this.isRealPlan = false,
   });
 
   final int id;
@@ -74,6 +75,10 @@ final class DeskMembership {
   /// paid is still to give back.
   final Money? unusedValue;
   final Money? leftToGiveBack;
+
+  /// Bought, and not a trial, free or cancelled: with one, they are no
+  /// longer new to the gym (the API's ADR 0076).
+  final bool isRealPlan;
 
   int get freezeDaysLeft => freezeDaysAllowed - freezeDaysUsed < 0 ? 0 : freezeDaysAllowed - freezeDaysUsed;
 
@@ -200,6 +205,10 @@ DeskMembership? deskMembershipFromJson(Map<String, dynamic> json, {bool any = fa
     unusedValue: _money(json, 'unused_value'),
     // A cancelled one has this too, but what it gives back is the gym's call.
     leftToGiveBack: json['changed_to'] == null ? null : _money(json, 'left_to_refund'),
+    isRealPlan:
+        status != 'cancelled' &&
+        json.optional<Map<String, dynamic>>('plan')?.optional<bool>('for_trials') != true &&
+        (_money(json, 'price')?.amountMinor ?? 0) > 0,
     freezes: [
       for (final freeze in json.objects('freezes'))
         DeskFreeze(

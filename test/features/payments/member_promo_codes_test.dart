@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/money/discount_text.dart';
 import 'package:gym_mobile/core/time/local_date.dart';
 import 'package:gym_mobile/features/classes/data/classes_repository.dart';
 import 'package:gym_mobile/features/payments/data/billing_json.dart';
 import 'package:gym_mobile/features/payments/data/billing_repository.dart';
 import 'package:gym_mobile/features/payments/domain/billing.dart';
-import 'package:gym_mobile/features/payments/presentation/plan_price.dart';
 import 'package:gym_mobile/features/training/data/training_repository.dart';
 
 import '../../support/test_doubles.dart';
@@ -25,11 +25,11 @@ void main() {
     expect(code.covers(PromoKind.plans), isFalse);
     expect(code.covers(PromoKind.training), isTrue, reason: 'some packages');
     expect(code.covers(PromoKind.classPasses), isFalse);
-    expect(promoDiscountText(code, 'en'), '15%');
+    expect(discountText(code.discount, 'en'), '15%');
 
     final amountOff = memberPromoCodeFromJson({'id': 10, 'code': 'PASS200', 'discount': '1,200.50'});
     expect(amountOff.covers(PromoKind.plans), isTrue, reason: 'as the API defaults');
-    expect(promoDiscountText(amountOff, 'en'), '1,200.50 ETB');
+    expect(discountText(amountOff.discount, 'en'), '1,200.50 ETB');
   });
 
   test('the applied code goes with the training and class pass shops and purchases', () async {
