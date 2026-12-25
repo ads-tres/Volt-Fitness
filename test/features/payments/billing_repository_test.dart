@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_mobile/core/auth/profile.dart';
 import 'package:gym_mobile/core/errors/failure.dart';
 import 'package:gym_mobile/core/network/fake_backend.dart';
+import 'package:gym_mobile/features/classes/data/classes_repository.dart';
 import 'package:gym_mobile/features/payments/data/billing_json.dart';
 import 'package:gym_mobile/features/payments/data/billing_repository.dart';
 import 'package:gym_mobile/features/payments/domain/billing.dart';
+import 'package:gym_mobile/features/training/data/training_repository.dart';
 
 import '../../support/test_doubles.dart';
 
@@ -39,6 +41,31 @@ void main() {
     expect(bought.status, PaymentStatus.pending);
     expect(bought.checkoutUrl, 'https://checkout.chapa.co/checkout/payment/abc');
     expect(bought.returnUrl, 'https://gym.test/payments/returned');
+  });
+
+  test('pays what is due now of the parts agreed, or all of it, and says neither without parts', () async {
+    final adapter = StubAdapter(
+      (_) => jsonResponse(201, {
+        'data': {'id': 31, 'status': 'pending', 'amount': money(130000), 'checkout_url': null, 'payment': null},
+      }),
+    );
+    final container = await containerWithAdapter(adapter, signedInAs: memberOf([boleGym]));
+    final billing = container.read(billingRepositoryProvider);
+    await billing.startPayment(invoiceId: '7', pay: PayWhat.dueNow);
+    await billing.startPayment(invoiceId: '7', pay: PayWhat.all);
+    await billing.startPayment(invoiceId: '7');
+    await container.read(trainingRepositoryProvider).pay('605', pay: PayWhat.dueNow);
+    await container.read(classesRepositoryProvider).payPass('55', pay: PayWhat.all);
+    expect(
+      [for (final request in adapter.requests) '${request.path.split('bole-iron-gym').last} ${request.data}'],
+      [
+        '/memberships/7/payment-link {pay: due_now}',
+        '/memberships/7/payment-link {pay: all}',
+        '/memberships/7/payment-link null',
+        '/training/605/payment-link {pay: due_now}',
+        '/class-passes/55/payment-link {pay: all}',
+      ],
+    );
   });
 
   test('a paid link points at its receipt; one paid too late is a failure', () async {

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/money/agreed_parts.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
@@ -45,6 +46,7 @@ DeskClassPass deskClassPassFromJson(Map<String, dynamic> json) {
     price: Money.fromJson(json.field<Map<String, dynamic>>('price')),
     amountPaid: Money.fromJson(json.field<Map<String, dynamic>>('amount_paid')),
     balanceDue: Money.fromJson(json.field<Map<String, dynamic>>('balance_due')),
+    parts: agreedPartsFromJson(json),
     coversEveryClass: json.optional<bool>('covers_every_class') ?? true,
     classNames: [for (final type in json.objects('class_types')) type.field<String>('name')],
     branchName: json.optional<Map<String, dynamic>>('branch')?.optional<String>('name'),

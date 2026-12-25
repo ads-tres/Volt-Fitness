@@ -6,6 +6,7 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../payments/presentation/agree_parts_sheet.dart';
 import '../domain/desk_training.dart';
 
 String deskTrainingStatus(AppLocalizations l10n, DeskTrainingStatus status) => switch (status) {
@@ -44,6 +45,8 @@ class MemberTrainingTile extends ConsumerWidget {
           if (training.status == DeskTrainingStatus.active || training.status == DeskTrainingStatus.upcoming)
             l10n.trainingLeftToBook(training.sessionsLeftToBook, training.sessionsCount),
           '${dates.date(training.startsOn)} – ${dates.date(training.endsOn)}',
+          if (training.parts case final parts?)
+            ?partsInShort(l10n, dates, ref.watch(languageCodeProvider), sale: training.name, parts: parts),
         ].join('\n'),
       ),
       trailing: due != null && training.owes

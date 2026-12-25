@@ -67,6 +67,12 @@ final class FakeBackend implements HttpClientAdapter {
   /// with 900 ETB of Monthly not used, and paid the rest.
   static const changedPlanPhone = '+251940404040';
 
+  /// Pays in parts at Bole Iron Gym, as agreed at the desk (ADR 0077): 2,600
+  /// ETB of Quarterly, 1,300 of it 3 days late and the rest in 27 days;
+  /// 2,000 of training, half in 4 days and half in 34; and the last 600 of a
+  /// class pass in 11 days.
+  static const partsPhone = '+251950505050';
+
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
   /// is one the member has used; any other code doesn't exist.
   static const promoCode = 'NEWYEAR';
@@ -109,7 +115,8 @@ final class FakeBackend implements HttpClientAdapter {
 
   /// `phone|gym` to what is owed on the membership there, in minor units.
   /// [endingSoonPhone] owes for its renewal until it pays.
-  final _owed = <String, int>{'$endingSoonPhone|bole-iron-gym': 150000};
+  /// [partsPhone] owes two parts of three.
+  final _owed = <String, int>{'$endingSoonPhone|bole-iron-gym': 150000, '$partsPhone|bole-iron-gym': 260000};
 
   /// `phone|gym` to the receipts there, newest first.
   final _receipts = <String, List<Map<String, Object?>>>{};
@@ -459,6 +466,7 @@ final class FakeBackend implements HttpClientAdapter {
         null => null,
       },
       'next_membership': null,
+      'next_part': _nextPart(phone, gym),
       'recent_check_ins': _visits(phone, gym).take(5).toList(),
       'balance_due': _money(
         (_owed[_key(phone, gym)] ?? 0) +
@@ -501,6 +509,7 @@ final class FakeBackend implements HttpClientAdapter {
       'price': price,
       'amount_paid': _money(max(0, priceMinor - owed)),
       'balance_due': _money(owed),
+      ..._partsJson(_membershipParts(phone, gym), owed),
       'valid_at_all_branches': false,
       'branches': _branchesOf(gym),
       ...switch (phone) {
@@ -562,6 +571,8 @@ final class FakeBackend implements HttpClientAdapter {
       'ends_on': day(end),
       'amount_paid': paid ? price : _money(0),
       'balance_due': paid ? _money(0) : price,
+      'due_now': paid ? _money(0) : price,
+      'parts': const <Object?>[],
       'freezes': const <Object?>[],
       'freeze_days_used': 0,
       'freeze_days_left': held.freezeDaysAllowed,
@@ -647,6 +658,7 @@ final class FakeBackend implements HttpClientAdapter {
       endingSoonPhone => const _HeldPlan('Monthly', -27, 3),
       expiredPhone => const _HeldPlan('Monthly', -36, -6, status: 'expired'),
       changedPlanPhone => const _HeldPlan('Quarterly', -3, 86),
+      partsPhone => const _HeldPlan('Quarterly', -33, 56),
       frozenPhone => const _HeldPlan('Monthly', -10, 30, freezeDaysAllowed: 10, freezes: [_Freeze(31, 0, 7)]),
       noPlanPhone => null,
       _ => const _HeldPlan('Monthly', -12, 18),
@@ -885,6 +897,9 @@ final class FakeBackend implements HttpClientAdapter {
         _receiptFor(gym, 'R-2026-0142', 'Monthly', 150000, day(-15)),
       ];
     }
+    if (phone == partsPhone && gym == _boleIronGym['id']) {
+      return [_receiptFor(gym, 'R-2026-0131', 'Quarterly', 140000, _today.subtract(const Duration(days: 33)))];
+    }
     final invoiceReceipts = [
       for (final invoice in _invoicesFor(phone, gym))
         for (final paid in invoice.payments) _invoiceReceipt(gym, invoice, paid.$1, paid.$2, paid.$3),
@@ -1047,13 +1062,31 @@ final class FakeBackend implements HttpClientAdapter {
     });
   }
 
-  /// [trainingPhone]'s training with Dawit at Bole, and an older one used up.
+  /// [trainingPhone]'s training with Dawit at Bole, and an older one used up;
+  /// [partsPhone]'s, paid in parts.
   List<_Training> _trainingsFor(String phone, String gym) => _trainings.putIfAbsent(_key(phone, gym), () {
-    if (phone != trainingPhone || gym != _boleIronGym['id']) return [];
+    if ((phone != trainingPhone && phone != partsPhone) || gym != _boleIronGym['id']) return [];
     final today = DateTime(_today.year, _today.month, _today.day);
     DateTime day(int offset) => today.add(Duration(days: offset));
     _TrainingSession session(int id, int pack, int offset, int hour, String status, {bool inApp = false}) =>
         _TrainingSession(id, pack, day(offset), hour, 0, 60, status, inApp: inApp);
+    if (phone == partsPhone) {
+      return [
+        _Training(
+          id: 605,
+          package: {'id': 42, 'name': '10 sessions'},
+          trainer: _hana,
+          branch: _boleBranch,
+          startsOn: day(-6),
+          endsOn: day(53),
+          count: 10,
+          priceMinor: 450000,
+          paidMinor: 250000,
+          sessions: [session(911, 605, -2, 17, 'done'), session(910, 605, -5, 17, 'done')],
+          parts: [(day(4), 100000), (day(34), 100000)],
+        ),
+      ];
+    }
     return [
       _Training(
         id: 601,
@@ -1178,13 +1211,15 @@ final class FakeBackend implements HttpClientAdapter {
       const reason = 'Nothing is due on this training.';
       return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'training_pack': [reason]});
     }
-    final open = _links.values.where((link) => _isOpen(link, phone, gym) && link.trainingId == training.id).firstOrNull;
-    if (open != null) return _json(200, {'data': open.toJson()});
+    final amountMinor = _amountChosen(request, training.parts, training.balanceMinor);
+    if (_linkToPayWith(request, phone, gym, amountMinor, (link) => link.trainingId == training.id) case final open?) {
+      return _json(200, {'data': open.toJson()});
+    }
     final link = _Link(
       id: 700 + _links.length,
       phone: phone,
       gym: gym,
-      amountMinor: training.balanceMinor,
+      amountMinor: amountMinor,
       trainingId: training.id,
       createdAt: _now(),
     );
@@ -1678,11 +1713,29 @@ final class FakeBackend implements HttpClientAdapter {
     });
   }
 
-  /// [classesPhone]'s 5 classes pass, half paid, and a drop-in used up.
+  /// [classesPhone]'s 5 classes pass, half paid, and a drop-in used up;
+  /// [partsPhone]'s, the rest of it agreed as one part.
   List<_ClassPass> _classPassesFor(String phone, String gym) => _classPasses.putIfAbsent(_key(phone, gym), () {
-    if (phone != classesPhone || gym != _boleIronGym['id']) return [];
+    if ((phone != classesPhone && phone != partsPhone) || gym != _boleIronGym['id']) return [];
     final today = DateTime(_today.year, _today.month, _today.day);
     DateTime day(int offset) => today.add(Duration(days: offset));
+    if (phone == partsPhone) {
+      return [
+        _ClassPass(
+          id: 55,
+          typeId: 62,
+          name: '5 classes',
+          classTypes: const ['Boxing', 'Spinning'],
+          branch: _boleBranch,
+          startsOn: day(-3),
+          endsOn: day(26),
+          count: 5,
+          priceMinor: 120000,
+          paidMinor: 60000,
+          parts: [(day(11), 60000)],
+        ),
+      ];
+    }
     return [
       _ClassPass(
         id: 51,
@@ -1737,7 +1790,8 @@ final class FakeBackend implements HttpClientAdapter {
       'branch': {'id': pass.branch['id'], 'name': pass.branch['name']},
       'price': _money(pass.priceMinor),
       'amount_paid': _money(pass.paidMinor),
-      'balance_due': _money(max(0, pass.priceMinor - pass.paidMinor)),
+      'balance_due': _money(pass.balanceMinor),
+      ..._partsJson(pass.parts, pass.balanceMinor),
     };
   }
 
@@ -1780,17 +1834,19 @@ final class FakeBackend implements HttpClientAdapter {
   ResponseBody _payClassPassOwed(_Request request, String phone, String gym, String id) {
     final pass = _classPassesFor(phone, gym).where((pass) => '${pass.id}' == id).firstOrNull;
     if (pass == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
-    if (pass.priceMinor <= pass.paidMinor) {
+    if (pass.balanceMinor <= 0) {
       const reason = 'Nothing is due on this class pass.';
       return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'class_pass': [reason]});
     }
-    final open = _links.values.where((link) => _isOpen(link, phone, gym) && link.classPassId == pass.id).firstOrNull;
-    if (open != null) return _json(200, {'data': open.toJson()});
+    final amountMinor = _amountChosen(request, pass.parts, pass.balanceMinor);
+    if (_linkToPayWith(request, phone, gym, amountMinor, (link) => link.classPassId == pass.id) case final open?) {
+      return _json(200, {'data': open.toJson()});
+    }
     final link = _Link(
       id: 700 + _links.length,
       phone: phone,
       gym: gym,
-      amountMinor: pass.priceMinor - pass.paidMinor,
+      amountMinor: amountMinor,
       classPassId: pass.id,
       createdAt: _now(),
     );
@@ -1999,6 +2055,108 @@ final class FakeBackend implements HttpClientAdapter {
     return _json(200, {'data': _membership(phone, gym)});
   }
 
+  // Paying in parts (ADR 0077)
+
+  /// The parts of [partsPhone]'s Quarterly, until they buy another plan.
+  List<(DateTime, int)> _membershipParts(String phone, String gym) {
+    if (phone != partsPhone || gym != _boleIronGym['id'] || _heldPlans.containsKey(_key(phone, gym))) return const [];
+    final today = DateTime(_today.year, _today.month, _today.day);
+    DateTime day(int offset) => today.add(Duration(days: offset));
+    return [(day(-33), 140000), (day(-3), 130000), (day(27), 130000)];
+  }
+
+  /// Where each part stands: what is still owed sits on the last ones, as
+  /// payments fill them in order.
+  List<Map<String, Object?>> _standings(List<(DateTime, int)> parts, int owedMinor) {
+    final today = DateTime(_today.year, _today.month, _today.day);
+    var left = owedMinor;
+    final standings = <Map<String, Object?>>[];
+    for (final (index, (dueOn, amountMinor)) in parts.indexed.toList().reversed) {
+      final owed = min(left, amountMinor);
+      left -= owed;
+      standings.insert(0, {
+        'number': index + 1,
+        'due_on': _iso(dueOn),
+        'amount': _money(amountMinor),
+        'owed': _money(owed),
+        'status': switch (dueOn.compareTo(today)) {
+          _ when owed == 0 => 'paid',
+          < 0 => 'late',
+          0 => 'due_today',
+          _ => 'upcoming',
+        },
+      });
+    }
+    return standings;
+  }
+
+  static int _owedOn(Map<String, Object?> standing) => (standing['owed']! as Map<String, Object?>)['amount_minor']! as int;
+
+  /// Everything late or due today, or else the next part; without parts,
+  /// everything owed.
+  int _dueNow(List<(DateTime, int)> parts, int owedMinor) {
+    final open = _standings(parts, owedMinor).where((part) => part['status'] != 'paid').toList();
+    if (open.isEmpty) return owedMinor;
+    final due = open.where((part) => part['status'] != 'upcoming').toList();
+    return due.isEmpty ? _owedOn(open.first) : due.fold(0, (sum, part) => sum + _owedOn(part));
+  }
+
+  Map<String, Object?> _partsJson(List<(DateTime, int)> parts, int owedMinor) => {
+    'due_now': _money(_dueNow(parts, owedMinor)),
+    'parts': _standings(parts, owedMinor),
+  };
+
+  /// The first part with something owed, over everything paid in parts.
+  Map<String, Object?>? _nextPart(String phone, String gym) {
+    final next = <Map<String, Object?>>[];
+    void add(String name, String idKey, int id, List<(DateTime, int)> parts, int owedMinor) {
+      final part = _standings(parts, owedMinor).where((part) => part['status'] != 'paid').firstOrNull;
+      if (part == null) return;
+      next.add({
+        'for': name,
+        'membership_id': null,
+        'training_pack_id': null,
+        'class_pass_id': null,
+        idKey: id,
+        'due_on': part['due_on'],
+        'owed': part['owed'],
+        'status': part['status'],
+        'due_now': _money(_dueNow(parts, owedMinor)),
+      });
+    }
+
+    add(
+      _held(phone, gym)?.name ?? '',
+      'membership_id',
+      _membershipId(gym),
+      _membershipParts(phone, gym),
+      _owed[_key(phone, gym)] ?? 0,
+    );
+    for (final training in _trainingsFor(phone, gym)) {
+      add(training.package['name']! as String, 'training_pack_id', training.id, training.parts, training.balanceMinor);
+    }
+    for (final pass in _classPassesFor(phone, gym)) {
+      add(pass.name, 'class_pass_id', pass.id, pass.parts, pass.balanceMinor);
+    }
+    next.sort((a, b) => (a['due_on']! as String).compareTo(b['due_on']! as String));
+    return next.firstOrNull;
+  }
+
+  /// What the member chose to pay: what is due now, or everything.
+  int _amountChosen(_Request request, List<(DateTime, int)> parts, int owedMinor) =>
+      request.body['pay'] == 'due_now' ? _dueNow(parts, owedMinor) : owedMinor;
+
+  /// The open link that [paysThis], if there is one. The member's own link
+  /// for another amount than they now chose is cancelled for a new one.
+  _Link? _linkToPayWith(_Request request, String phone, String gym, int amountMinor, bool Function(_Link link) paysThis) {
+    final open = _links.values.where((link) => _isOpen(link, phone, gym) && paysThis(link)).firstOrNull;
+    if (open != null && request.body['pay'] != null && open.amountMinor != amountMinor) {
+      open.state = 'cancelled';
+      return null;
+    }
+    return open;
+  }
+
   /// The open link for what is owed on the membership, made if there is none.
   ResponseBody _payWhatIsOwed(_Request request, String phone, String gym, String membershipId) {
     if ('${_membershipId(gym)}' != membershipId || _held(phone, gym) == null) {
@@ -2010,22 +2168,16 @@ final class FakeBackend implements HttpClientAdapter {
         'membership': ['Nothing is due on this membership.'],
       });
     }
-    final open = _links.values
-        .where(
-          (link) =>
-              _isOpen(link, phone, gym) &&
-              link.plan == null &&
-              link.invoiceId == null &&
-              link.trainingId == null &&
-              link.trainingPackage == null,
-        )
-        .firstOrNull;
-    if (open != null) return _json(200, {'data': open.toJson()});
+    final amountMinor = _amountChosen(request, _membershipParts(phone, gym), owed);
+    bool paysThis(_Link link) => link.plan == null && link.membershipId == _membershipId(gym);
+    if (_linkToPayWith(request, phone, gym, amountMinor, paysThis) case final open?) {
+      return _json(200, {'data': open.toJson()});
+    }
     final link = _Link(
       id: 700 + _links.length,
       phone: phone,
       gym: gym,
-      amountMinor: owed,
+      amountMinor: amountMinor,
       membershipId: _membershipId(gym),
       createdAt: _now(),
     );
@@ -2123,7 +2275,8 @@ final class FakeBackend implements HttpClientAdapter {
           _HeldPlan(planName, continues ? held.start : 0, (continues ? held.end : -1) + days, freezes: continues ? held.freezes : const []);
       link.membershipId = _membershipId(link.gym);
     } else {
-      _owed[_key(link.phone, link.gym)] = 0;
+      final key = _key(link.phone, link.gym);
+      _owed[key] = max(0, (_owed[key] ?? 0) - link.amountMinor);
     }
   }
 
@@ -2212,6 +2365,25 @@ final class FakeBackend implements HttpClientAdapter {
               at(3, 10, 0),
               data: {'membership_id': '${_membershipId(gym)}'},
             ),
+          if (phone == partsPhone && !kazanchis) ...[
+            _notification(
+              'part_late',
+              'Payment for Quarterly is late',
+              'Your part for Quarterly at Bole Iron Gym was due 3 days ago. Still owed on it: 1,300.00 ETB. '
+                  'Pay it at the desk or in the app.',
+              at(0, 8, 30),
+              data: {'agreement_id': '71', 'membership_id': '${_membershipId(gym)}'},
+            ),
+            _notification(
+              'parts_agreed',
+              'Paying for 10 sessions in parts',
+              'You agreed with Bole Iron Gym to pay 2,000.00 ETB for 10 sessions in 2 parts. '
+                  'Pay at the desk or in the app.',
+              at(6, 17, 0),
+              read: true,
+              data: {'agreement_id': '72', 'training_pack_id': '605'},
+            ),
+          ],
           if (phone == expiredPhone)
             _notification(
               'membership_expired',
@@ -2883,6 +3055,7 @@ final class _Training {
     required this.priceMinor,
     required this.paidMinor,
     required this.sessions,
+    this.parts = const [],
   });
 
   final int id;
@@ -2895,6 +3068,9 @@ final class _Training {
   final int priceMinor;
   int paidMinor;
   final List<_TrainingSession> sessions;
+
+  /// Each part agreed: the day it is due, and how much.
+  final List<(DateTime, int)> parts;
 
   int get used => sessions.where((session) => session.status == 'done' || session.status == 'no_show').length;
   int get booked => sessions.where((session) => session.isComing).length;
@@ -2923,6 +3099,7 @@ final class _Training {
       'price': FakeBackend._money(priceMinor),
       'amount_paid': FakeBackend._money(paidMinor),
       'balance_due': FakeBackend._money(balanceMinor),
+      ...backend._partsJson(parts, balanceMinor),
       if (withSessions) 'session_list': [for (final session in sessions) session.toJson(backend)],
     };
   }
@@ -3106,6 +3283,7 @@ final class _ClassPass {
     this.classTypes,
     this.used = 0,
     this.paidMinor = 0,
+    this.parts = const [],
   });
 
   final int id;
@@ -3119,6 +3297,11 @@ final class _ClassPass {
   final int priceMinor;
   int used;
   int paidMinor;
+
+  /// Each part agreed: the day it is due, and how much.
+  final List<(DateTime, int)> parts;
+
+  int get balanceMinor => max(0, priceMinor - paidMinor);
 }
 
 /// A day's measurements in the fake; [recordedBy] is the staff member, or

@@ -13,9 +13,8 @@ import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
-import '../../../core/localization/locale_controller.dart';
 import '../../../core/time/date_text.dart';
-import '../../payments/presentation/pay_button.dart';
+import '../../payments/presentation/pay_owed.dart';
 import '../data/training_repository.dart';
 import '../domain/training.dart';
 import 'ask_session_sheet.dart';
@@ -84,7 +83,6 @@ class _Details extends ConsumerWidget {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
-    final languageCode = ref.watch(languageCodeProvider);
     final sessions = training.sessions ?? const <TrainingSession>[];
     // Coming sessions first, soonest first; then the rest, newest first.
     final coming = sessions.where((session) => session.isComing).toList()
@@ -141,20 +139,10 @@ class _Details extends ConsumerWidget {
           const SizedBox(height: 16),
           AppCard(
             padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(l10n.amountDue, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-                Text(
-                  training.balanceDue!.format(languageCode),
-                  style: textTheme.headlineMedium?.copyWith(fontSize: 28, letterSpacing: -0.6),
-                ),
-                const SizedBox(height: 14),
-                PayButton(
-                  label: l10n.payNow,
-                  start: (ref) => ref.read(trainingRepositoryProvider).pay(training.id),
-                ),
-              ],
+            child: PayOwed(
+              owed: training.balanceDue!,
+              parts: training.parts,
+              start: (ref, pay) => ref.read(trainingRepositoryProvider).pay(training.id, pay: pay),
             ),
           ),
         ],

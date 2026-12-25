@@ -37,6 +37,7 @@ import '../../invoices/presentation/raise_invoice_sheet.dart';
 import '../../memberships/data/desk_memberships_repository.dart';
 import '../../memberships/presentation/give_back_sheet.dart';
 import '../../memberships/presentation/membership_sheet.dart';
+import '../../payments/presentation/agree_parts_sheet.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../../plans/presentation/sell_plan_sheet.dart';
 import '../../scan/data/check_in_repository.dart';
@@ -457,6 +458,8 @@ class _Memberships extends ConsumerWidget {
                   if (membership.unusedValue case final unused?) l10n.deskChangeUnusedValue(unused.format(languageCode)),
                   for (final freeze in membership.freezes)
                     l10n.deskFrozenFrom(dates.date(freeze.startsOn), dates.date(freeze.endsOn)),
+                  if (membership.parts case final parts?)
+                    ?partsInShort(l10n, dates, languageCode, sale: membership.planName, parts: parts),
                 ].join('\n'),
               ),
               trailing: switch (membership.balanceDue) {

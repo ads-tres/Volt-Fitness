@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/agreed_parts_list.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
@@ -144,6 +145,10 @@ class MemberTrainingPage extends ConsumerWidget {
         if (money.discountReason case final reason?) row(l10n.sellDiscount, reason),
         row(l10n.invoicePaidSoFar, money.paid.format(languageCode)),
         if (training.owes) row(l10n.invoiceBalanceDue, money.due.format(languageCode)),
+        if (training.parts case final parts? when training.owes) ...[
+          const SizedBox(height: 8),
+          AgreedPartsList(agreed: parts),
+        ],
       ],
       if (training.cancelReason case final reason?) row(l10n.deskCancelReason, reason),
       const SizedBox(height: 16),

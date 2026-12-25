@@ -128,6 +128,7 @@ class _DeskPageState extends ConsumerState<DeskPage> {
         await showTakePaymentSheet(
           context,
           (id: member.id, name: member.name, phone: member.phone),
+          payFor: checkIn.late.firstOrNull?.payFor,
           onPaid: () => ref.invalidate(memberSearchProvider(_typed)),
         );
       }

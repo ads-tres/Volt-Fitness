@@ -3888,4 +3888,178 @@ class AppLocalizationsAm extends AppLocalizations {
   String deskGivenBack(String amount, String receipt) {
     return '$amount ተመልሷል · ደረሰኝ $receipt';
   }
+
+  @override
+  String get partsTitle => 'በዙር የሚከፈል';
+
+  @override
+  String get partPaid => 'የተከፈለ';
+
+  @override
+  String get partLate => 'የመክፈያ ጊዜው ያለፈ';
+
+  @override
+  String get partDueToday => 'ዛሬ የሚከፈል';
+
+  @override
+  String get partUpcoming => 'ቀኑ ገና ያልደረሰ';
+
+  @override
+  String partLeft(String amount) {
+    return '$amount ይቀራል';
+  }
+
+  @override
+  String partWasDue(String date) {
+    return 'የመክፈያ ቀኑ $date ነበር';
+  }
+
+  @override
+  String partNextFor(String name) {
+    return 'የ$name ቀጣይ ዙር';
+  }
+
+  @override
+  String partLateFor(String name) {
+    return 'የመክፈያ ጊዜው ያለፈ የ$name ዙር';
+  }
+
+  @override
+  String get partsDueNow => 'አሁን የሚከፈል';
+
+  @override
+  String partsInAll(String amount) {
+    return 'በጠቅላላ $amount';
+  }
+
+  @override
+  String payDueNow(String amount) {
+    return 'አሁን $amount ክፈል';
+  }
+
+  @override
+  String payAllOfIt(String amount) {
+    return 'ሁሉንም ክፈል፦ $amount';
+  }
+
+  @override
+  String get deskAgreeParts => 'በዙር ለመክፈል ተስማማ';
+
+  @override
+  String get deskChangeParts => 'ዙሮቹን ቀይር';
+
+  @override
+  String deskAgreePartsTitle(String name) {
+    return '$name በዙር ይከፍላሉ';
+  }
+
+  @override
+  String deskAgreePartsBody(String sale, String owed) {
+    return 'የ$sale ቀሪ ዕዳ፦ $owed። ለአባሉ ይነገራቸዋል፣ ከእያንዳንዱ ቀን በፊትና በኋላም ማስታወሻ ይላክላቸዋል።';
+  }
+
+  @override
+  String deskPartsLimit(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ቢበዛ $count ዙሮችን፣ የመጨረሻውን በ$days ቀን ውስጥ መስማማት ይችላሉ።',
+      one: 'ቢበዛ 1 ዙር በ$days ቀን ውስጥ መስማማት ይችላሉ።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskPartsNotYours =>
+      'እዚህ በዙር ለመክፈል የሚስማሙት ባለቤቶችና ሥራ አስኪያጆች ብቻ ናቸው።';
+
+  @override
+  String get deskPartsReplace => 'እነዚህ ዙሮች ከዚህ በፊት የተስማሙባቸውን ይተካሉ።';
+
+  @override
+  String get deskPartsHowMany => 'የዙሮች ብዛት';
+
+  @override
+  String deskPartNumber(int number) {
+    return 'ዙር $number';
+  }
+
+  @override
+  String get deskPartsEven => 'የዙሮቹ ድምር ከዕዳው ጋር እኩል ነው።';
+
+  @override
+  String deskPartsUnder(String amount) {
+    return 'ያልተከፋፈለ $amount ይቀራል።';
+  }
+
+  @override
+  String deskPartsOver(String amount) {
+    return 'ከዕዳው በ$amount ይበልጣል።';
+  }
+
+  @override
+  String get deskPartsFill => 'ሁሉንም መጠኖች ይሙሉ።';
+
+  @override
+  String get deskPartsNoteHelp => 'ለሰራተኞች ብቻ፤ አባሉ በመተግበሪያው አያዩትም።';
+
+  @override
+  String get deskPartsSave => 'ተስማማ';
+
+  @override
+  String deskPartsAgreed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'በ$count ዙሮች ለመክፈል ስምምነት ተደርጓል። ለአባሉ ይነገራቸዋል።',
+      one: 'በ1 ዙር ለመክፈል ስምምነት ተደርጓል። ለአባሉ ይነገራቸዋል።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deskPartsAgreedBy(String name, String date) {
+    return 'በ$name በ$date የተስማሙበት';
+  }
+
+  @override
+  String get deskEndParts => 'ስምምነቱን አቋርጥ';
+
+  @override
+  String get deskEndPartsTitle => 'በዙር መክፈሉ ይቋረጥ?';
+
+  @override
+  String get deskEndPartsBody =>
+      'ዕዳው እንዳለ ይቆያል፤ የመክፈያ ቀን አይኖረውም፣ ለአባሉም ከእንግዲህ ማስታወሻ አይላክም።';
+
+  @override
+  String get deskEndPartsReason => 'የሚቋረጥበት ምክንያት';
+
+  @override
+  String get deskPartsEnded => 'ስምምነቱ ተቋርጧል።';
+
+  @override
+  String deskLateWith(String amount, String sale, String date) {
+    return 'የ$sale ክፍያ $amount የመክፈያ ጊዜው አልፏል፤ የመክፈያ ቀኑ $date ነበር';
+  }
+
+  @override
+  String deskNextPart(String amount, String date) {
+    return 'ቀጣይ ዙር $amount፣ የመክፈያ ቀን $date';
+  }
+
+  @override
+  String numbersLateParts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'የመክፈያ ጊዜያቸው ያለፈ ዙሮች ያሏቸው $count ሽያጮች',
+      one: 'የመክፈያ ጊዜው ያለፈ ዙር ያለው 1 ሽያጭ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskPartsLateOwners =>
+      'የመክፈያ ጊዜው ያለፈ ዙር አለ፤ ስለዚህ አዲስ ቀኖችን መስማማት የሚችሉት ባለቤት ወይም ሥራ አስኪያጅ ብቻ ናቸው።';
 }

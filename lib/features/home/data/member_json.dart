@@ -18,6 +18,7 @@ Dashboard dashboardFromJson(Map<String, dynamic> json) {
     recentVisits: [for (final visit in json.objects('recent_check_ins')) visitFromJson(visit)],
     outstanding:
         outstandingFromMembership(membership) ?? outstandingFromMembership(json.optional<Map<String, dynamic>>('next_membership')),
+    nextPart: nextPartFromJson(json.optional<Map<String, dynamic>>('next_part')),
   );
 }
 

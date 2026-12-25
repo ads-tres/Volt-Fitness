@@ -108,7 +108,12 @@ class HomePage extends ConsumerWidget {
                     ],
                   ],
                 ),
-                if (dashboard?.outstanding case final outstanding?) ...[
+                if (dashboard?.nextPart case final part?) ...[
+                  const SizedBox(height: 16),
+                  NextPartCard(part: part),
+                ],
+                // Its parts say when the rest is due.
+                if (dashboard?.outstanding case final outstanding? when outstanding.parts == null) ...[
                   const SizedBox(height: 16),
                   DueCard(outstanding: outstanding, compact: true),
                 ],

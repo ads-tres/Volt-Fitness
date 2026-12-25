@@ -24,6 +24,8 @@ NotificationTopic? topicOf(String type) => switch (type) {
   // running low or ending (ADR 0055 and 0059).
   _ when type.startsWith('class_') => NotificationTopic.classes,
   _ when type.startsWith('invoice_') || type.startsWith('payment_') => NotificationTopic.payments,
+  // Parts agreed, due soon, due today or late (ADR 0077).
+  _ when type == 'parts_agreed' || type.startsWith('part_') => NotificationTopic.payments,
   _ when type.startsWith('visit_') => NotificationTopic.visits,
   _ => null,
 };

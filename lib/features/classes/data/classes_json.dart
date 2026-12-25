@@ -1,3 +1,4 @@
+import '../../../core/money/agreed_parts.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/time/local_date.dart';
@@ -90,6 +91,7 @@ ClassPass classPassFromJson(Map<String, dynamic> json) => ClassPass(
   price: _money(json.optional<Map<String, dynamic>>('price')),
   amountPaid: _money(json.optional<Map<String, dynamic>>('amount_paid')),
   balanceDue: _money(json.optional<Map<String, dynamic>>('balance_due')),
+  parts: agreedPartsFromJson(json),
 );
 
 /// `GET class-pass-types`: `can_buy` beside the passes on sale.

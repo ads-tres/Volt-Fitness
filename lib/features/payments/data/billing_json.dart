@@ -1,3 +1,4 @@
+import '../../../core/money/agreed_parts.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/time/local_date.dart';
@@ -83,6 +84,25 @@ OutstandingInvoice? outstandingFromMembership(Map<String, dynamic>? membership) 
     invoiceId: '${membership.field<Object>('id')}',
     amount: balance,
     number: membership.optional<Map<String, dynamic>>('plan')?.optional<String>('name'),
+    parts: agreedPartsFromJson(membership),
+  );
+}
+
+/// The dashboard's `next_part`, or null when nothing is paid in parts.
+NextPart? nextPartFromJson(Map<String, dynamic>? json) {
+  if (json == null) return null;
+  String? id(String key) => switch (json[key]) {
+    final Object id => '$id',
+    null => null,
+  };
+  return NextPart(
+    saleName: json.optional<String>('for') ?? '',
+    dueOn: LocalDate.parse(json.field<String>('due_on')),
+    dueNow: Money.fromJson(json.field<Map<String, dynamic>>('due_now')),
+    status: PartStatus.of(json.optional<String>('status')),
+    membershipId: id('membership_id'),
+    trainingId: id('training_pack_id'),
+    classPassId: id('class_pass_id'),
   );
 }
 

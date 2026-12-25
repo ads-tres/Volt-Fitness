@@ -3946,4 +3946,178 @@ class AppLocalizationsEn extends AppLocalizations {
   String deskGivenBack(String amount, String receipt) {
     return '$amount given back · receipt $receipt';
   }
+
+  @override
+  String get partsTitle => 'Paid in parts';
+
+  @override
+  String get partPaid => 'Paid';
+
+  @override
+  String get partLate => 'Late';
+
+  @override
+  String get partDueToday => 'Due today';
+
+  @override
+  String get partUpcoming => 'Not due yet';
+
+  @override
+  String partLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String partWasDue(String date) {
+    return 'Was due $date';
+  }
+
+  @override
+  String partNextFor(String name) {
+    return 'Next part for $name';
+  }
+
+  @override
+  String partLateFor(String name) {
+    return 'Late part for $name';
+  }
+
+  @override
+  String get partsDueNow => 'Due now';
+
+  @override
+  String partsInAll(String amount) {
+    return '$amount in all';
+  }
+
+  @override
+  String payDueNow(String amount) {
+    return 'Pay $amount now';
+  }
+
+  @override
+  String payAllOfIt(String amount) {
+    return 'Pay all of it: $amount';
+  }
+
+  @override
+  String get deskAgreeParts => 'Agree parts';
+
+  @override
+  String get deskChangeParts => 'Change parts';
+
+  @override
+  String deskAgreePartsTitle(String name) {
+    return '$name pays in parts';
+  }
+
+  @override
+  String deskAgreePartsBody(String sale, String owed) {
+    return 'Still owed for $sale: $owed. The member is told, and reminded before and after each date.';
+  }
+
+  @override
+  String deskPartsLimit(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can agree $count parts at most, the last within $days days.',
+      one: 'You can agree 1 part at most, within $days days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskPartsNotYours => 'Only owners and managers agree parts here.';
+
+  @override
+  String get deskPartsReplace => 'These parts replace the ones agreed before.';
+
+  @override
+  String get deskPartsHowMany => 'How many parts';
+
+  @override
+  String deskPartNumber(int number) {
+    return 'Part $number';
+  }
+
+  @override
+  String get deskPartsEven => 'The parts add up to what is owed.';
+
+  @override
+  String deskPartsUnder(String amount) {
+    return '$amount still to share out.';
+  }
+
+  @override
+  String deskPartsOver(String amount) {
+    return '$amount more than is owed.';
+  }
+
+  @override
+  String get deskPartsFill => 'Fill in every amount.';
+
+  @override
+  String get deskPartsNoteHelp =>
+      'For staff; the member isn\'t shown it in the app.';
+
+  @override
+  String get deskPartsSave => 'Agree';
+
+  @override
+  String deskPartsAgreed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Agreed: $count parts. The member is told.',
+      one: 'Agreed: 1 part. The member is told.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deskPartsAgreedBy(String name, String date) {
+    return 'Agreed by $name, $date';
+  }
+
+  @override
+  String get deskEndParts => 'End agreement';
+
+  @override
+  String get deskEndPartsTitle => 'End paying in parts?';
+
+  @override
+  String get deskEndPartsBody =>
+      'What is owed stays owed, with no dates, and the member isn\'t reminded any more.';
+
+  @override
+  String get deskEndPartsReason => 'Why it ends';
+
+  @override
+  String get deskPartsEnded => 'Agreement ended.';
+
+  @override
+  String deskLateWith(String amount, String sale, String date) {
+    return 'Late with $amount for $sale, due $date';
+  }
+
+  @override
+  String deskNextPart(String amount, String date) {
+    return 'Next part $amount, due $date';
+  }
+
+  @override
+  String numbersLateParts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sales with a late part',
+      one: '1 sale with a late part',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskPartsLateOwners =>
+      'A part is late, so only an owner or manager can agree new dates.';
 }

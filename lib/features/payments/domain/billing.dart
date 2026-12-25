@@ -1,3 +1,4 @@
+import '../../../core/money/agreed_parts.dart';
 import '../../../core/money/money.dart';
 import '../../../core/time/local_date.dart';
 
@@ -214,12 +215,50 @@ final class MemberInvoice {
 /// keeps the balance on the membership, so [invoiceId] is the membership to
 /// pay towards, and [number] names its plan.
 final class OutstandingInvoice {
-  const OutstandingInvoice({required this.invoiceId, required this.amount, this.number, this.dueOn});
+  const OutstandingInvoice({required this.invoiceId, required this.amount, this.number, this.dueOn, this.parts});
 
   final String invoiceId;
   final Money amount;
   final String? number;
   final LocalDate? dueOn;
+
+  /// How they agreed to pay it in parts, or null.
+  final AgreedParts? parts;
+}
+
+/// How much of what is owed to pay, once it is paid in parts (the API's ADR
+/// 0077).
+enum PayWhat {
+  dueNow('due_now'),
+  all('all');
+
+  const PayWhat(this.api);
+
+  final String api;
+}
+
+/// The first part the member has still to pay, over everything they pay in
+/// parts: a membership, training or a class pass, one of them.
+final class NextPart {
+  const NextPart({
+    required this.saleName,
+    required this.dueOn,
+    required this.dueNow,
+    required this.status,
+    this.membershipId,
+    this.trainingId,
+    this.classPassId,
+  });
+
+  final String saleName;
+  final LocalDate dueOn;
+
+  /// What to pay on that sale today, which may be more than this part.
+  final Money dueNow;
+  final PartStatus status;
+  final String? membershipId;
+  final String? trainingId;
+  final String? classPassId;
 }
 
 enum PaymentStatus {

@@ -81,9 +81,12 @@ final class ClassesRepository {
     return readResponse(() => paymentAttemptFromJson(data));
   }
 
-  /// Pays what is owed on a pass sold at the desk: its open link or a new one.
-  Future<PaymentAttempt> payPass(String passId) async {
-    final data = dataObject(await _api.post(_path('/class-passes/$passId/payment-link')));
+  /// Pays what is owed on a pass sold at the desk, or, in parts, what [pay]
+  /// says: its open link or a new one.
+  Future<PaymentAttempt> payPass(String passId, {PayWhat? pay}) async {
+    final data = dataObject(
+      await _api.post(_path('/class-passes/$passId/payment-link'), body: pay == null ? null : {'pay': pay.api}),
+    );
     return readResponse(() => paymentAttemptFromJson(data));
   }
 }

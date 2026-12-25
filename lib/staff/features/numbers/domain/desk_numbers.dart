@@ -62,6 +62,7 @@ final class DeskMoney {
     required this.refundsNeeded,
     required this.refundsNeededAmount,
     this.overdueInvoices,
+    this.lateParts,
     this.takenAtTheShop,
     this.productsRunningLow = 0,
   });
@@ -80,6 +81,10 @@ final class DeskMoney {
   /// Invoices past their due date and what is still owed on them, whatever
   /// the period (the API's ADR 0072).
   final ({int count, Money amount})? overdueInvoices;
+
+  /// Sales paid in parts with one late, and what is late on them, whatever
+  /// the period (the API's ADR 0077).
+  final ({int count, Money amount})? lateParts;
 
   /// Of [net], what was paid at once at the desk shop (the API's ADR 0073);
   /// a sale on an invoice counts when the invoice is paid. Null from an API

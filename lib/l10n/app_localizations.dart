@@ -6448,6 +6448,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} given back · receipt {receipt}'**
   String deskGivenBack(String amount, String receipt);
+
+  /// No description provided for @partsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in parts'**
+  String get partsTitle;
+
+  /// No description provided for @partPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get partPaid;
+
+  /// No description provided for @partLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get partLate;
+
+  /// No description provided for @partDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get partDueToday;
+
+  /// No description provided for @partUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Not due yet'**
+  String get partUpcoming;
+
+  /// No description provided for @partLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String partLeft(String amount);
+
+  /// No description provided for @partWasDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Was due {date}'**
+  String partWasDue(String date);
+
+  /// No description provided for @partNextFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Next part for {name}'**
+  String partNextFor(String name);
+
+  /// No description provided for @partLateFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Late part for {name}'**
+  String partLateFor(String name);
+
+  /// No description provided for @partsDueNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Due now'**
+  String get partsDueNow;
+
+  /// No description provided for @partsInAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} in all'**
+  String partsInAll(String amount);
+
+  /// No description provided for @payDueNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} now'**
+  String payDueNow(String amount);
+
+  /// No description provided for @payAllOfIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay all of it: {amount}'**
+  String payAllOfIt(String amount);
+
+  /// No description provided for @deskAgreeParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree parts'**
+  String get deskAgreeParts;
+
+  /// No description provided for @deskChangeParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Change parts'**
+  String get deskChangeParts;
+
+  /// No description provided for @deskAgreePartsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pays in parts'**
+  String deskAgreePartsTitle(String name);
+
+  /// No description provided for @deskAgreePartsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Still owed for {sale}: {owed}. The member is told, and reminded before and after each date.'**
+  String deskAgreePartsBody(String sale, String owed);
+
+  /// No description provided for @deskPartsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You can agree 1 part at most, within {days} days.} other{You can agree {count} parts at most, the last within {days} days.}}'**
+  String deskPartsLimit(int count, int days);
+
+  /// No description provided for @deskPartsNotYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Only owners and managers agree parts here.'**
+  String get deskPartsNotYours;
+
+  /// No description provided for @deskPartsReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'These parts replace the ones agreed before.'**
+  String get deskPartsReplace;
+
+  /// No description provided for @deskPartsHowMany.
+  ///
+  /// In en, this message translates to:
+  /// **'How many parts'**
+  String get deskPartsHowMany;
+
+  /// No description provided for @deskPartNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number}'**
+  String deskPartNumber(int number);
+
+  /// No description provided for @deskPartsEven.
+  ///
+  /// In en, this message translates to:
+  /// **'The parts add up to what is owed.'**
+  String get deskPartsEven;
+
+  /// No description provided for @deskPartsUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} still to share out.'**
+  String deskPartsUnder(String amount);
+
+  /// No description provided for @deskPartsOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more than is owed.'**
+  String deskPartsOver(String amount);
+
+  /// No description provided for @deskPartsFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in every amount.'**
+  String get deskPartsFill;
+
+  /// No description provided for @deskPartsNoteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For staff; the member isn\'t shown it in the app.'**
+  String get deskPartsNoteHelp;
+
+  /// No description provided for @deskPartsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree'**
+  String get deskPartsSave;
+
+  /// No description provided for @deskPartsAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Agreed: 1 part. The member is told.} other{Agreed: {count} parts. The member is told.}}'**
+  String deskPartsAgreed(int count);
+
+  /// No description provided for @deskPartsAgreedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed by {name}, {date}'**
+  String deskPartsAgreedBy(String name, String date);
+
+  /// No description provided for @deskEndParts.
+  ///
+  /// In en, this message translates to:
+  /// **'End agreement'**
+  String get deskEndParts;
+
+  /// No description provided for @deskEndPartsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End paying in parts?'**
+  String get deskEndPartsTitle;
+
+  /// No description provided for @deskEndPartsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What is owed stays owed, with no dates, and the member isn\'t reminded any more.'**
+  String get deskEndPartsBody;
+
+  /// No description provided for @deskEndPartsReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it ends'**
+  String get deskEndPartsReason;
+
+  /// No description provided for @deskPartsEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreement ended.'**
+  String get deskPartsEnded;
+
+  /// No description provided for @deskLateWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Late with {amount} for {sale}, due {date}'**
+  String deskLateWith(String amount, String sale, String date);
+
+  /// No description provided for @deskNextPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Next part {amount}, due {date}'**
+  String deskNextPart(String amount, String date);
+
+  /// No description provided for @numbersLateParts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sale with a late part} other{{count} sales with a late part}}'**
+  String numbersLateParts(int count);
+
+  /// No description provided for @deskPartsLateOwners.
+  ///
+  /// In en, this message translates to:
+  /// **'A part is late, so only an owner or manager can agree new dates.'**
+  String get deskPartsLateOwners;
 }
 
 class _AppLocalizationsDelegate

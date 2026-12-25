@@ -67,9 +67,12 @@ final class TrainingRepository {
     return readResponse(() => trainingSessionFromJson(data));
   }
 
-  /// Pays what is owed on the training: its open link or a new one.
-  Future<PaymentAttempt> pay(String trainingId) async {
-    final data = dataObject(await _api.post(_path('/training/$trainingId/payment-link')));
+  /// Pays what is owed on the training, or, in parts, what [pay] says: its
+  /// open link or a new one.
+  Future<PaymentAttempt> pay(String trainingId, {PayWhat? pay}) async {
+    final data = dataObject(
+      await _api.post(_path('/training/$trainingId/payment-link'), body: pay == null ? null : {'pay': pay.api}),
+    );
     return readResponse(() => paymentAttemptFromJson(data));
   }
 
