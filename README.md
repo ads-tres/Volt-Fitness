@@ -353,17 +353,37 @@ the members to call, with a button to call each. The API leaves money out
 for roles that don't see it, so a receptionist sees no money cards, and
 leads for those who don't work with them.
 
-**Cash.** Staff who take cash close their count from the menu's **Cash**
-(the gym platform's ADR 0046):
+**Cash.** Staff who take cash keep their drawer, and close their count, from
+the menu's **Cash** (the gym platform's ADR 0046, 0067, 0068 and 0070):
 
 - **Close my cash:** each branch shows the cash they should have since their
-  last count (`GET cash-counts/expected`). They type what they counted and
-  see whether it matches, is short or over; a difference needs a note, and
-  **Close my cash** sends it (`POST cash-counts`).
+  last count (`GET cash-counts/expected`): the branch's opening float and the
+  cash taken, less what was paid out and handed over. They type what they
+  counted and see whether it matches, is short or over; a difference needs a
+  note, and **Close my cash** sends it (`POST cash-counts`).
+- **Pay from the drawer** records cash paid today for the gym (`POST
+  expenses`): what it was for, how much, who was paid, a note and a photo of
+  the receipt. It comes off the drawer, with a warning when the drawer
+  should hold less. **Cash spent** lists the gym's cash expenses (`GET
+  expenses?method=cash`), for receptionists only their own from the drawer.
+  One recorded by mistake is voided with a reason, by a receptionist only
+  until it is counted.
+- **Hand over cash** gives cash to an owner, a manager or an accountant, or
+  banks it with the bank's reference and a photo of the slip (`POST
+  cash-handovers`). Whoever is handed cash gets a message and confirms it,
+  once; the giver, an owner or a manager can cancel one until it is confirmed
+  or counted. **Handovers** lists them.
 - **Counts:** receptionists see their own; owners, managers and accountants
   see everyone's, with a **To check** filter. Owners and managers tap one to
   mark it checked with a note (`POST cash-counts/{id}/check`). Telebirr, CBE
   Birr and transfers aren't counted.
+
+The API lists the staff only to owners and managers, so receptionists and
+accountants hand cash to people handed it before, and make the first
+handover to someone new in the staff panel. It doesn't give the staff
+member's own id either, so the desk tells the handovers to them by their
+name (`GET /me`). Other expenses, the opening float and the money log stay
+in the panel.
 
 **Month by month.** Owners, managers and accountants open **Month by
 month** from Numbers: the gym's insights (`GET insights/{insight}`, the gym
@@ -675,7 +695,8 @@ are sent.
 
 Each gym's inbox starts with one unread message of each kind (Dawit's also
 has a session asked for, but no online sign-up, which only those who work
-with leads get), and the choices start with push on and SMS off.
+with leads get, and the owner's has cash to confirm), and the choices start
+with push on and SMS off.
 Numbers counts the check-ins made in the fake; the owner sees money, the
 two-gyms receptionist doesn't.
 
@@ -704,9 +725,12 @@ who signed up online, and Rahel, sent by Meron, whose trial day was
 yesterday. Yared is to be called tomorrow, Hana joined, Kaleb is lost (too
 far from home), and Lidya asked at Bole Branch, so the receptionist doesn't
 see them. Selling
-Tigist a plan lets her in again. For Cash, the owner starts with 2,000 ETB to count at Main Branch, cash
+Tigist a plan lets her in again. For Cash, the drawer at Main Branch starts with a float of 500 ETB. The owner
+took 2,000 ETB since their last count and the receptionist 1,500, of which
+they handed the owner 1,000 this morning, for the owner to confirm. Cash
 taken at the desk adds to it, and yesterday's two counts are there: the
-receptionist's 50 ETB short and not checked, and the owner's, checked.
+receptionist's 50 ETB short and not checked, and the owner's, checked. The
+links to receipts and slips lead nowhere in the fake.
 Month by month comes from fixed figures that grow each month, about half
 of them at one branch; the receptionist gets none and the accountant only
 money. Every plan has 7 freeze days; Hana has a
