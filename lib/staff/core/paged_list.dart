@@ -43,6 +43,8 @@ abstract base class PagedNotifier<T> extends Notifier<PagedList<T>> {
   }
 
   Future<void> refresh() async {
+    // The page may be gone before the first load starts.
+    if (!ref.mounted) return;
     state = const PagedList(isLoading: true);
     await _load(1, const []);
   }

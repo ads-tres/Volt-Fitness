@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/tokens.dart';
-import '../../../core/time/local_date.dart';
+import '../design/tokens.dart';
+import '../time/local_date.dart';
 
 /// A measure over time: a line through each day measured, spaced by date,
 /// with the lowest and highest values marked. Two points or more.

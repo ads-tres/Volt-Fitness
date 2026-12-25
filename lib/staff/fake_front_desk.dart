@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 
 import '../core/access/gq1.dart';
 import '../core/network/api_headers.dart';
+import '../core/network/fake_progress.dart';
 
 /// Answers the front desk app's calls in dev builds, with the paths and JSON
 /// of the gym platform's staff API, as the member app's fake does.
@@ -35,6 +36,8 @@ import '../core/network/api_headers.dart';
 /// is always one to freeze, change or cancel. Meron pays the class pass in
 /// parts, one of them 3 days late. Meron sent Rahel, and earns a code once
 /// Rahel's first plan is paid in full; Meron's invite code is MRN7K2.
+/// Dawit measures Meron, now 81.5 kg on the way from 84 to a goal of 78;
+/// the owner measured them once too, and Meron at home.
 ///
 /// The inbox starts with one unread message of each staff type at each gym;
 /// choices start push on, SMS off, and are kept until the app restarts.
@@ -294,6 +297,22 @@ final class FakeFrontDesk implements HttpClientAdapter {
         int.parse(path.split('/')[2]),
         (training) =>
             path.endsWith('/cancel') ? _cancelTraining(options, phone, training) : _bookSession(options, phone, training),
+      ),
+      (_, final path) when _progressPath.hasMatch(path) => _onProgress(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (progress) => _progressOf(options, phone, progress, path.split('/')[3]),
+      ),
+      ('DELETE', final path) when RegExp(r'^/measurements/\d+$').hasMatch(path) => _deleteMeasurement(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+      ),
+      ('POST', final path) when RegExp(r'^/progress-goals/\d+/stop$').hasMatch(path) => _stopGoal(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
       ),
       ('GET', '/training-sessions') => _sessionList(options, phone, gym),
       ('POST', final path) when RegExp(r'^/training-sessions/\d+/(done|no-show|confirm|decline|cancel)$').hasMatch(path) =>
@@ -2009,6 +2028,103 @@ final class FakeFrontDesk implements HttpClientAdapter {
     if (training == null) return _json(404, {'message': 'Not found.'});
     if (!_seesTraining(phone, gym, training)) return _json(403, {'message': 'This action is unauthorized.'});
     return respond(training);
+  }
+
+  // Progress
+
+  static final _progressPath = RegExp(r'^/members/\d+/(progress|measurements|goals)$');
+  var _nextMeasurementId = 520;
+  var _nextGoalId = 60;
+
+  /// Each member's measurements and goals. Meron's since training with Dawit
+  /// began, with one by the owner and one of their own.
+  late final _progress = <int, FakeProgress>{
+    4: FakeProgress(
+      _now,
+      measurements: [
+        FakeMeasurement(
+          501,
+          _inDays(-20),
+          {'weight': 84.0, 'height': 168.0, 'body_fat': 29.5, 'waist': 94.0, 'resting_heart_rate': 72.0},
+          note: 'First assessment',
+          recordedBy: _byStaff(trainerPhone),
+        ),
+        FakeMeasurement(502, _inDays(-13), {'weight': 83.2, 'waist': 93.1}, recordedBy: _byStaff(staffPhone)),
+        FakeMeasurement(503, _inDays(-6), {'weight': 82.3, 'waist': 91.8}, recordedBy: _byStaff(trainerPhone)),
+        FakeMeasurement(504, _inDays(-2), {'weight': 81.5}, note: 'Home scale'),
+      ],
+      goals: [
+        FakeGoal(51, 'waist', 94.0, 92.0, setBy: _byStaff(trainerPhone), reachedAt: _inDays(-6)),
+        FakeGoal(52, 'weight', 84.0, 78.0, byOn: _inDays(70), setBy: _byStaff(trainerPhone)),
+      ],
+    ),
+  };
+
+  Map<String, Object?> _byStaff(String phone) => {'id': _staffId(phone), 'name': _staffName(phone)};
+
+  /// The owner any member's, a trainer theirs with training not cancelled.
+  bool _mayTrack(String phone, int memberId) =>
+      phone == staffPhone ||
+      (phone == trainerPhone &&
+          _otherDues.whereType<_FakeTraining>().any(
+            (training) =>
+                training.memberId == memberId && training.trainer.id == _staffId(phone) && training.cancelReason == null,
+          ));
+
+  ResponseBody _onProgress(String phone, String gym, int memberId, ResponseBody Function(FakeProgress progress) respond) {
+    if (gym != 'demo-gym' || !_members.any((member) => member['id'] == memberId)) {
+      return _json(404, {'message': 'Not found.'});
+    }
+    if (!_mayTrack(phone, memberId)) return _json(403, {'message': 'This action is unauthorized.'});
+    try {
+      return respond(_progress.putIfAbsent(memberId, () => FakeProgress(_now)));
+    } on FakeRefusal catch (refusal) {
+      return _refuse(refusal.field, refusal.message);
+    }
+  }
+
+  ResponseBody _progressOf(RequestOptions options, String phone, FakeProgress progress, String what) {
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    return switch ((options.method, what)) {
+      ('GET', 'progress') => _json(200, {'data': progress.overview()}),
+      ('GET', 'measurements') => _json(200, progress.list(measure: options.queryParameters['measure'] as String?)),
+      ('POST', 'measurements') => _json(201, {
+        'data': progress.record(body, nextId: () => _nextMeasurementId++, by: _byStaff(phone)).toJson(),
+      }),
+      ('GET', 'goals') => _json(200, progress.goalList()),
+      ('POST', 'goals') => _json(201, {
+        'data': progress.goalJson(progress.setGoal(body, nextId: () => _nextGoalId++, by: _byStaff(phone))),
+      }),
+      _ => _json(405, {'message': 'The method is not supported for this route.'}),
+    };
+  }
+
+  /// The owner deletes any, a trainer those they recorded.
+  ResponseBody _deleteMeasurement(String phone, String gym, int id) {
+    for (final MapEntry(key: memberId, value: progress) in _progress.entries) {
+      final measurement = progress.measurements.where((measurement) => measurement.id == id).firstOrNull;
+      if (measurement == null) continue;
+      return _onProgress(phone, gym, memberId, (progress) {
+        if (phone != staffPhone && measurement.recordedBy?['id'] != _staffId(phone)) {
+          return _json(403, {'message': 'This action is unauthorized.'});
+        }
+        progress.measurements.remove(measurement);
+        return _empty();
+      });
+    }
+    return _json(404, {'message': 'Not found.'});
+  }
+
+  ResponseBody _stopGoal(String phone, String gym, int id) {
+    for (final MapEntry(key: memberId, value: progress) in _progress.entries) {
+      final goal = progress.goals.where((goal) => goal.id == id).firstOrNull;
+      if (goal == null) continue;
+      return _onProgress(phone, gym, memberId, (progress) {
+        progress.stop(goal);
+        return _json(200, {'data': progress.goalJson(goal)});
+      });
+    }
+    return _json(404, {'message': 'Not found.'});
   }
 
   ResponseBody _sellTraining(RequestOptions options, String phone, String gym) {

@@ -1147,5 +1147,14 @@
   "deskSetSender": "የጋበዛቸውን መዝግብ",
   "deskSetSenderBody": "ስለ ጂሙ ለ{name} የነገረው አባል። ከመጀመሪያ ዕቅዳቸው በፊት ይመዝግቡ፤ ከዚያ በኋላ ሊቀየር አይችልም።",
   "deskSenderSet": "{member} {friend}ን ጋብዘዋል።",
-  "deskReferHelp": "ሊንኩን ወይም ኮዱን ያጋራሉ፣ ወይም ጓደኛው በመስተንግዶ ስማቸውን ይናገራል።"
+  "deskReferHelp": "ሊንኩን ወይም ኮዱን ያጋራሉ፣ ወይም ጓደኛው በመስተንግዶ ስማቸውን ይናገራል።",
+  "deskProgressWho": "የሰውነት ልኬቶች እና ግቦች፤ የሚያዩት አባሉ፣ አሰልጣኞቻቸው፣ ባለቤቶች እና ሥራ አስኪያጆች ብቻ ናቸው።",
+  "deskProgressSee": "የአባሉን እድገት እይ",
+  "deskProgressEmpty": "እስካሁን የተለካ ነገር የለም። ግቦች ከመጀመሪያዎቹ ልኬቶች ይጀምራሉ።",
+  "deskProgressNoGoals": "እስካሁን ግብ የለም።",
+  "deskProgressRecordHelp": "ለ{name} የተለካውን ይሙሉ፤ የቀረውን ባዶ ይተዉ። የተሳካ ግብ ምልክት ይደረግበታል፣ አባሉም ይነገራቸዋል።",
+  "deskProgressGoalHelp": "ለአንድ ልኬት ከመጨረሻው ዋጋው የሚጀምር ዒላማ፣ ከፈለጉ በአንድ ቀን። ልኬት ሲደርስበት አባሉ ይነገራቸዋል።",
+  "deskProgressStopHelp": "ግቡ ከእንግዲህ አይከታተልም። በአባሉ ታሪክ ውስጥ ይቀራል።",
+  "deskProgressByMember": "በአባሉ የተመዘገበ",
+  "deskProgressGoalByMember": "በአባሉ የተቀመጠ"
 }

@@ -36,4 +36,7 @@ abstract final class StaffRoutes {
 
   /// One member's page: `/member/{id}`.
   static String member(int id) => '/member/$id';
+
+  /// Their body measurements and goals: `/member/{id}/progress`.
+  static String memberProgress(int id) => '/member/$id/progress';
 }

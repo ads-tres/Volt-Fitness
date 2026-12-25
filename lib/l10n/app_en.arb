@@ -1439,5 +1439,15 @@
   "@deskSetSenderBody": {"placeholders": {"name": {"type": "String"}}},
   "deskSenderSet": "{member} sent {friend}.",
   "@deskSenderSet": {"placeholders": {"member": {"type": "String"}, "friend": {"type": "String"}}},
-  "deskReferHelp": "They share the link or the code, or a friend names them at the desk."
+  "deskReferHelp": "They share the link or the code, or a friend names them at the desk.",
+  "deskProgressWho": "Body measurements and goals, seen only by the member, their trainers, owners and managers.",
+  "deskProgressSee": "See their progress",
+  "deskProgressEmpty": "Nothing measured yet. Goals start from the first measurements.",
+  "deskProgressNoGoals": "No goals yet.",
+  "deskProgressRecordHelp": "Fill in what was measured for {name}; leave the rest empty. A goal reached is marked and the member told.",
+  "@deskProgressRecordHelp": {"placeholders": {"name": {"type": "String"}}},
+  "deskProgressGoalHelp": "A target for one measure, from its latest value, by a day if you like. The member is told when a measurement reaches it.",
+  "deskProgressStopHelp": "The goal is no longer followed. It stays in the member's history.",
+  "deskProgressByMember": "Recorded by the member",
+  "deskProgressGoalByMember": "Set by the member"
 }

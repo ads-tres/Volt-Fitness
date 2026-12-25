@@ -1,9 +1,10 @@
-import '../../../core/network/json.dart';
-import '../../../core/time/local_date.dart';
-import '../domain/progress.dart';
+import '../network/json.dart';
+import '../time/local_date.dart';
+import 'progress.dart';
 
-/// Reads the members-app contract's progress shapes (ADR 0074). Numbers may
-/// come as whole or decimal; unknown statuses read as `unknown`.
+/// Reads the API's progress shapes (the gym platform's ADR 0074), the same
+/// for the member and for staff. Numbers may come as whole or decimal;
+/// unknown statuses read as `unknown`.
 ProgressOverview progressFromJson(Map<String, dynamic> json) => ProgressOverview(
   measures: [
     for (final measure in json.objects('measures'))
@@ -66,6 +67,7 @@ Measurement measurementFromJson(Map<String, dynamic> json) => Measurement(
     final staff? => staff.optional<String>('name') ?? '',
     null => null,
   },
+  recordedById: json.optional<Map<String, dynamic>>('recorded_by')?.optional<int>('id'),
 );
 
 double? _number(Object? value) => switch (value) {

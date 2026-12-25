@@ -1,4 +1,4 @@
-import '../../../core/time/local_date.dart';
+import '../time/local_date.dart';
 
 /// Something the gym can measure (the gym platform's ADR 0074), such as
 /// weight in kg, with the limits the API accepts.
@@ -15,7 +15,7 @@ final class Measure {
   /// `weight`, `waist`, `resting_heart_rate` and the like.
   final String key;
 
-  /// In the member's language, from the API.
+  /// In the app's language, from the API.
   final String label;
   final String unit;
   final double least;
@@ -87,7 +87,10 @@ final class Goal {
   /// The staff member who set it; null when the member did.
   final String? setBy;
 
-  bool get isOpen => status == GoalStatus.active;
+  /// Neither reached nor stopped. One whose day passed still is: a later
+  /// measurement can reach it, and there is no new goal for its measure
+  /// until it is stopped.
+  bool get isOpen => status == GoalStatus.active || status == GoalStatus.missed;
 }
 
 /// Where the member stands: the measures there are, the latest of each
@@ -120,6 +123,7 @@ final class Measurement {
     this.bmi,
     this.note,
     this.recordedBy,
+    this.recordedById,
   });
 
   final String id;
@@ -130,9 +134,10 @@ final class Measurement {
   final double? bmi;
   final String? note;
 
-  /// The staff member who recorded it; null when the member did, who alone
-  /// can then delete it.
+  /// The staff member who recorded it, and their staff id; null when the
+  /// member did.
   final String? recordedBy;
+  final int? recordedById;
 
-  bool get isMine => recordedBy == null;
+  bool get isByMember => recordedBy == null;
 }

@@ -7,9 +7,9 @@ import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/progress/goal_bar.dart';
 import '../../../core/time/date_text.dart';
 import '../data/progress_repository.dart';
-import '../domain/progress.dart';
 
 /// Home's way to progress: the latest weight (or the first measure
 /// measured) and its change, and the first open goal's bar. Nothing while
@@ -25,10 +25,6 @@ class ProgressCard extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final brand = context.brand;
     final dates = ref.watch(dateTextProvider);
-    final measure = overview.measure('weight') != null && overview.latest.containsKey('weight')
-        ? overview.measure('weight')
-        : overview.measured.firstOrNull;
-    final latest = measure == null ? null : overview.latest[measure.key];
     final goal = overview.goals.where((goal) => goal.isOpen).firstOrNull;
 
     return Padding(
@@ -54,17 +50,7 @@ class ProgressCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(l10n.progressTitle, style: textTheme.titleSmall),
-                  if (measure == null || latest == null)
-                    Text(l10n.progressCardEmpty, style: textTheme.bodySmall)
-                  else
-                    Text(
-                      [
-                        '${measure.label} ${measure.format(latest.value)}',
-                        if (latest.takenOn != latest.firstTakenOn)
-                          '${measure.change(latest.change)} ${l10n.progressSince(dates.dayMonth(latest.firstTakenOn))}',
-                      ].join(' · '),
-                      style: textTheme.bodySmall,
-                    ),
+                  Text(latestInShort(l10n, dates, overview) ?? l10n.progressCardEmpty, style: textTheme.bodySmall),
                   if (goal != null) ...[const SizedBox(height: 8), GoalBar(goal: goal)],
                 ],
               ),
@@ -76,22 +62,4 @@ class ProgressCard extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// How far a goal has come, as a bar.
-class GoalBar extends StatelessWidget {
-  const GoalBar({super.key, required this.goal});
-
-  final Goal goal;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(99),
-    child: LinearProgressIndicator(
-      value: goal.progress,
-      minHeight: 6,
-      color: goal.status == GoalStatus.missed ? AppColors.danger : context.brand.primary,
-      backgroundColor: AppColors.line,
-    ),
-  );
 }

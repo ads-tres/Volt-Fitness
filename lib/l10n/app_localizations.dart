@@ -6903,6 +6903,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They share the link or the code, or a friend names them at the desk.'**
   String get deskReferHelp;
+
+  /// No description provided for @deskProgressWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Body measurements and goals, seen only by the member, their trainers, owners and managers.'**
+  String get deskProgressWho;
+
+  /// No description provided for @deskProgressSee.
+  ///
+  /// In en, this message translates to:
+  /// **'See their progress'**
+  String get deskProgressSee;
+
+  /// No description provided for @deskProgressEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing measured yet. Goals start from the first measurements.'**
+  String get deskProgressEmpty;
+
+  /// No description provided for @deskProgressNoGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals yet.'**
+  String get deskProgressNoGoals;
+
+  /// No description provided for @deskProgressRecordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in what was measured for {name}; leave the rest empty. A goal reached is marked and the member told.'**
+  String deskProgressRecordHelp(String name);
+
+  /// No description provided for @deskProgressGoalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A target for one measure, from its latest value, by a day if you like. The member is told when a measurement reaches it.'**
+  String get deskProgressGoalHelp;
+
+  /// No description provided for @deskProgressStopHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The goal is no longer followed. It stays in the member\'s history.'**
+  String get deskProgressStopHelp;
+
+  /// No description provided for @deskProgressByMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by the member'**
+  String get deskProgressByMember;
+
+  /// No description provided for @deskProgressGoalByMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by the member'**
+  String get deskProgressGoalByMember;
 }
 
 class _AppLocalizationsDelegate

@@ -6,7 +6,8 @@ import '../support/app_driver.dart';
 /// Progress against the fake backend (the gym platform's ADR 0074):
 /// `0920 20 20 20` measured weight and waist three times, the middle time
 /// with Dawit, who set them a goal of 76 kg from 82; their waist goal of
-/// 90 cm is reached. They now weigh 79.1 kg.
+/// 90 cm is reached, and the day of their body fat goal has passed. They now
+/// weigh 79.1 kg.
 void main() {
   /// Scrolls [finder] to the middle of the screen, clear of the tab bar.
   Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
@@ -137,5 +138,30 @@ void main() {
     expect(find.text('Goal stopped.'), findsOneWidget);
     await bringIntoView(tester, find.byKey(const Key('goal-41')));
     expect(within('goal-41', find.text('Stopped')), findsOneWidget);
+  });
+
+  testWidgets('a missed goal is stopped to set another for the same measure', (tester) async {
+    await openProgress(tester);
+    await bringIntoView(tester, find.byKey(const Key('goal-42')));
+    expect(within('goal-42', find.text('Missed')), findsOneWidget);
+    await tapInView(tester, within('goal-42', find.text('Stop the goal')));
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Stop the goal')));
+    await tester.pumpAndSettle();
+    await bringIntoView(tester, find.byKey(const Key('goal-42')));
+    expect(within('goal-42', find.text('Stopped')), findsOneWidget);
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tapInView(tester, find.text('Set a goal'));
+    await tester.tap(
+      find.descendant(of: find.byKey(const Key('goal-measures')), matching: find.text('Body fat')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('goal-target')), '22');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Set a goal'));
+    await tester.pumpAndSettle();
+    await bringIntoView(tester, find.byKey(const Key('goal-50')));
+    expect(within('goal-50', find.text('24.5 % → 22.0 %')), findsOneWidget);
   });
 }

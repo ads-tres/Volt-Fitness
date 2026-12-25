@@ -160,6 +160,17 @@ class MemberTrainingPage extends ConsumerWidget {
           icon: const Icon(Icons.event_available_rounded, size: 18),
           label: Text(l10n.deskBookSession),
         ),
+      // A trainer sees the progress of members whose training isn't cancelled.
+      if (roles.mayTrackProgress && (roles.mayCancel || training.status != DeskTrainingStatus.cancelled)) ...[
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('training-progress'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: () => unawaited(context.push(StaffRoutes.memberProgress(training.memberId))),
+          icon: const Icon(Icons.monitor_weight_outlined, size: 18),
+          label: Text(l10n.deskProgressSee),
+        ),
+      ],
       if (training.owes) ...[
         const SizedBox(height: 8),
         OutlinedButton.icon(

@@ -74,10 +74,10 @@ void main() {
   });
 
   test('only owners, managers and receptionists add, sell and freeze; only owners and managers cancel', () async {
-    expect((await desk(role: 'owner')).read(deskRolesProvider), (mayAddMembers: true, maySell: true, mayFreeze: true, mayCancel: true, maySeePayments: true, mayRefund: true, mayRunClasses: true, mayManageTrainers: true, mayAddTimeOff: true, mayWorkWithLeads: true, maySeeRevenueInsights: true, maySeeInsights: true, mayCloseCash: true, mayCheckCash: true, maySeeEveryonesCash: true));
+    expect((await desk(role: 'owner')).read(deskRolesProvider), (mayAddMembers: true, maySell: true, mayFreeze: true, mayCancel: true, maySeePayments: true, mayRefund: true, mayRunClasses: true, mayManageTrainers: true, mayAddTimeOff: true, mayWorkWithLeads: true, maySeeRevenueInsights: true, maySeeInsights: true, mayCloseCash: true, mayCheckCash: true, maySeeEveryonesCash: true, mayTrackProgress: true));
     expect(
       (await desk(role: 'receptionist')).read(deskRolesProvider),
-      (mayAddMembers: true, maySell: true, mayFreeze: true, mayCancel: false, maySeePayments: true, mayRefund: false, mayRunClasses: true, mayManageTrainers: false, mayAddTimeOff: false, mayWorkWithLeads: true, maySeeRevenueInsights: false, maySeeInsights: false, mayCloseCash: true, mayCheckCash: false, maySeeEveryonesCash: false),
+      (mayAddMembers: true, maySell: true, mayFreeze: true, mayCancel: false, maySeePayments: true, mayRefund: false, mayRunClasses: true, mayManageTrainers: false, mayAddTimeOff: false, mayWorkWithLeads: true, maySeeRevenueInsights: false, maySeeInsights: false, mayCloseCash: true, mayCheckCash: false, maySeeEveryonesCash: false, mayTrackProgress: false),
     );
     expect((await desk(role: 'manager')).read(deskRolesProvider).mayCancel, isTrue);
     expect((await desk(role: 'trainer')).read(deskRolesProvider).maySeePayments, isFalse);
@@ -85,9 +85,10 @@ void main() {
     expect((await desk(role: 'trainer')).read(deskRolesProvider).mayManageTrainers, isFalse);
     expect((await desk(role: 'trainer')).read(deskRolesProvider).mayAddTimeOff, isTrue, reason: 'their own');
     expect((await desk(role: 'trainer')).read(deskRolesProvider).mayWorkWithLeads, isFalse);
+    expect((await desk(role: 'trainer')).read(deskRolesProvider).mayTrackProgress, isTrue, reason: 'those they train');
     expect(
       (await desk(role: 'accountant')).read(deskRolesProvider),
-      (mayAddMembers: false, maySell: false, mayFreeze: false, mayCancel: false, maySeePayments: true, mayRefund: true, mayRunClasses: false, mayManageTrainers: false, mayAddTimeOff: false, mayWorkWithLeads: false, maySeeRevenueInsights: true, maySeeInsights: false, mayCloseCash: true, mayCheckCash: false, maySeeEveryonesCash: true),
+      (mayAddMembers: false, maySell: false, mayFreeze: false, mayCancel: false, maySeePayments: true, mayRefund: true, mayRunClasses: false, mayManageTrainers: false, mayAddTimeOff: false, mayWorkWithLeads: false, maySeeRevenueInsights: true, maySeeInsights: false, mayCloseCash: true, mayCheckCash: false, maySeeEveryonesCash: true, mayTrackProgress: false),
     );
   });
 

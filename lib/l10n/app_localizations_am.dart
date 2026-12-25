@@ -4202,4 +4202,36 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get deskReferHelp =>
       'ሊንኩን ወይም ኮዱን ያጋራሉ፣ ወይም ጓደኛው በመስተንግዶ ስማቸውን ይናገራል።';
+
+  @override
+  String get deskProgressWho =>
+      'የሰውነት ልኬቶች እና ግቦች፤ የሚያዩት አባሉ፣ አሰልጣኞቻቸው፣ ባለቤቶች እና ሥራ አስኪያጆች ብቻ ናቸው።';
+
+  @override
+  String get deskProgressSee => 'የአባሉን እድገት እይ';
+
+  @override
+  String get deskProgressEmpty =>
+      'እስካሁን የተለካ ነገር የለም። ግቦች ከመጀመሪያዎቹ ልኬቶች ይጀምራሉ።';
+
+  @override
+  String get deskProgressNoGoals => 'እስካሁን ግብ የለም።';
+
+  @override
+  String deskProgressRecordHelp(String name) {
+    return 'ለ$name የተለካውን ይሙሉ፤ የቀረውን ባዶ ይተዉ። የተሳካ ግብ ምልክት ይደረግበታል፣ አባሉም ይነገራቸዋል።';
+  }
+
+  @override
+  String get deskProgressGoalHelp =>
+      'ለአንድ ልኬት ከመጨረሻው ዋጋው የሚጀምር ዒላማ፣ ከፈለጉ በአንድ ቀን። ልኬት ሲደርስበት አባሉ ይነገራቸዋል።';
+
+  @override
+  String get deskProgressStopHelp => 'ግቡ ከእንግዲህ አይከታተልም። በአባሉ ታሪክ ውስጥ ይቀራል።';
+
+  @override
+  String get deskProgressByMember => 'በአባሉ የተመዘገበ';
+
+  @override
+  String get deskProgressGoalByMember => 'በአባሉ የተቀመጠ';
 }
