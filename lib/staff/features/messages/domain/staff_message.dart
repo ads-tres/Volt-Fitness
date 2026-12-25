@@ -26,6 +26,10 @@ final class StaffMessage {
   /// says which.
   static const aboutTraining = {'staff_session_asked', 'staff_session_cancelled', 'staff_new_client'};
 
+  /// Someone signed up on the gym's public page (ADR 0075);
+  /// `data.lead_id` says who. The message doesn't name them.
+  static const newLead = 'staff_new_lead';
+
   final String id;
   final String type;
   final String title;
@@ -57,7 +61,8 @@ enum StaffTopic {
   turnedAway('turned_away'),
   training('training'),
   classes('classes'),
-  offers('offers');
+  offers('offers'),
+  leads('leads');
 
   const StaffTopic(this.apiName);
 

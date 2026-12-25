@@ -7,19 +7,29 @@ import '../../core/localization/l10n.dart';
 
 /// Asks why something is cancelled, then cancels it with [cancel]. The API's
 /// refusal shows in the dialog. True once it is cancelled. The reason field
-/// has the key `{name}-reason` and the button `confirm-{name}`.
+/// has the key `{name}-reason` and the button `confirm-{name}`; it and the
+/// button to stop say [reasonLabel] and [keepLabel] when given.
 Future<bool> askToCancel(
   BuildContext context, {
   required String name,
   required String title,
   required String body,
   required String confirmLabel,
+  String? reasonLabel,
+  String? keepLabel,
   required Future<void> Function(String reason) cancel,
 }) async {
   final cancelled = await showDialog<bool>(
     context: context,
-    builder: (context) =>
-        _CancelDialog(name: name, title: title, body: body, confirmLabel: confirmLabel, cancel: cancel),
+    builder: (context) => _CancelDialog(
+      name: name,
+      title: title,
+      body: body,
+      confirmLabel: confirmLabel,
+      reasonLabel: reasonLabel ?? context.l10n.deskCancelReason,
+      keepLabel: keepLabel ?? context.l10n.deskKeepMembership,
+      cancel: cancel,
+    ),
   );
   return cancelled ?? false;
 }
@@ -30,6 +40,8 @@ class _CancelDialog extends StatefulWidget {
     required this.title,
     required this.body,
     required this.confirmLabel,
+    required this.reasonLabel,
+    required this.keepLabel,
     required this.cancel,
   });
 
@@ -37,6 +49,8 @@ class _CancelDialog extends StatefulWidget {
   final String title;
   final String body;
   final String confirmLabel;
+  final String reasonLabel;
+  final String keepLabel;
   final Future<void> Function(String reason) cancel;
 
   @override
@@ -75,7 +89,6 @@ class _CancelDialogState extends State<_CancelDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     return AlertDialog(
       icon: const Icon(Icons.cancel_outlined, color: AppColors.danger),
       title: Text(widget.title),
@@ -93,7 +106,7 @@ class _CancelDialogState extends State<_CancelDialog> {
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              labelText: l10n.deskCancelReason,
+              labelText: widget.reasonLabel,
               counterText: '',
               errorText: _error,
               errorMaxLines: 3,
@@ -104,7 +117,7 @@ class _CancelDialogState extends State<_CancelDialog> {
       actions: [
         TextButton(
           onPressed: _cancelling ? null : () => Navigator.of(context).pop(false),
-          child: Text(l10n.deskKeepMembership),
+          child: Text(widget.keepLabel),
         ),
         FilledButton(
           key: Key('confirm-${widget.name}'),

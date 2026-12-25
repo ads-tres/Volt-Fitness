@@ -23,9 +23,15 @@ import '../data/new_member_repository.dart';
 typedef NewMemberOutcome = ({DeskMember? added, bool saved, String? findPhone});
 
 /// The form for someone joining at the desk, filled in from what was typed
-/// in search: digits go in the phone, anything else in the name. With
-/// [editing], the same form changes that member's details.
-Future<NewMemberOutcome?> showNewMemberSheet(BuildContext context, {String typed = '', DeskMemberProfile? editing}) {
+/// in search: digits go in the phone, anything else in the name. [filledIn]
+/// is what is known of them already, as of a lead. With [editing], the same
+/// form changes that member's details.
+Future<NewMemberOutcome?> showNewMemberSheet(
+  BuildContext context, {
+  String typed = '',
+  NewMember? filledIn,
+  DeskMemberProfile? editing,
+}) {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
   return showModalBottomSheet<NewMemberOutcome>(
     context: context,
@@ -34,14 +40,17 @@ Future<NewMemberOutcome?> showNewMemberSheet(BuildContext context, {String typed
     showDragHandle: true,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-    builder: (context) => NewMemberSheet(typed: typed, editing: editing),
+    builder: (context) => NewMemberSheet(typed: typed, filledIn: filledIn, editing: editing),
   );
 }
 
 class NewMemberSheet extends ConsumerStatefulWidget {
-  const NewMemberSheet({super.key, this.typed = '', this.editing});
+  const NewMemberSheet({super.key, this.typed = '', this.filledIn, this.editing});
 
   final String typed;
+
+  /// The name, phone and email known already, or null.
+  final NewMember? filledIn;
 
   /// The member whose details are changed, or null to add one.
   final DeskMemberProfile? editing;
@@ -85,6 +94,12 @@ class _NewMemberSheetState extends ConsumerState<NewMemberSheet> {
       _dateOfBirth = member.dateOfBirth;
       _language = member.messageLanguage;
       _homeBranchId = member.homeBranchId;
+      return;
+    }
+    if (widget.filledIn case final known?) {
+      _name.text = known.fullName;
+      _phone.text = known.phone;
+      _email.text = known.email;
       return;
     }
     final typed = widget.typed.trim();

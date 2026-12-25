@@ -103,6 +103,7 @@ typedef DeskRoles = ({
   bool mayRunClasses,
   bool mayManageTrainers,
   bool mayAddTimeOff,
+  bool mayWorkWithLeads,
   bool maySeeRevenueInsights,
   bool maySeeInsights,
   bool mayCloseCash,
@@ -130,6 +131,8 @@ final deskRolesProvider = Provider<DeskRoles>((ref) {
     // Trainers add their own time off too.
     mayManageTrainers: role == 'owner' || role == 'manager',
     mayAddTimeOff: const {'owner', 'manager', 'trainer'}.contains(role),
+    // People who asked about joining, and their free trials (ADR 0075).
+    mayWorkWithLeads: front,
     // The gym's money month by month goes to the roles that see its money;
     // the other insights to owners and managers (the API's ADR 0040).
     maySeeRevenueInsights: const {'owner', 'manager', 'accountant'}.contains(role),

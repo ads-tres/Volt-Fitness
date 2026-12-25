@@ -21,6 +21,7 @@ String staffTopicName(AppLocalizations l10n, StaffTopic topic) => switch (topic)
   StaffTopic.training => l10n.trainingTitle,
   StaffTopic.classes => l10n.deskTopicClasses,
   StaffTopic.offers => l10n.deskTopicOffers,
+  StaffTopic.leads => l10n.deskTopicLeads,
 };
 
 /// How the staff member hears about each topic at this gym: by push, SMS,

@@ -68,6 +68,15 @@ DeskNumbers deskNumbersFromJson(Map<String, dynamic> json) {
       ),
       null => null,
     },
+    leads: switch (json.optional<Map<String, dynamic>>('leads')) {
+      final leads? => (
+        added: leads.optional<int>('new') ?? 0,
+        trials: leads.optional<int>('trials') ?? 0,
+        joined: leads.optional<int>('joined') ?? 0,
+        shareJoined: leads.optional<int>('share_joined'),
+      ),
+      null => null,
+    },
     toCall: [
       for (final entry in json.objects('expiring'))
         MemberToCall(

@@ -73,8 +73,10 @@ void main() {
 
     expect(adapter.requests.single.path, '/organizations/demo-gym/plans');
     expect(plans.first.visitLimit, 10);
-    expect(plans.first.branchNames, ['Main Branch']);
-    expect(plans.last.branchNames, isEmpty);
+    expect(plans.first.branches.single.name, 'Main Branch');
+    expect((plans.first.isGoodAt(1), plans.first.isGoodAt(2)), (true, false));
+    expect(plans.last.branches, isEmpty);
+    expect((plans.last.isGoodAt(2), plans.last.forTrials), (true, false));
     expect(plans.last.price, const Money(150000, 'ETB'));
   });
 

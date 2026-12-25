@@ -48,14 +48,17 @@ DeskMember deskMemberFromJson(Map<String, dynamic> json) {
 }
 
 /// The gym's members whose name contains, or whose phone has the digits
-/// of, what was typed. Empty until something is typed.
-final memberSearchProvider = FutureProvider.autoDispose.family<List<DeskMember>, String>((ref, typed) async {
-  final search = typed.trim();
-  if (search.length < 2) return const [];
-  final response = await ref
-      .watch(apiClientProvider)
-      .get(deskPath(ref.read(deskSessionProvider), '/members'), query: {'search': search});
+/// of, [search] (`GET /organizations/{gym}/members`).
+Future<List<DeskMember>> findMembers(ApiClient api, DeskSession session, String search) async {
+  final response = await api.get(deskPath(session, '/members'), query: {'search': search});
   return readResponse(
     () => [for (final member in (response! as Map<String, dynamic>).objects('data')) deskMemberFromJson(member)],
   );
+}
+
+/// The members found with what was typed. Empty until something is typed.
+final memberSearchProvider = FutureProvider.autoDispose.family<List<DeskMember>, String>((ref, typed) async {
+  final search = typed.trim();
+  if (search.length < 2) return const [];
+  return findMembers(ref.watch(apiClientProvider), ref.read(deskSessionProvider), search);
 });

@@ -13,6 +13,7 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../app/staff_routes.dart';
+import '../../leads/presentation/lead_form_sheet.dart';
 import '../../memberships/presentation/membership_sheet.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../../plans/presentation/sell_plan_sheet.dart';
@@ -204,6 +205,13 @@ class _DeskPageState extends ConsumerState<DeskPage> {
                     style: _rowAction,
                     onPressed: _addMember,
                     child: Text(l10n.deskNoMembersFoundAdd),
+                  ),
+                if (roles.mayWorkWithLeads)
+                  TextButton(
+                    key: const Key('add-lead-from-search'),
+                    style: _rowAction,
+                    onPressed: () => unawaited(addLead(context, typed: _search.text)),
+                    child: Text(l10n.leadAddFromSearch),
                   ),
               ],
             ),

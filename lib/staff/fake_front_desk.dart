@@ -28,6 +28,8 @@ import '../core/network/api_headers.dart';
 /// plan is paid, but they owe on training, a class pass and two invoices. Dawit has a
 /// session of Meron's to mark this morning, and one they asked for in the app. Today's list
 /// holds every check-in made here, newest first, after two from earlier.
+/// Selamawit signed up online and Rahel's free trial was yesterday, both to
+/// follow up today.
 ///
 /// The inbox starts with one unread message of each staff type at each gym;
 /// choices start push on, SMS off, and are kept until the app restarts.
@@ -281,6 +283,26 @@ final class FakeFrontDesk implements HttpClientAdapter {
         int.parse(path.split('/')[2]),
         path.endsWith('/mark') ? (groupClass, place) => _markPlace(options, groupClass, place) : _giveUpPlace,
       ),
+      ('GET', '/leads') => _leadList(options, phone, gym),
+      ('POST', '/leads') => _addLead(options, phone, gym),
+      ('GET', final path) when RegExp(r'^/leads/\d+$').hasMatch(path) => _onLead(phone, gym, int.parse(path.split('/')[2]), _oneLead),
+      ('PATCH', final path) when RegExp(r'^/leads/\d+$').hasMatch(path) => _onLead(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (lead) => _changeLead(options, phone, gym, lead),
+      ),
+      ('POST', final path) when RegExp(r'^/leads/\d+/(notes|trial|lost|reopen)$').hasMatch(path) => _onLead(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (lead) => switch (path.split('/')[3]) {
+          'notes' => _logLead(options, phone, lead),
+          'trial' => _startTrial(options, phone, gym, lead),
+          'lost' => _loseLead(options, phone, lead),
+          _ => _reopenLead(phone, lead),
+        },
+      ),
       ('GET', '/charges') => _json(200, {'data': _charges}),
       ('GET', '/invoices') => _invoiceList(options),
       ('POST', '/invoices') => _raiseInvoice(options, phone, gym),
@@ -334,13 +356,15 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
   /// Every membership, oldest first. Abebe's started this month and he
   /// owes 1,000 ETB of it; Tigist's ended last week; Hana's is current.
-  final _sold = <_FakeMembership>[
+  late final _sold = <_FakeMembership>[
     _FakeMembership(id: 101, memberId: 1, plan: _plans[0], startsOn: DateTime(2026, 10, 2), endsOn: DateTime(2026, 11, 1), priceMinor: 150000, owedMinor: 100000),
     _FakeMembership(id: 102, memberId: 2, plan: _plans[0], startsOn: DateTime(2026, 9, 9), endsOn: DateTime(2026, 10, 8), priceMinor: 150000),
     // Hana is away for three days next week, so her plan ends three days later.
     _FakeMembership(id: 103, memberId: 3, plan: _plans[0], startsOn: DateTime(2026, 10, 2), endsOn: DateTime(2026, 11, 4), priceMinor: 150000)
       ..freezes.add(_FakeFreeze(id: 301, startsOn: DateTime(2026, 10, 20), endsOn: DateTime(2026, 10, 22), reason: 'Travelling')),
     _FakeMembership(id: 104, memberId: 4, plan: _plans[1], startsOn: DateTime(2026, 9, 1), endsOn: DateTime(2026, 11, 30), priceMinor: 400000),
+    // Rahel's free trial was yesterday.
+    _FakeMembership(id: 105, memberId: 5, plan: _trialDay, startsOn: _inDays(-1), endsOn: _inDays(-1), priceMinor: 0),
   ];
 
   /// What members owe on besides memberships, oldest first: Meron's
@@ -521,7 +545,11 @@ final class FakeFrontDesk implements HttpClientAdapter {
     _FakePlan(id: 2, name: 'Monthly', priceMinor: 150000, months: 1),
     _FakePlan(id: 3, name: '3 months', priceMinor: 400000, months: 3),
     _FakePlan(id: 4, name: '10 visits', priceMinor: 120000, months: 2, visitLimit: 10, branchIds: [1]),
+    _trialDay,
   ];
+
+  /// Given to leads as a free trial, never sold (ADR 0075).
+  static const _trialDay = _FakePlan(id: 5, name: 'Trial day', priceMinor: 0, months: 0, days: 1);
 
   ResponseBody _planList(String phone, String gym) => _json(200, {
     'data': [
@@ -531,9 +559,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
           'name': plan.name,
           'description': null,
           'price': _money(plan.priceMinor),
-          'duration': {'count': plan.visitLimit == null ? plan.months : plan.months, 'unit': 'month'},
+          'duration': {'count': plan.days ?? plan.months, 'unit': plan.days == null ? 'month' : 'day'},
           'freeze_days_allowed': 7,
           'visit_limit': plan.visitLimit,
+          'for_trials': plan == _trialDay,
           'available_at_all_branches': plan.branchIds == null,
           'branches': [
             if (plan.branchIds case final ids?)
@@ -553,6 +582,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
     if (member == null) return _json(404, {'message': 'Not found.'});
     final plan = _plans.where((plan) => plan.id == body['plan_id']).firstOrNull;
     if (plan == null) return _refuse('plan_id', 'Choose a plan of this gym that is still on sale.');
+    if (plan == _trialDay) {
+      return _refuse('plan_id', 'This plan is for free trials. Start a trial from the lead instead, or sell another plan.');
+    }
     final owner = phone == staffPhone;
     final theirs = _sold.where((each) => each.memberId == memberId && each.cancelReason == null).toList();
     final lastEnd = theirs.map((each) => each.endsOn).fold<DateTime?>(null, (latest, end) => latest == null || end.isAfter(latest) ? end : latest);
@@ -586,6 +618,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       discountReason: sale.reason,
     );
     _sold.add(membership);
+    _leadJoined(member, plan, phone);
     return _json(201, {'data': _membershipJson(membership, withMoney: true)});
   }
 
@@ -785,7 +818,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
         },
         'balance_due': _money(_owed(member)),
         'discount_group': abebe ? {'id': 1, 'name': 'Student', 'discount': '20%', 'until': null} : null,
-        'registered_at': memberId <= 4 ? '2026-09-01T07:00:00Z' : _now().toUtc().toIso8601String(),
+        'registered_at': memberId <= 5 ? '2026-09-01T07:00:00Z' : _now().toUtc().toIso8601String(),
       },
     });
   }
@@ -1771,6 +1804,332 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _empty();
   }
 
+  // Leads and free trials
+
+  static const _reception = (id: 2, name: 'Demo Receptionist');
+
+  /// People who asked about joining, oldest first (ADR 0075): one from the
+  /// sign-up page and one whose trial was yesterday to follow up today, one
+  /// to call tomorrow, one who joined, one lost, and one at Bole Branch.
+  late final _leads = <_FakeLead>[
+    _FakeLead(id: 905, name: 'Kaleb Worku', phone: '+251955000005', source: 'desk', branchId: 1, addedBy: _reception, addedAt: _at(-9, 10))
+      ..status = 'lost'
+      ..lostAt = _at(-8, 11)
+      ..lostReason = 'Too far from home'
+      ..notes.add((id: 9501, kind: 'lost', body: 'Too far from home', by: _reception, at: _at(-8, 11))),
+    _FakeLead(id: 904, name: 'Hana Girma', phone: '+251933456789', source: 'social_media', branchId: 1, addedBy: _reception, addedAt: _at(-14, 12))
+      ..status = 'joined'
+      ..memberId = 3
+      ..joinedAt = _at(-12, 9)
+      ..notes.add((id: 9401, kind: 'joined', body: 'Bought Monthly.', by: _reception, at: _at(-12, 9))),
+    _FakeLead(id: 906, name: 'Lidya Tesfaye', phone: '+251955000006', source: 'other', branchId: 2, addedBy: (id: 1, name: 'Demo Owner'), addedAt: _at(-3, 15), interest: 'Zumba at the weekend'),
+    _FakeLead(id: 903, name: 'Rahel Assefa', phone: '+251955000003', source: 'referral', branchId: 1, addedBy: _reception, addedAt: _at(-2, 16), interest: 'Heard of us from Meron, who trains here')
+      ..status = 'trial'
+      ..memberId = 5
+      ..referredBy = (id: 4, name: 'Meron Bekele')
+      ..trialStartedAt = _at(-1, 8)
+      ..followUpOn = _todayDate
+      ..notes.add((id: 9301, kind: 'trial', body: 'Trial day at Main Branch.', by: _reception, at: _at(-1, 8))),
+    _FakeLead(id: 902, name: 'Yared Mekonnen', phone: '+251955000002', source: 'phone_call', branchId: 1, addedBy: _reception, addedAt: _at(-1, 11), interest: 'A monthly plan, mornings')
+      ..status = 'contacted'
+      ..assignedTo = _reception
+      ..followUpOn = _inDays(1)
+      ..notes.add((id: 9201, kind: 'call', body: 'Asked about prices; will decide with his brother.', by: _reception, at: _at(-1, 12))),
+    _FakeLead(id: 901, name: 'Selamawit Girma', phone: '+251955000001', source: 'online_form', branchId: 1, addedAt: _now().subtract(const Duration(minutes: 3)), interest: 'Group classes in the evening')
+      ..followUpOn = _todayDate
+      ..notes.add((id: 9101, kind: 'signed_up', body: 'Group classes in the evening', by: null, at: _now().subtract(const Duration(minutes: 3)))),
+  ];
+  var _leadIds = 910;
+  var _leadNoteIds = 9900;
+
+  /// Owners see every lead; the receptionist those at Main Branch and those
+  /// who named none. Bole Fitness has none until one is added.
+  bool _seesLead(String phone, String gym, _FakeLead lead) =>
+      lead.gym == gym && (phone == staffPhone || gym != 'demo-gym' || lead.branchId == null || lead.branchId == 1);
+
+  static const _branchNames = {1: 'Main Branch', 2: 'Bole Branch', 3: 'Bole Fitness'};
+
+  Map<String, Object?> _leadJson(_FakeLead lead, {bool withHistory = false}) {
+    Map<String, Object?>? someone(({int id, String name})? who) => who == null ? null : {'id': who.id, 'name': who.name};
+    return {
+      'id': lead.id,
+      'full_name': lead.name,
+      'phone': lead.phone,
+      'email': lead.email,
+      'source': lead.source,
+      'interest': lead.interest,
+      'status': lead.status,
+      'branch': lead.branchId == null ? null : {'id': lead.branchId, 'name': _branchNames[lead.branchId]},
+      'assigned_to': someone(lead.assignedTo),
+      'next_follow_up_on': lead.followUpOn == null ? null : _iso(lead.followUpOn!),
+      'member_id': lead.memberId,
+      'referred_by': someone(lead.referredBy),
+      'added_at': lead.addedAt.toUtc().toIso8601String(),
+      'added_by': someone(lead.addedBy),
+      'trial_started_at': lead.trialStartedAt?.toUtc().toIso8601String(),
+      'joined_at': lead.joinedAt?.toUtc().toIso8601String(),
+      'lost': lead.lostAt == null ? null : {'at': lead.lostAt!.toUtc().toIso8601String(), 'reason': lead.lostReason},
+      if (withHistory)
+        'history': [
+          for (final note in lead.notes.reversed)
+            {'id': note.id, 'kind': note.kind, 'body': note.body, 'by': someone(note.by), 'at': note.at.toUtc().toIso8601String()},
+        ],
+    };
+  }
+
+  ResponseBody _oneLead(_FakeLead lead, {int status = 200}) => _json(status, {'data': _leadJson(lead, withHistory: true)});
+
+  void _note(_FakeLead lead, String kind, String body, String? phone) => lead.notes.add((
+    id: _leadNoteIds++,
+    kind: kind,
+    body: body.trim(),
+    by: phone == null ? null : (id: _staffId(phone), name: _staffName(phone)),
+    at: _now(),
+  ));
+
+  ResponseBody _onLead(String phone, String gym, int id, ResponseBody Function(_FakeLead lead) respond) {
+    final lead = _leads.where((lead) => lead.id == id && lead.gym == gym).firstOrNull;
+    if (lead == null) return _json(404, {'message': 'Not found.'});
+    if (!_isAtTheDesk(phone) || !_seesLead(phone, gym, lead)) return _json(403, {'message': 'This action is unauthorized.'});
+    return respond(lead);
+  }
+
+  ResponseBody _leadList(RequestOptions options, String phone, String gym) {
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    final query = options.queryParameters;
+    final search = '${query['search'] ?? ''}'.trim().toLowerCase();
+    final digits = search.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp('^0+'), '');
+    final due = '${query['due'] ?? ''}' == '1';
+    final leads = [
+      for (final lead in _leads.reversed)
+        if (_seesLead(phone, gym, lead) &&
+            (query['status'] == null || lead.status == query['status']) &&
+            ('${query['open'] ?? ''}' != '1' || lead.isOpen) &&
+            (!due || (lead.isOpen && lead.followUpOn != null && !lead.followUpOn!.isAfter(_todayDate))) &&
+            (search.isEmpty || lead.name.toLowerCase().contains(search) || (digits.isNotEmpty && lead.phone.contains(digits))))
+          lead,
+    ]..sort((a, b) {
+        final byDay = due ? a.followUpOn!.compareTo(b.followUpOn!) : 0;
+        return byDay != 0 ? byDay : b.addedAt.compareTo(a.addedAt);
+      });
+    return _paged(options, [for (final lead in leads) _leadJson(lead)]);
+  }
+
+  /// What is wrong with a lead's details, by field; those left out are fine.
+  Map<String, List<String>> _leadErrors(Map<String, dynamic> body, String phone, String gym, {_FakeLead? lead}) {
+    final errors = <String, List<String>>{};
+    if ((lead == null || body.containsKey('full_name')) && '${body['full_name'] ?? ''}'.trim().isEmpty) {
+      errors['full_name'] = ['The full name field is required.'];
+    }
+    if (lead == null && '${body['phone'] ?? ''}'.isEmpty) {
+      errors['phone'] = ['The phone field is required.'];
+    } else if (lead == null && !RegExp(r'^\+251[79]\d{8}$').hasMatch('${body['phone']}')) {
+      errors['phone'] = ['The phone must be a phone number like 0911 234 567, or an international number starting with +.'];
+    }
+    if (body['email'] case final String email when !email.contains('@')) {
+      errors['email'] = ['The email field must be a valid email address.'];
+    }
+    if (body['branch_id'] case final int branchId
+        when branchId != lead?.branchId && !_branches(phone, gym).any((branch) => branch['id'] == branchId)) {
+      errors['branch_id'] = ['Choose a branch you work at.'];
+    }
+    if (_hasPassed(body['next_follow_up_on'])) errors['next_follow_up_on'] = ["The follow-up day can't be before today."];
+    return errors;
+  }
+
+  bool _hasPassed(Object? day) => day is String && DateTime.parse(day).isBefore(_todayDate);
+
+  static const _sourceNames = {
+    'desk': 'At the desk',
+    'phone_call': 'Phone call',
+    'social_media': 'Social media',
+    'referral': 'Referred by someone',
+    'other': 'Other',
+  };
+
+  String? _textIn(Map<String, dynamic> body, String field) {
+    final text = '${body[field] ?? ''}'.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  bool _hasMembershipNow(Map<String, Object?> member) =>
+      _sold.any((each) => each.memberId == member['id'] && each.cancelReason == null && each.covers(_todayDate));
+
+  /// Adds a lead, or adds to the one their phone has: a lost one is
+  /// reopened, and one at another branch comes back without its history.
+  ResponseBody _addLead(RequestOptions options, String phone, String gym) {
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final errors = _leadErrors(body, phone, gym);
+    if (errors.isNotEmpty) return _json(422, {'message': errors.values.first.first, 'errors': errors});
+    final member = _members.where((member) => member['phone'] == body['phone']).firstOrNull;
+    if (member != null && _hasMembershipNow(member)) {
+      return _refuse('phone', '${member['full_name']} is already a member with a membership now.');
+    }
+    final followUpOn = body['next_follow_up_on'] is String ? DateTime.parse(body['next_follow_up_on'] as String) : null;
+    final interest = _textIn(body, 'interest');
+    final theirs = _leads.where((lead) => lead.gym == gym && lead.phone == body['phone'] && lead.status != 'joined');
+    final existing = theirs.where((lead) => lead.isOpen).firstOrNull ?? theirs.lastOrNull;
+    if (existing != null) {
+      if (!existing.isOpen) _reopen(existing, phone);
+      existing
+        ..followUpOn = followUpOn ?? existing.followUpOn
+        ..branchId ??= body['branch_id'] as int?
+        ..email ??= _textIn(body, 'email');
+      _note(existing, 'note', 'Asked again: ${_sourceNames[body['source']]}${interest == null ? '' : '. $interest'}', phone);
+      return _seesLead(phone, gym, existing) ? _oneLead(existing) : _json(200, {'data': _leadJson(existing)});
+    }
+    final lead = _FakeLead(
+      id: _leadIds++,
+      gym: gym,
+      name: '${body['full_name']}'.trim(),
+      phone: '${body['phone']}',
+      email: _textIn(body, 'email'),
+      source: '${body['source']}',
+      interest: interest,
+      branchId: body['branch_id'] as int?,
+      addedBy: (id: _staffId(phone), name: _staffName(phone)),
+      addedAt: _now(),
+    )..followUpOn = followUpOn;
+    _leads.add(lead);
+    return _oneLead(lead, status: 201);
+  }
+
+  ResponseBody _leadClosed() => _refuse('lead', 'This lead has joined or is lost. Reopen it first.');
+
+  ResponseBody _changeLead(RequestOptions options, String phone, String gym, _FakeLead lead) {
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final errors = _leadErrors(body, phone, gym, lead: lead);
+    if (errors.isNotEmpty) return _json(422, {'message': errors.values.first.first, 'errors': errors});
+    final followsUp = body.containsKey('assigned_staff_id') || body.containsKey('next_follow_up_on');
+    if (followsUp && !lead.isOpen) return _leadClosed();
+    final staffId = body['assigned_staff_id'];
+    // The owner everywhere, the receptionist at Main Branch.
+    if (staffId != null && staffId != 1 && (staffId != 2 || (lead.branchId ?? 1) != 1)) {
+      return _refuse('assigned_staff_id', "Choose a staff member who works with leads at the lead's branch.");
+    }
+    if (body.containsKey('full_name')) lead.name = '${body['full_name']}'.trim();
+    if (body.containsKey('email')) lead.email = _textIn(body, 'email');
+    if (body.containsKey('source')) lead.source = '${body['source']}';
+    if (body.containsKey('interest')) lead.interest = _textIn(body, 'interest');
+    if (body.containsKey('branch_id')) lead.branchId = body['branch_id'] as int?;
+    if (body.containsKey('assigned_staff_id')) {
+      lead.assignedTo = switch (staffId) {
+        1 => (id: 1, name: 'Demo Owner'),
+        2 => _reception,
+        _ => null,
+      };
+    }
+    if (body.containsKey('next_follow_up_on')) {
+      lead.followUpOn = body['next_follow_up_on'] is String ? DateTime.parse(body['next_follow_up_on'] as String) : null;
+    }
+    return _oneLead(lead);
+  }
+
+  ResponseBody _logLead(RequestOptions options, String phone, _FakeLead lead) {
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final text = _textIn(body, 'body');
+    if (text == null) return _refuse('body', 'The body field is required.');
+    if (!lead.isOpen) return _leadClosed();
+    if (_hasPassed(body['next_follow_up_on'])) return _refuse('next_follow_up_on', "The follow-up day can't be before today.");
+    if (lead.status == 'new' && body['kind'] != 'note') lead.status = 'contacted';
+    if (body['next_follow_up_on'] case final String day) lead.followUpOn = DateTime.parse(day);
+    _note(lead, '${body['kind']}', text, phone);
+    return _oneLead(lead, status: 201);
+  }
+
+  /// One trial a phone, ever. The lead becomes a member with the free plan
+  /// from today.
+  ResponseBody _startTrial(RequestOptions options, String phone, String gym, _FakeLead lead) {
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final branch = _branches(phone, gym).where((branch) => branch['id'] == body['branch_id']).firstOrNull;
+    if (branch == null) return _refuse('branch_id', 'Choose a branch you work at.');
+    if (!lead.isOpen) return _leadClosed();
+    if (body['plan_id'] != _trialDay.id) return _refuse('plan_id', 'Choose a plan for trials. Owners mark one in Plans.');
+    var member = _members.where((member) => member['phone'] == lead.phone).firstOrNull;
+    if (_leads.any((each) => each.gym == gym && each.phone == lead.phone && each.trialStartedAt != null) ||
+        (member != null && _sold.any((each) => each.memberId == member!['id'] && each.plan == _trialDay))) {
+      return _refuse('lead', 'This phone number already had a free trial.');
+    }
+    if (member != null && _hasMembershipNow(member)) {
+      return _refuse('phone', '${member['full_name']} is already a member with a membership now.');
+    }
+    if (member == null) {
+      member = {'id': 10 + _members.length, 'full_name': lead.name, 'phone': lead.phone};
+      _members.add(member);
+      _details[member['id']! as int] = _detailsFrom({'email': lead.email}, branch);
+    }
+    _sold.add(
+      _FakeMembership(
+        id: 200 + _sold.length,
+        memberId: member['id']! as int,
+        plan: _trialDay,
+        startsOn: _todayDate,
+        endsOn: _todayDate,
+        priceMinor: 0,
+      ),
+    );
+    lead
+      ..memberId = member['id']! as int
+      ..status = 'trial'
+      ..trialStartedAt = _now()
+      ..branchId ??= branch['id']! as int;
+    _note(lead, 'trial', '${_trialDay.name} at ${branch['name']}.', phone);
+    return _oneLead(lead, status: 201);
+  }
+
+  ResponseBody _loseLead(RequestOptions options, String phone, _FakeLead lead) {
+    final reason = _textIn(options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const {}, 'reason');
+    if (reason == null) return _refuse('reason', 'The reason field is required.');
+    if (!lead.isOpen) return _leadClosed();
+    lead
+      ..status = 'lost'
+      ..lostAt = _now()
+      ..lostReason = reason
+      ..followUpOn = null;
+    _note(lead, 'lost', reason, phone);
+    return _oneLead(lead);
+  }
+
+  ResponseBody _reopenLead(String phone, _FakeLead lead) {
+    if (lead.status != 'lost') return _refuse('lead', 'Only a lost lead can be reopened.');
+    if (_leads.any((each) => each != lead && each.gym == lead.gym && each.phone == lead.phone && each.isOpen)) {
+      return _refuse('phone', 'Another open lead has this phone number.');
+    }
+    _reopen(lead, phone);
+    return _oneLead(lead);
+  }
+
+  /// Back to where they stood before they were lost.
+  void _reopen(_FakeLead lead, String phone) {
+    lead
+      ..status = lead.trialStartedAt != null
+          ? 'trial'
+          : lead.notes.any((note) => const {'call', 'sms', 'visit'}.contains(note.kind))
+          ? 'contacted'
+          : 'new'
+      ..lostAt = null
+      ..lostReason = null;
+    _note(lead, 'reopened', 'Reopened.', phone);
+  }
+
+  /// The [member] bought a plan that isn't a trial: their lead has joined.
+  void _leadJoined(Map<String, Object?> member, _FakePlan plan, String phone) {
+    final theirs = _leads.where(
+      (lead) => lead.status != 'joined' && (lead.memberId == member['id'] || lead.phone == member['phone']),
+    );
+    final lead = theirs.where((lead) => lead.isOpen).firstOrNull ?? theirs.lastOrNull;
+    if (lead == null) return;
+    lead
+      ..status = 'joined'
+      ..joinedAt = _now()
+      ..memberId = member['id']! as int
+      ..lostAt = null
+      ..lostReason = null
+      ..followUpOn = null;
+    _note(lead, 'joined', 'Bought ${plan.name}.', phone);
+  }
+
   // Offline: the door list
 
   /// The seed of the fake's Ed25519 signing key; dev builds fetch its public
@@ -2199,6 +2558,23 @@ final class FakeFrontDesk implements HttpClientAdapter {
           'new': 1,
           'memberships_sold': {'at_the_desk': 2, 'in_the_app': 1},
         },
+        // Left out for those who don't work with leads, as the API does.
+        if (_isAtTheDesk(phone))
+          'leads': () {
+            bool during(DateTime? at) =>
+                at != null && !DateTime(at.year, at.month, at.day).isBefore(from) && !DateTime(at.year, at.month, at.day).isAfter(to);
+            final leads = [
+              for (final lead in _leads)
+                if (_seesLead(phone, 'demo-gym', lead) && (branchId == null || lead.branchId == null || lead.branchId == branchId)) lead,
+            ];
+            final added = leads.where((lead) => during(lead.addedAt)).toList();
+            return {
+              'new': added.length,
+              'trials': leads.where((lead) => during(lead.trialStartedAt)).length,
+              'joined': leads.where((lead) => during(lead.joinedAt)).length,
+              'share_joined': added.isEmpty ? null : (added.where((lead) => lead.status == 'joined').length * 100 / added.length).round(),
+            };
+          }(),
         'expiring': [
           {
             'membership_id': 101,
@@ -2260,6 +2636,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
         message('9b1d4c6e-0000-4000-8000-000000000007', 'staff_session_asked', 'Session asked for',
             'Meron Bekele asked for a session in two days at 16:00. Confirm or decline it in Sessions.',
             {'training_pack_id': '601', 'training_session_id': '806'}, 2),
+      if (gym == 'demo-gym' && _isAtTheDesk(phone))
+        message('9b1d4c6e-0000-4000-8000-000000000008', 'staff_new_lead', 'New online sign-up',
+            'Someone signed up online for Main Branch. Open the lead to call them.', {'lead_id': '901'}, 3),
       message('9b1d4c6e-0000-4000-8000-000000000001', 'staff_online_payment', 'Online payment',
           'Abebe Kebede paid 1,500.00 ETB for Monthly with Chapa.', {'payment_id': '41', 'membership_id': '101'}, 5),
       message('9b1d4c6e-0000-4000-8000-000000000002', 'staff_member_froze', 'Membership frozen in the app',
@@ -2298,7 +2677,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _empty();
   }
 
-  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'training', 'classes', 'offers'];
+  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'training', 'classes', 'offers', 'leads'];
 
   Map<String, Map<String, bool>> _choices(String phone, String gym) => _preferences.putIfAbsent(
     '$phone|$gym',
@@ -2427,7 +2806,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   }
 
   /// Everyone at the gym: the four demo members, then any added here.
-  final _members = <Map<String, Object?>>[{..._abebe}, {..._tigist}, {..._hana}, {..._meron}];
+  final _members = <Map<String, Object?>>[{..._abebe}, {..._tigist}, {..._hana}, {..._meron}, {..._rahel}];
 
   /// Adds a member at the desk's branch, with the API's rules: a name, a
   /// phone no other member of the gym has, both halves of an emergency
@@ -2519,6 +2898,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _member(memberId);
   }
 
+  static const _rahel = {'id': 5, 'full_name': 'Rahel Assefa', 'phone': '+251955000003'};
   static const _meron = {'id': 4, 'full_name': 'Meron Bekele', 'phone': '+251944567890'};
   static const _hana = {'id': 3, 'full_name': 'Hana Girma', 'phone': '+251933456789'};
   static const _tigist = {'id': 2, 'full_name': 'Tigist Haile', 'phone': '+251922345678'};
@@ -2596,12 +2976,23 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
 /// A plan of the fake gym.
 final class _FakePlan {
-  const _FakePlan({required this.id, required this.name, required this.priceMinor, required this.months, this.visitLimit, this.branchIds});
+  const _FakePlan({
+    required this.id,
+    required this.name,
+    required this.priceMinor,
+    required this.months,
+    this.days,
+    this.visitLimit,
+    this.branchIds,
+  });
 
   final int id;
   final String name;
   final int priceMinor;
   final int months;
+
+  /// How many days it runs, instead of months.
+  final int? days;
   final int? visitLimit;
   final List<int>? branchIds;
 }
@@ -2862,6 +3253,50 @@ final class _FakeInvoice extends _FakeDue {
       : owedMinor < priceMinor
       ? 'part_paid'
       : 'open';
+}
+
+typedef _FakeLeadNote = ({int id, String kind, String body, ({int id, String name})? by, DateTime at});
+
+/// Someone who asked the fake gym about joining, with their history, oldest
+/// first.
+final class _FakeLead {
+  _FakeLead({
+    required this.id,
+    required this.name,
+    required this.phone,
+    required this.source,
+    required this.addedAt,
+    this.gym = 'demo-gym',
+    this.email,
+    this.interest,
+    this.branchId,
+    this.addedBy,
+  });
+
+  final int id;
+  final String gym;
+  String name;
+  final String phone;
+  String? email;
+  String source;
+  String? interest;
+
+  /// `new`, `contacted`, `trial`, `joined` or `lost`.
+  String status = 'new';
+  int? branchId;
+  ({int id, String name})? assignedTo;
+  DateTime? followUpOn;
+  int? memberId;
+  ({int id, String name})? referredBy;
+  final DateTime addedAt;
+  final ({int id, String name})? addedBy;
+  DateTime? trialStartedAt;
+  DateTime? joinedAt;
+  DateTime? lostAt;
+  String? lostReason;
+  final notes = <_FakeLeadNote>[];
+
+  bool get isOpen => const {'new', 'contacted', 'trial'}.contains(status);
 }
 
 /// A membership the fake sold, and what is still owed on it.

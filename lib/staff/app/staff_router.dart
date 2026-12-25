@@ -12,6 +12,8 @@ import '../features/cash/presentation/cash_page.dart';
 import '../features/classes/presentation/class_page.dart';
 import '../features/classes/presentation/classes_page.dart';
 import '../features/invoices/presentation/invoices_page.dart';
+import '../features/leads/presentation/lead_page.dart';
+import '../features/leads/presentation/leads_page.dart';
 import '../features/member/presentation/member_page.dart';
 import '../features/numbers/presentation/insights_page.dart';
 import '../features/numbers/presentation/numbers_page.dart';
@@ -68,6 +70,11 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/training/:id',
         builder: (context, state) => MemberTrainingPage(trainingId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(path: StaffRoutes.leads, builder: (context, state) => const LeadsPage()),
+      GoRoute(
+        path: '/leads/:id',
+        builder: (context, state) => LeadPage(leadId: int.parse(state.pathParameters['id']!)),
       ),
       GoRoute(
         path: '/member/:id',
