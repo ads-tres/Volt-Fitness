@@ -32,7 +32,8 @@ import '../core/network/api_headers.dart';
 /// follow up today. The receptionist handed the owner 1,000 ETB this
 /// morning, for them to confirm. The shop at Main Branch has one gym towel
 /// left. The demo members' plans run from days counted from today, so there
-/// is always one to freeze, change or cancel.
+/// is always one to freeze, change or cancel. Meron pays the class pass in
+/// parts, one of them 3 days late.
 ///
 /// The inbox starts with one unread message of each staff type at each gym;
 /// choices start push on, SMS off, and are kept until the app restarts.
@@ -60,6 +61,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// Tests' "the gym left the platform": every gym route answers `403
   /// GYM_CLOSED` (ADR 0048).
   bool closed = false;
+  /// The most parts a receptionist may agree, and days to the last (ADR
+  /// 0077); tests set 0 parts, which leaves it to owners and managers.
+  int mostParts = 3;
+  int mostDays = 30;
   final DateTime Function() _now;
   final _scanned = <String>{};
   var _checkIns = 0;
@@ -243,6 +248,18 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('POST', final path) when _payPath.hasMatch(path) => _pay(options, phone, gym, _dueAt(_payPath.firstMatch(path)!)),
       ('POST', final path) when _linkPath.hasMatch(path) => _openLink(options, phone, gym, _dueAt(_linkPath.firstMatch(path)!)),
       ('GET', '/payment-links') => _openLinks(options),
+      ('GET', '/settings') => _json(200, {
+        'data': {
+          'message_language': 'en',
+          'pay_in_parts': {'most_parts': mostParts, 'most_days': mostDays},
+        },
+      }),
+      ('POST', final path) when _agreementPath.hasMatch(path) => _agree(options, phone, _dueAt(_agreementPath.firstMatch(path)!)),
+      ('POST', final path) when _endAgreementPath.hasMatch(path) => _endAgreement(
+        options,
+        phone,
+        _dueAt(_endAgreementPath.firstMatch(path)!),
+      ),
       ('GET', '/staff') => _staffList(options, phone),
       ('GET', '/training-packages') => _packageList(options),
       ('GET', '/training-packs') => _trainingList(options, phone, gym),
@@ -476,6 +493,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
             : {'amount': _money(membership.plan.priceMinor - membership.priceMinor), 'reason': membership.discountReason},
         'amount_paid': _money(membership.paidMinor),
         'balance_due': _money(membership.owedMinor),
+        ..._agreedJson(membership),
         'changed_to': _changedJson(membership.changedTo),
         'changed_from': _changedJson(membership.changedFrom),
         'unused_value': membership.changedTo == null ? null : _money(membership.unusedMinor),
@@ -955,6 +973,182 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _payables.where((each) => each.kind == kind && '${each.id}' == id).firstOrNull;
   }
 
+  // Paying in parts (ADR 0077)
+
+  static final _agreementPath = RegExp(r'^/(memberships|training-packs|class-passes)/(\d+)/agreement$');
+  static final _endAgreementPath = RegExp(r'^/(memberships|training-packs|class-passes)/(\d+)/agreement/end$');
+
+  /// The parts agreed on what members owe, as they run now.
+  late final _agreements = <_Payable, _FakeAgreement>{
+    // Meron's class pass: half was due 3 days ago.
+    _otherDues[1]: _FakeAgreement(
+      id: 71,
+      parts: [(_inDays(-3), 30000), (_inDays(11), 30000)],
+      agreedOn: _inDays(-10),
+      agreedBy: 'Demo Owner',
+      note: 'Pays after payday.',
+    ),
+  };
+  var _nextAgreementId = 72;
+
+  /// Where each part stands: what is still owed sits on the last ones, as
+  /// payments fill them in order.
+  List<({DateTime dueOn, int amountMinor, int owedMinor, String status})> _standings(_Payable due) {
+    final agreement = _agreements[due];
+    if (agreement == null || due.cancelReason != null) return const [];
+    var left = due.owedMinor;
+    final standings = <({DateTime dueOn, int amountMinor, int owedMinor, String status})>[];
+    for (final (dueOn, amountMinor) in agreement.parts.reversed) {
+      final owed = left < amountMinor ? left : amountMinor;
+      left -= owed;
+      standings.insert(0, (
+        dueOn: dueOn,
+        amountMinor: amountMinor,
+        owedMinor: owed,
+        status: switch (dueOn.compareTo(_todayDate)) {
+          _ when owed == 0 => 'paid',
+          < 0 => 'late',
+          0 => 'due_today',
+          _ => 'upcoming',
+        },
+      ));
+    }
+    return standings;
+  }
+
+  int _lateOn(_Payable due) =>
+      _standings(due).where((part) => part.status == 'late').fold(0, (sum, part) => sum + part.owedMinor);
+
+  Map<String, Object?> _agreedJson(_Payable due) {
+    final standings = _standings(due);
+    final open = standings.where((part) => part.status != 'paid').toList();
+    final dueByNow = open.where((part) => part.status != 'upcoming').fold(0, (sum, part) => sum + part.owedMinor);
+    final late = _lateOn(due);
+    final agreement = _agreements[due];
+    return {
+      'due_now': _money(
+        due.cancelReason != null
+            ? 0
+            : dueByNow > 0
+            ? dueByNow
+            : open.firstOrNull?.owedMinor ?? due.owedMinor,
+      ),
+      'parts': [
+        for (final (index, part) in standings.indexed)
+          {
+            'number': index + 1,
+            'due_on': _iso(part.dueOn),
+            'amount': _money(part.amountMinor),
+            'owed': _money(part.owedMinor),
+            'status': part.status,
+          },
+      ],
+      'agreement': agreement == null || standings.isEmpty
+          ? null
+          : {
+              'id': agreement.id,
+              'status': late > 0 ? 'late' : (open.isEmpty ? 'paid' : 'on_time'),
+              'late': _money(late),
+              'agreed_on': _iso(agreement.agreedOn),
+              'agreed_by': {'id': 1, 'name': agreement.agreedBy},
+              'note': agreement.note,
+            },
+    };
+  }
+
+  /// What the member is late with, for the answer to a check-in; trainers
+  /// aren't told.
+  List<Map<String, Object?>>? _lateOf(int? memberId, String phone) => phone == trainerPhone
+      ? null
+      : [
+          for (final due in _agreements.keys)
+            if (due.memberId == memberId && _lateOn(due) > 0)
+              {
+                'agreement_id': _agreements[due]!.id,
+                'for': switch (due) {
+                  final _FakeMembership membership => membership.plan.name,
+                  final _FakeDue other => other.name,
+                  _ => '',
+                },
+                'membership_id': due.kind == 'memberships' ? due.id : null,
+                'training_pack_id': due.kind == 'training-packs' ? due.id : null,
+                'class_pass_id': due.kind == 'class-passes' ? due.id : null,
+                'amount': _money(_lateOn(due)),
+                'due_on': _iso(_standings(due).firstWhere((part) => part.status == 'late').dueOn),
+              },
+        ];
+
+  /// Agrees parts, in place of any before, with the API's rules.
+  ResponseBody _agree(RequestOptions options, String phone, _Payable? due) {
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    if (due == null) return _json(404, {'message': 'Not found.'});
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    final parts = <(DateTime, int)>[];
+    for (final (index, part) in (body['parts'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>().indexed) {
+      final dueOn = DateTime.tryParse('${part['due_on']}');
+      if (dueOn == null) return _refuse('parts.$index.due_on', 'Each part needs a date.');
+      parts.add((dueOn, _minorOf(part['amount']) ?? 0));
+    }
+    final paid = switch (due) {
+      final _FakeMembership membership => membership.paidMinor > 0,
+      final _FakeDue other => other.priceMinor > other.owedMinor,
+      _ => false,
+    };
+    final sum = parts.fold(0, (sum, part) => sum + part.$2);
+    ResponseBody no(String reason) => _refuse('parts', reason);
+    if (due.cancelReason != null) return no('This is cancelled, so nothing is owed on it.');
+    if (due.owedMinor <= 0) return no('Nothing is owed on this.');
+    if (parts.length < (paid ? 1 : 2)) return no('Agree at least two parts. One is enough once something is paid.');
+    if (parts.length > 12) return no('Agree 12 parts at most.');
+    for (final (index, (dueOn, amountMinor)) in parts.indexed) {
+      if (amountMinor <= 0) return no('Each part needs an amount.');
+      if (dueOn.isBefore(_todayDate)) return no("A part can't be due before today.");
+      if (index > 0 && !dueOn.isAfter(parts[index - 1].$1)) return no('Each part is due after the one before it.');
+    }
+    if (sum != due.owedMinor) {
+      return no('The parts add up to ${_money(sum)['formatted']}, but ${_money(due.owedMinor)['formatted']} is owed.');
+    }
+    final before = _agreements[due];
+    final firstAgreedOn = before?.firstAgreedOn ?? _todayDate;
+    if (phone != staffPhone) {
+      final lastDay = DateTime(firstAgreedOn.year, firstAgreedOn.month, firstAgreedOn.day + mostDays);
+      if (mostParts == 0) return no('Only owners and managers agree parts here.');
+      if (_lateOn(due) > 0) return no('A part is late, so only an owner or manager can agree new dates.');
+      if (parts.length > mostParts) {
+        return no(
+          mostParts == 1
+              ? 'You can agree 1 part at most. Ask an owner or manager for more.'
+              : 'You can agree $mostParts parts at most. Ask an owner or manager for more.',
+        );
+      }
+      if (parts.last.$1.isAfter(lastDay)) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return no(
+          'The last part can be due on ${lastDay.day} ${months[lastDay.month - 1]} ${lastDay.year} at the latest. '
+          'Ask an owner or manager for longer.',
+        );
+      }
+    }
+    _agreements[due] = _FakeAgreement(
+      id: _nextAgreementId++,
+      parts: parts,
+      agreedOn: _todayDate,
+      firstAgreedOn: firstAgreedOn,
+      agreedBy: _user(phone)['name']! as String,
+      note: _textIn(body, 'note'),
+    );
+    return _json(201, {'data': {'id': due.id, ..._agreedJson(due)}});
+  }
+
+  ResponseBody _endAgreement(RequestOptions options, String phone, _Payable? due) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    if (due == null) return _json(404, {'message': 'Not found.'});
+    final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
+    if (_textIn(body, 'reason') == null) return _refuse('reason', 'The reason field is required.');
+    if (_agreements.remove(due) == null) return _refuse('agreement', 'No parts are agreed on this.');
+    return _json(200, {'data': {'id': due.id, ..._agreedJson(due)}});
+  }
+
   /// Records cash or a transfer, with the API's rules.
   ResponseBody _pay(RequestOptions options, String phone, String gym, _Payable? due) {
     final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
@@ -1144,6 +1338,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
             'price': _money(pass.priceMinor),
             'amount_paid': _money(pass.priceMinor - pass.owedMinor),
             'balance_due': _money(pass.cancelReason == null ? pass.owedMinor : 0),
+            ..._agreedJson(pass),
             'cancelled': pass.cancelReason == null ? null : {'at': _now().toUtc().toIso8601String(), 'reason': pass.cancelReason},
           },
     ];
@@ -1770,6 +1965,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       'discount_reason': seesMoney ? training.discountReason : null,
       'amount_paid': seesMoney ? _money(training.priceMinor - training.owedMinor) : null,
       'balance_due': seesMoney ? _money(cancelled ? 0 : training.owedMinor) : null,
+      ...seesMoney ? _agreedJson(training) : {'due_now': null, 'parts': null, 'agreement': null},
       'cancelled': cancelled ? {'at': _now().toUtc().toIso8601String(), 'reason': training.cancelReason} : null,
     };
   }
@@ -3364,6 +3560,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
                   'count': _invoices.where(_isOverdue).length,
                   'amount': _money(_invoices.where(_isOverdue).fold(0, (sum, invoice) => sum + invoice.owedMinor)),
                 },
+                'late_parts': {
+                  'count': _agreements.keys.where((due) => _lateOn(due) > 0).length,
+                  'amount': _money(_agreements.keys.fold(0, (sum, due) => sum + _lateOn(due))),
+                },
                 'shop_net': _money(
                   _sales
                       .where(
@@ -3564,20 +3764,25 @@ final class FakeFrontDesk implements HttpClientAdapter {
     }
     Map<String, Object?> checkIn(String? deny, {Map<String, Object?>? member, int owedMinor = 0, String? endsOn}) =>
         _checkIn(branch, deny: deny, member: member, owedMinor: owedMinor, endsOn: endsOn);
-    if (!payload.startsWith('GQ1:')) return _record(checkIn('CREDENTIAL_INVALID'));
-    if (!_scanned.add(payload)) return _record(checkIn('CODE_ALREADY_USED'));
+    if (!payload.startsWith('GQ1:')) return _record(checkIn('CREDENTIAL_INVALID'), phone);
+    if (!_scanned.add(payload)) return _record(checkIn('CODE_ALREADY_USED'), phone);
     if (payload.contains('EXPIRED')) {
-      return _record(checkIn('MEMBERSHIP_EXPIRED', member: _tigist, endsOn: _iso(_inDays(-6))));
+      return _record(checkIn('MEMBERSHIP_EXPIRED', member: _tigist, endsOn: _iso(_inDays(-6))), phone);
     }
     if (payload.contains('OWES')) {
-      return _record(checkIn(null, member: _abebe, owedMinor: _owed(_abebe), endsOn: _iso(_inDays(18))));
+      return _record(checkIn(null, member: _abebe, owedMinor: _owed(_abebe), endsOn: _iso(_inDays(18))), phone);
     }
-    return _record(checkIn(null, member: _hana, endsOn: _iso(_inDays(18))));
+    return _record(checkIn(null, member: _hana, endsOn: _iso(_inDays(18))), phone);
   }
 
-  ResponseBody _record(Map<String, Object?> checkIn) {
+  /// Keeps a check-in made by [phone], and answers with it and what the
+  /// member is late with.
+  ResponseBody _record(Map<String, Object?> checkIn, String phone) {
     _history.add(checkIn);
-    return _json(200, {'data': checkIn});
+    final memberId = (checkIn['member'] as Map<String, Object?>?)?['id'] as int?;
+    return _json(200, {
+      'data': {...checkIn, 'late': _lateOf(memberId, phone)},
+    });
   }
 
   /// Members whose name contains, or whose phone has the digits of, [typed].
@@ -3616,9 +3821,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
       };
       return _record(
         _checkIn(branch, deny: reason, member: member, owedMinor: _owed(member), endsOn: endsOn, method: 'desk'),
+        phone,
       );
     }
-    return _record(_checkIn(branch, member: member, owedMinor: _owed(member), endsOn: endsOn, method: 'desk'));
+    return _record(_checkIn(branch, member: member, owedMinor: _owed(member), endsOn: endsOn, method: 'desk'), phone);
   }
 
   /// Today's check-ins at a branch, newest first, 25 a page.
@@ -3854,6 +4060,27 @@ abstract interface class _Payable {
 }
 
 typedef _FakeLine = ({int? chargeId, String description, int quantity, int unitMinor});
+
+/// Parts agreed in the fake: the day each is due, and how much.
+final class _FakeAgreement {
+  _FakeAgreement({
+    required this.id,
+    required this.parts,
+    required this.agreedOn,
+    required this.agreedBy,
+    DateTime? firstAgreedOn,
+    this.note,
+  }) : firstAgreedOn = firstAgreedOn ?? agreedOn;
+
+  final int id;
+  final List<(DateTime, int)> parts;
+  final DateTime agreedOn;
+
+  /// When parts were first agreed on it, from which the limit counts.
+  final DateTime firstAgreedOn;
+  final String agreedBy;
+  final String? note;
+}
 
 /// Something the fake sold besides memberships, and what is still owed on it.
 base class _FakeDue implements _Payable {

@@ -12,13 +12,17 @@ import '../../../core/errors/failure.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_menu.dart';
 import '../../../core/localization/locale_controller.dart';
+import '../../../core/money/agreed_parts.dart';
 import '../../../core/time/date_text.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../classes/data/classes_repository.dart';
 import '../../home/data/dashboard_repository.dart';
+import '../../training/data/training_repository.dart';
 import '../data/billing_repository.dart';
 import '../domain/billing.dart';
 import 'member_invoice_page.dart';
 import 'pay_button.dart';
+import 'pay_owed.dart';
 import 'plan_price.dart';
 
 /// What the member owes, the plans they can buy, and what they paid.
@@ -168,21 +172,71 @@ class DueCard extends ConsumerWidget {
     }
     return AppCard(
       padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: PayOwed(
+        owed: outstanding.amount,
+        parts: outstanding.parts,
+        details: details.isEmpty ? null : details,
+        membershipId: outstanding.invoiceId,
+      ),
+    );
+  }
+}
+
+/// The first part to pay of what the member pays in parts, on the home
+/// screen: what it is for, when, and paying what is due now.
+class NextPartCard extends ConsumerWidget {
+  const NextPartCard({super.key, required this.part});
+
+  final NextPart part;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final date = ref.watch(dateTextProvider).dayMonth(part.dueOn);
+    final late = part.status == PartStatus.late;
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
         children: [
-          Text(l10n.amountDue, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          const SizedBox(height: 4),
-          Text(
-            outstanding.amount.format(languageCode),
-            style: textTheme.headlineMedium?.copyWith(fontSize: 30, letterSpacing: -0.6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(late ? l10n.partLateFor(part.saleName) : l10n.partNextFor(part.saleName), style: textTheme.bodySmall),
+                Text(part.dueNow.format(ref.watch(languageCodeProvider)), style: textTheme.titleMedium),
+                Text(
+                  switch (part.status) {
+                    PartStatus.late => l10n.partWasDue(date),
+                    PartStatus.dueToday => l10n.partDueToday,
+                    _ => l10n.dueOn(date),
+                  },
+                  style: textTheme.bodySmall?.copyWith(color: late ? AppColors.danger : null),
+                ),
+              ],
+            ),
           ),
-          if (details.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(details, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-          ],
-          const SizedBox(height: 16),
-          PayButton(label: l10n.payNow, invoiceId: outstanding.invoiceId),
+          const SizedBox(width: 8),
+          ?switch ((part.membershipId, part.trainingId, part.classPassId)) {
+            (final membershipId?, _, _) => PayButton(
+              label: l10n.pay,
+              invoiceId: membershipId,
+              pay: PayWhat.dueNow,
+              compact: true,
+            ),
+            (_, final trainingId?, _) => PayButton(
+              label: l10n.pay,
+              start: (ref) => ref.read(trainingRepositoryProvider).pay(trainingId, pay: PayWhat.dueNow),
+              compact: true,
+            ),
+            (_, _, final passId?) => PayButton(
+              label: l10n.pay,
+              start: (ref) => ref.read(classesRepositoryProvider).payPass(passId, pay: PayWhat.dueNow),
+              compact: true,
+            ),
+            // Something a newer API sells.
+            _ => null,
+          },
         ],
       ),
     );

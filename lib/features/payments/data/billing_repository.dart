@@ -71,12 +71,15 @@ final class BillingRepository {
   /// asks Chapa for a checkout page. Asking again gives the same open link,
   /// so a retry never charges twice.
   ///
-  /// A plan bought with [promoCode] is charged the code's price.
+  /// A plan bought with [promoCode] is charged the code's price. What a
+  /// membership owes can be paid in parts, [pay] saying how much; the
+  /// member's own unpaid link for another amount is replaced.
   Future<PaymentAttempt> startPayment({
     String? invoiceId,
     String? memberInvoiceId,
     String? planId,
     String? promoCode,
+    PayWhat? pay,
   }) async {
     assert(
       [invoiceId, memberInvoiceId, planId].nonNulls.length == 1,
@@ -88,7 +91,14 @@ final class BillingRepository {
       (_, _, final plan) => '/plans/$plan/purchase',
     };
     final data = dataObject(
-      await _api.post(_path(path), body: planId != null && promoCode != null ? {'promo_code': promoCode} : null),
+      await _api.post(
+        _path(path),
+        body: switch ((planId, promoCode, pay)) {
+          (_?, final code?, _) => {'promo_code': code},
+          (null, _, final pay?) => {'pay': pay.api},
+          _ => null,
+        },
+      ),
     );
     return readResponse(() => paymentAttemptFromJson(data));
   }

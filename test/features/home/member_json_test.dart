@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/money/agreed_parts.dart';
 import 'package:gym_mobile/core/time/local_date.dart';
 import 'package:gym_mobile/features/attendance/domain/visit.dart';
 import 'package:gym_mobile/features/home/data/member_json.dart';
+import 'package:gym_mobile/features/home/domain/dashboard.dart';
 import 'package:gym_mobile/features/membership/domain/membership.dart';
 
 void main() {
@@ -52,6 +54,42 @@ void main() {
     expect(dashboard.outstanding, isNull);
     expect(dashboard.membership?.allowedBranches, isEmpty);
     expect(membershipFromJson({...membership(balanceMinor: 0), 'status': 'upcoming'}).status, MembershipStatus.pending);
+  });
+
+  test('reads what is paid in parts, and the next part over everything', () {
+    Map<String, Object?> etb(int birr) => {'amount_minor': birr * 100, 'currency': 'ETB', 'formatted': '…'};
+    Dashboard withNext(Object? nextPart) => dashboardFromJson({
+      'membership': {
+        ...membership(balanceMinor: 100000),
+        'due_now': etb(400),
+        'parts': [
+          {'number': 1, 'due_on': '2026-10-11', 'amount': etb(500), 'owed': etb(400), 'status': 'late'},
+          {'number': 2, 'due_on': '2026-11-11', 'amount': etb(600), 'owed': etb(600), 'status': 'upcoming'},
+        ],
+      },
+      'next_part': nextPart,
+      'recent_check_ins': <Object?>[],
+    });
+
+    final dashboard = withNext({
+      'for': '10 sessions',
+      'membership_id': null,
+      'training_pack_id': 605,
+      'class_pass_id': null,
+      'due_on': '2026-10-09',
+      'owed': etb(1000),
+      'status': 'late',
+      'due_now': etb(2000),
+    });
+    expect(dashboard.outstanding!.amount.amountMinor, 100000);
+    expect(dashboard.outstanding!.parts!.dueNow.amountMinor, 40000);
+    expect(dashboard.outstanding!.parts!.parts, hasLength(2));
+    final next = dashboard.nextPart!;
+    expect([next.saleName, next.membershipId, next.trainingId, next.classPassId], ['10 sessions', null, '605', null]);
+    expect(next.dueOn, const LocalDate(2026, 10, 9));
+    expect(next.dueNow.amountMinor, 200000, reason: 'two parts are late on it');
+    expect(next.status, PartStatus.late);
+    expect(withNext(null).nextPart, isNull);
   });
 
   test('reads a change of plan from either side, and what is given back only then', () {

@@ -1,3 +1,4 @@
+import '../../../core/money/agreed_parts.dart';
 import '../../../core/money/money.dart';
 import '../../../core/time/gym_time.dart';
 import '../../../core/time/local_date.dart';
@@ -133,6 +134,7 @@ final class ClassPass {
     this.price,
     this.amountPaid,
     this.balanceDue,
+    this.parts,
   });
 
   final String id;
@@ -157,6 +159,9 @@ final class ClassPass {
   final Money? price;
   final Money? amountPaid;
   final Money? balanceDue;
+
+  /// How they agreed to pay what is owed in parts, or null.
+  final AgreedParts? parts;
 
   bool get isCurrent => status == ClassPassStatus.active;
 

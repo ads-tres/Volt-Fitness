@@ -156,6 +156,8 @@ class _Figures extends ConsumerWidget {
             details: [
               if (numbers.money?.overdueInvoices case final overdue? when overdue.count > 0)
                 (l10n.numbersOverdueInvoices(overdue.count), format(overdue.amount)),
+              if (numbers.money?.lateParts case final late? when late.count > 0)
+                (l10n.numbersLateParts(late.count), format(late.amount)),
             ],
             action: TextButton(
               key: const Key('see-invoices'),

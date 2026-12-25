@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/agreed_parts_list.dart';
 import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
@@ -10,6 +11,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../core/cancel_with_reason.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../payments/data/desk_payments_repository.dart';
+import '../../payments/presentation/agree_parts_sheet.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_class_passes_repository.dart';
 import '../domain/desk_class_pass.dart';
@@ -45,6 +47,8 @@ class DeskClassPassTile extends ConsumerWidget {
           if (pass.status == DeskClassPassStatus.active)
             l10n.classPassLeftToBook(pass.classesLeftToBook, pass.classesCount),
           '${dates.date(pass.startsOn)} – ${dates.date(pass.endsOn)}',
+          if (pass.parts case final parts?)
+            ?partsInShort(l10n, dates, ref.watch(languageCodeProvider), sale: pass.name, parts: parts),
         ].join('\n'),
       ),
       trailing: pass.balanceDue.amountMinor > 0
@@ -157,6 +161,10 @@ class _ClassPassSheet extends ConsumerWidget {
             if (pass.discountReason case final reason?) row(l10n.sellDiscount, reason),
             row(l10n.invoicePaidSoFar, pass.amountPaid.format(languageCode)),
             if (owes) row(l10n.invoiceBalanceDue, pass.balanceDue.format(languageCode)),
+            if (pass.parts case final parts? when owes) ...[
+              const SizedBox(height: 8),
+              AgreedPartsList(agreed: parts),
+            ],
             if (pass.cancelReason case final reason?) row(l10n.deskCancelReason, reason),
             if (owes) ...[
               const SizedBox(height: 20),

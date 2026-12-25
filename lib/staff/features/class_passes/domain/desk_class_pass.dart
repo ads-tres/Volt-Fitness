@@ -1,3 +1,4 @@
+import '../../../../core/money/agreed_parts.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/time/local_date.dart';
 
@@ -62,6 +63,7 @@ final class DeskClassPass {
     this.branchName,
     this.discountReason,
     this.cancelReason,
+    this.parts,
   });
 
   final int id;
@@ -87,6 +89,9 @@ final class DeskClassPass {
 
   /// Nothing is owed on a cancelled one.
   final Money balanceDue;
+
+  /// How they agreed to pay what is owed in parts, or null.
+  final AgreedParts? parts;
   final bool coversEveryClass;
   final List<String> classNames;
   final String? branchName;

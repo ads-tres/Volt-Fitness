@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/agreed_parts_list.dart';
 import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
@@ -16,15 +17,20 @@ import '../../../../core/time/clock.dart' as clock;
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
+import '../../../core/cancel_with_reason.dart';
 import '../../../core/desk_session.dart';
+import '../../desk/data/new_member_repository.dart';
+import '../data/agreements_repository.dart';
 import '../data/desk_payments_repository.dart';
+import 'agree_parts_sheet.dart';
 
 /// Who is paying: enough to find their memberships and to name them.
 typedef PayingMember = ({int id, String name, String phone});
 
 /// Takes money from [member] at the desk: cash or a transfer recorded on
 /// what they owe (a membership, training, a class pass or an invoice), or a
-/// pay-online link texted to them. [onPaid] runs once the API has taken it,
+/// pay-online link texted to them. Paying in parts is agreed here too, on
+/// anything but an invoice. [onPaid] runs once the API has taken any of it,
 /// so the caller can refresh. [payFor] is chosen first when it has money
 /// due, as after a sale, and [note] says what just happened.
 Future<void> showTakePaymentSheet(
@@ -66,6 +72,9 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
   var _method = DeskPaymentMethod.cash;
   LocalDate? _paidOn;
   var _busy = false;
+
+  /// What just happened, above what is owed.
+  late String? _note = widget.note;
   Map<String, List<String>> _fieldErrors = const {};
   String? _error;
 
@@ -82,7 +91,13 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     super.dispose();
   }
 
+  /// Loads what they owe on, and chooses what was chosen, or what was asked
+  /// for, or the first.
   Future<void> _load() async {
+    final chosen = switch (_due) {
+      final due? => (due.kind, due.id),
+      null => widget.payFor,
+    };
     setState(() {
       _owing = null;
       _loadFailure = null;
@@ -93,7 +108,7 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
       setState(() {
         _owing = owing;
         if (owing.isNotEmpty) {
-          _choose(owing.where((each) => (each.kind, each.id) == widget.payFor).firstOrNull ?? owing.first);
+          _choose(owing.where((each) => (each.kind, each.id) == chosen).firstOrNull ?? owing.first);
         }
       });
     } on Failure catch (failure) {
@@ -103,7 +118,7 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
 
   void _choose(DueItem due) {
     _due = due;
-    _amount.text = DeskPaymentsRepository.amountText(due.balanceDue);
+    _amount.text = DeskPaymentsRepository.amountText(due.dueNow);
     _fieldErrors = const {};
     _error = null;
   }
@@ -211,6 +226,48 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     );
   }
 
+  /// Agrees how they pay [due] in parts, then shows it with its parts.
+  Future<void> _agreeParts(DueItem due) async {
+    final l10n = context.l10n;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    PartsLimits? limits;
+    try {
+      limits = await ref.read(agreementsRepositoryProvider).limits();
+    } on Failure catch (failure) {
+      _error = failureMessage(l10n, failure);
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (limits == null) return;
+    final agreed = await showAgreePartsSheet(context, memberName: widget.member.name, due: due, limits: limits);
+    if (agreed != null) await _partsChanged(l10n.deskPartsAgreed(agreed));
+  }
+
+  Future<void> _endParts(DueItem due) async {
+    final l10n = context.l10n;
+    final agreements = ref.read(agreementsRepositoryProvider);
+    final ended = await askToCancel(
+      context,
+      name: 'end-parts',
+      title: l10n.deskEndPartsTitle,
+      body: l10n.deskEndPartsBody,
+      confirmLabel: l10n.deskEndParts,
+      reasonLabel: l10n.deskEndPartsReason,
+      cancel: (reason) => agreements.end(due.kind, due.id, reason: reason),
+    );
+    if (ended) await _partsChanged(l10n.deskPartsEnded);
+  }
+
+  Future<void> _partsChanged(String done) async {
+    widget.onPaid();
+    if (!mounted) return;
+    setState(() => _note = done);
+    await _load();
+  }
+
   Future<void> _pickDay() async {
     final today = ref.read(clock.todayProvider);
     final picked = await showDatePicker(
@@ -264,6 +321,12 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
               selected: owing.length > 1 ? each == due : null,
               onTap: _busy || owing.length == 1 ? null : () => setState(() => _choose(each)),
             ),
+          ),
+        if (due.kind != DueKind.invoice)
+          _Parts(
+            due: due,
+            onAgree: _busy ? null : () => _agreeParts(due),
+            onEnd: _busy ? null : () => _endParts(due),
           ),
         const SizedBox(height: 8),
         TextField(
@@ -377,7 +440,7 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
               ),
               const SizedBox(height: 6),
               Text(l10n.payBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-              if (widget.note case final note?) ...[
+              if (_note case final note?) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -393,6 +456,65 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The parts agreed on [due], if any, with who agreed them; and agreeing or
+/// changing them, or (owners and managers) ending them.
+class _Parts extends ConsumerWidget {
+  const _Parts({required this.due, required this.onAgree, required this.onEnd});
+
+  final DueItem due;
+  final VoidCallback? onAgree;
+  final VoidCallback? onEnd;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final roles = ref.watch(deskRolesProvider);
+    final dates = ref.watch(dateTextProvider);
+    final parts = due.parts;
+    // The API leaves a late part to owners and managers.
+    final leftToOwners = roles.maySell && !roles.mayCancel && (parts?.isLate ?? false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (parts != null) ...[
+          const SizedBox(height: 4),
+          AgreedPartsList(agreed: parts),
+          const SizedBox(height: 8),
+          if (due.agreement case final agreement?)
+            Text(
+              [
+                l10n.deskPartsAgreedBy(agreement.agreedBy, dates.date(agreement.agreedOn)),
+                ?agreement.note,
+              ].join('\n'),
+              style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+            ),
+          if (leftToOwners) Text(l10n.deskPartsLateOwners, style: textTheme.bodySmall),
+        ],
+        Wrap(
+          spacing: 8,
+          children: [
+            if (roles.maySell && !leftToOwners)
+              TextButton.icon(
+                key: const Key('agree-parts'),
+                onPressed: onAgree,
+                icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                label: Text(parts == null ? l10n.deskAgreeParts : l10n.deskChangeParts),
+              ),
+            if (parts != null && roles.mayCancel)
+              TextButton(
+                key: const Key('end-parts'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                onPressed: onEnd,
+                child: Text(l10n.deskEndParts),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

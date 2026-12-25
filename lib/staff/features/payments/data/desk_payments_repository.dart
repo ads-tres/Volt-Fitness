@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/money/agreed_parts.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../core/desk_session.dart';
+import 'agreements_repository.dart';
 
 /// How the desk took the money. Online payments come only through a link.
 enum DeskPaymentMethod {
@@ -52,6 +54,9 @@ final class DueItem {
     this.dueOn,
     this.overdue = false,
     this.openLinkId,
+    this.parts,
+    this.agreement,
+    this.partPaid = false,
   });
 
   final DueKind kind;
@@ -71,6 +76,18 @@ final class DueItem {
 
   /// A pay-online link already sent and not paid yet.
   final int? openLinkId;
+
+  /// How they agreed to pay it in parts (the API's ADR 0077), or null; an
+  /// invoice has a due date instead.
+  final AgreedParts? parts;
+  final PartsAgreement? agreement;
+
+  /// Something is paid on it already.
+  final bool partPaid;
+
+  /// What to ask for today: what is late or due of the parts, or the next
+  /// one; without parts, everything.
+  Money get dueNow => parts?.dueNow ?? balanceDue;
 }
 
 /// A payment the desk recorded, as on its receipt.
@@ -110,6 +127,9 @@ DueItem? dueItemFromJson(DueKind kind, Map<String, dynamic> json, {Map<(DueKind,
     dueOn: day('due_on'),
     overdue: json.optional<bool>('overdue') ?? false,
     openLinkId: json.optional<Map<String, dynamic>>('open_payment_link')?.optional<int>('id') ?? openLinks[(kind, id)],
+    parts: agreedPartsFromJson(json),
+    agreement: partsAgreementFromJson(json),
+    partPaid: (json.optional<Map<String, dynamic>>('amount_paid')?.optional<int>('amount_minor') ?? 0) > 0,
   );
 }
 

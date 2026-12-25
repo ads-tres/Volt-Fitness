@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/money/agreed_parts.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
@@ -38,6 +39,7 @@ final class DeskMembership {
     this.planId,
     this.freezes = const [],
     this.balanceDue,
+    this.parts,
     this.changedToPlan,
     this.changedFromPlan,
     this.unusedValue,
@@ -59,6 +61,9 @@ final class DeskMembership {
 
   /// What is still owed on it, when the API sent it.
   final Money? balanceDue;
+
+  /// How they agreed to pay it in parts, or null.
+  final AgreedParts? parts;
 
   /// The plan it was changed to partway through, or the one it was changed
   /// from (the API's ADR 0078).
@@ -189,6 +194,7 @@ DeskMembership? deskMembershipFromJson(Map<String, dynamic> json, {bool any = fa
     freezeDaysUsed: json.optional<int>('freeze_days_used') ?? 0,
     planId: json.optional<Map<String, dynamic>>('plan')?.optional<int>('id'),
     balanceDue: _money(json, 'balance_due'),
+    parts: agreedPartsFromJson(json),
     changedToPlan: _planOf(json, 'changed_to'),
     changedFromPlan: _planOf(json, 'changed_from'),
     unusedValue: _money(json, 'unused_value'),

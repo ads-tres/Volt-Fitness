@@ -1,3 +1,4 @@
+import '../../../../core/money/agreed_parts.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/time/gym_time.dart';
 import '../../../../core/time/local_date.dart';
@@ -60,6 +61,7 @@ final class DeskTraining {
     required this.sessionsLeftToBook,
     this.branchName,
     this.money,
+    this.parts,
     this.cancelReason,
   });
 
@@ -89,6 +91,9 @@ final class DeskTraining {
 
   /// Null for trainers, whom the API doesn't tell.
   final DeskTrainingMoney? money;
+
+  /// How they agreed to pay what is owed in parts, or null.
+  final AgreedParts? parts;
   final String? cancelReason;
 
   bool get canBook =>

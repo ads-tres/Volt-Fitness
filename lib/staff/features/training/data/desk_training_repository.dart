@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/money/agreed_parts.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
@@ -59,6 +60,7 @@ DeskTraining deskTrainingFromJson(Map<String, dynamic> json) {
             due: Money.fromJson(json.field<Map<String, dynamic>>('balance_due')),
             discountReason: json.optional<String>('discount_reason'),
           ),
+    parts: agreedPartsFromJson(json),
     cancelReason: json.optional<Map<String, dynamic>>('cancelled')?.optional<String>('reason'),
   );
 }

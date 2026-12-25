@@ -22,6 +22,13 @@ String? notificationRoute(String type, Map<String, String> data) => switch (topi
     null => AppRoutes.buyClassPass,
   },
   NotificationTopic.classes => AppRoutes.classes,
+  // What is paid in parts (ADR 0077): training on its page, class passes on
+  // the Membership tab, a membership with the other payments.
+  NotificationTopic.payments when type.startsWith('part') => switch ((data['training_pack_id'], data['class_pass_id'])) {
+    (final trainingId?, _) => AppRoutes.training(trainingId),
+    (_, _?) => AppRoutes.membership,
+    _ => AppRoutes.payments,
+  },
   // A receipt when it names a payment, otherwise the invoice it is about
   // (`invoice_raised`, `invoice_overdue` and the like, ADR 0071).
   NotificationTopic.payments => switch ((data['payment_id'], data['invoice_id'])) {

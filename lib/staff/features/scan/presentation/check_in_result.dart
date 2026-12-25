@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/tokens.dart';
 import '../../../../core/design/widgets/member_photo.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
@@ -17,7 +18,7 @@ const offlineColor = Color(0xFFB54708);
 
 /// The answer at the door, big enough to read from the desk: green and
 /// who it is when let in, red and why when turned away. What the member
-/// owes shows either way, for the desk to ask for. Tapping it, or waiting,
+/// owes, and is late with, shows either way, for the desk to ask for. Tapping it, or waiting,
 /// goes back to scanning.
 class CheckInResultView extends ConsumerWidget {
   const CheckInResultView({
@@ -145,15 +146,30 @@ class CheckInResultView extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(plan, style: textTheme.bodyLarge),
                 ],
-                if (checkIn.owes) ...[
+                if (checkIn.hasToPay) ...[
                   const SizedBox(height: 16),
                   DecoratedBox(
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      child: Text(
-                        l10n.deskOwes(checkIn.balanceDue!.format(languageCode)),
-                        style: Theme.of(context).textTheme.titleSmall,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (checkIn.owes)
+                            Text(
+                              l10n.deskOwes(checkIn.balanceDue!.format(languageCode)),
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                          for (final late in checkIn.late)
+                            Text(
+                              l10n.deskLateWith(
+                                late.amount.format(languageCode),
+                                late.saleName,
+                                dates.date(late.dueOn),
+                              ),
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.danger),
+                            ),
+                        ],
                       ),
                     ),
                   ),

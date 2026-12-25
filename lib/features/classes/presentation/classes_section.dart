@@ -13,6 +13,7 @@ import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../payments/presentation/pay_button.dart';
+import '../../payments/presentation/pay_owed.dart';
 import '../data/classes_repository.dart';
 import '../domain/classes.dart';
 import 'buy_class_pass_page.dart';
@@ -205,7 +206,8 @@ class ClassPassCard extends ConsumerWidget {
                         style: textTheme.bodyMedium,
                       ),
                     ],
-                    if (pass.owes)
+                    // Paid in parts, the amounts are below.
+                    if (pass.owes && pass.parts == null)
                       Text(
                         l10n.trainingOwes(pass.balanceDue!.format(languageCode)),
                         style: textTheme.bodySmall?.copyWith(color: AppColors.danger),
@@ -217,7 +219,14 @@ class ClassPassCard extends ConsumerWidget {
           ),
           if (pass.owes) ...[
             const SizedBox(height: 12),
-            PayButton(label: l10n.payNow, start: (ref) => ref.read(classesRepositoryProvider).payPass(pass.id)),
+            if (pass.parts == null)
+              PayButton(label: l10n.payNow, start: (ref) => ref.read(classesRepositoryProvider).payPass(pass.id))
+            else
+              PayOwed(
+                owed: pass.balanceDue!,
+                parts: pass.parts,
+                start: (ref, pay) => ref.read(classesRepositoryProvider).payPass(pass.id, pay: pay),
+              ),
           ],
         ],
       ),

@@ -1,3 +1,4 @@
+import '../../../core/money/agreed_parts.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/time/local_date.dart';
@@ -34,6 +35,7 @@ Training trainingFromJson(Map<String, dynamic> json) {
     price: Money.fromJson(json.field<Map<String, dynamic>>('price')),
     amountPaid: _money(json.optional<Map<String, dynamic>>('amount_paid')),
     balanceDue: _money(json.optional<Map<String, dynamic>>('balance_due')),
+    parts: agreedPartsFromJson(json),
     sessions: switch (json.optional<List<dynamic>>('session_list')) {
       final list? => [
         for (final session in list)

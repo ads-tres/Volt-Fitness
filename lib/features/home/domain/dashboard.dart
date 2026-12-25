@@ -4,7 +4,7 @@ import '../../payments/domain/billing.dart';
 
 /// Everything the home screen shows, from one call (`GET /me/dashboard`).
 final class Dashboard {
-  const Dashboard({this.membership, this.recentVisits = const [], this.outstanding});
+  const Dashboard({this.membership, this.recentVisits = const [], this.outstanding, this.nextPart});
 
   /// Null when the member has no plan at this gym.
   final Membership? membership;
@@ -12,4 +12,7 @@ final class Dashboard {
 
   /// The unpaid invoice to point at, if any.
   final OutstandingInvoice? outstanding;
+
+  /// The first part to pay of what they pay in parts, if any.
+  final NextPart? nextPart;
 }

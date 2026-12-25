@@ -106,6 +106,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
       showTakePaymentSheet(
         context,
         (id: checkIn.memberId!, name: checkIn.memberName ?? '', phone: checkIn.memberPhone ?? ''),
+        payFor: checkIn.late.firstOrNull?.payFor,
         onPaid: () {},
       ),
     );

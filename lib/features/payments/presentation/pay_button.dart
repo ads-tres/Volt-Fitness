@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design/brand.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/controls.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
@@ -25,7 +26,9 @@ class PayButton extends ConsumerStatefulWidget {
     this.start,
     this.closesSheet = false,
     this.promoCode,
+    this.pay,
     this.compact = false,
+    this.outlined = false,
   })
     : assert(
         (invoiceId == null ? 0 : 1) + (memberInvoiceId == null ? 0 : 1) + (planId == null ? 0 : 1) + (start == null ? 0 : 1) ==
@@ -52,8 +55,14 @@ class PayButton extends ConsumerStatefulWidget {
   /// Buys the plan with this code, charged at its price.
   final String? promoCode;
 
+  /// How much of what a membership owes, when it is paid in parts.
+  final PayWhat? pay;
+
   /// A small brand-coloured button for cards, instead of the full-width one.
   final bool compact;
+
+  /// The second choice beside another button.
+  final bool outlined;
 
   @override
   ConsumerState<PayButton> createState() => _PayButtonState();
@@ -74,6 +83,7 @@ class _PayButtonState extends ConsumerState<PayButton> {
               memberInvoiceId: widget.memberInvoiceId,
               planId: widget.planId,
               promoCode: widget.promoCode,
+              pay: widget.pay,
             ),
       };
       if (!mounted) return;
@@ -97,6 +107,20 @@ class _PayButtonState extends ConsumerState<PayButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.outlined) {
+      return OutlinedButton(
+        onPressed: _starting ? null : _pay,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.ink,
+          minimumSize: const Size.fromHeight(52),
+          side: const BorderSide(color: AppColors.line),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.control)),
+        ),
+        child: _starting
+            ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : Text(widget.label, textAlign: TextAlign.center),
+      );
+    }
     if (!widget.compact) return PrimaryButton(label: widget.label, isLoading: _starting, onPressed: _pay);
     final brand = context.brand;
     return FilledButton(

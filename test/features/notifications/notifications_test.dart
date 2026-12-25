@@ -42,6 +42,13 @@ void main() {
     );
     expect(notificationRoute('class_pass_used_up', {'class_pass_id': '51'}), '/membership/class-pass-types');
     expect(topicOf('class_cancelled'), NotificationTopic.classes);
+    // Paying in parts (ADR 0077) is under payments, and opens what is paid.
+    for (final type in ['parts_agreed', 'part_due_soon', 'part_due_today', 'part_late']) {
+      expect(topicOf(type), NotificationTopic.payments);
+      expect(notificationRoute(type, {'agreement_id': '71', 'membership_id': '101'}), '/payments');
+      expect(notificationRoute(type, {'agreement_id': '71', 'training_pack_id': '605'}), '/membership/training/605');
+      expect(notificationRoute(type, {'agreement_id': '71', 'class_pass_id': '55'}), '/membership');
+    }
     // A goal reached (ADR 0074) is under the training preference, but opens
     // the member's progress.
     expect(topicOf('progress_goal_reached'), NotificationTopic.training);
