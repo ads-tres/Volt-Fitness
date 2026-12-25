@@ -18,7 +18,7 @@ import '../domain/desk_numbers.dart';
 import 'members_to_call.dart';
 
 /// The gym's figures at the desk: check-ins, money and what is owed (for
-/// those who see money), members, busy hours and the members to call, for
+/// those who see money), members, leads, busy hours and the members to call, for
 /// today or the last 7 or 30 days, at this branch or every branch.
 class NumbersPage extends ConsumerStatefulWidget {
   const NumbersPage({super.key});
@@ -165,6 +165,22 @@ class _Figures extends ConsumerWidget {
             (l10n.numbersSoldInApp, '${numbers.soldInTheApp}'),
           ],
         ),
+        if (numbers.leads case final leads?)
+          _Card(
+            key: const Key('numbers-leads'),
+            title: l10n.leadsTitle,
+            figures: [
+              (l10n.numbersNew, '${leads.added}'),
+              (l10n.numbersTrials, '${leads.trials}'),
+              (l10n.numbersJoined, '${leads.joined}'),
+            ],
+            details: [if (leads.shareJoined case final share?) (l10n.numbersShareJoined, '$share%')],
+            action: TextButton(
+              key: const Key('see-leads'),
+              onPressed: () => context.push(StaffRoutes.leads),
+              child: Text(l10n.numbersSeeLeads),
+            ),
+          ),
         _BusyHours(byHour: numbers.checkInsByHour),
         MembersToCall(members: numbers.toCall),
       ],

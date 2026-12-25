@@ -20,6 +20,7 @@ final class DeskNumbers {
     this.money,
     this.owed,
     this.insideNow,
+    this.leads,
   });
 
   final LocalDate from;
@@ -43,6 +44,11 @@ final class DeskNumbers {
   /// About how many members are in now (let in during the last 90 minutes,
   /// the API's ADR 0050), in all and per branch.
   final ({int total, List<(String, int)> branches})? insideNow;
+
+  /// Leads added, on a trial and joined in the period, and the share of
+  /// those added who have joined by now, in percent (the API's ADR 0075).
+  /// Null for roles that don't work with leads.
+  final ({int added, int trials, int joined, int? shareJoined})? leads;
 }
 
 final class DeskMoney {

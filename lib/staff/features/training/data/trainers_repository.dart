@@ -7,6 +7,7 @@ import '../../../../core/time/clock.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../core/desk_session.dart';
 import '../../../core/paged_list.dart';
+import '../../../core/staff_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../domain/desk_training.dart';
 
@@ -28,32 +29,11 @@ final class TrainersRepository {
 
   /// Every trainer who works at the desk's branch, by name. Only owners and
   /// managers may list the staff.
-  Future<List<DeskTrainer>> fromStaff() async {
-    final trainers = <DeskTrainer>[];
-    for (var page = 1, more = true; more; page++) {
-      final read = deskPageFromJson(
-        await _api.get(_path('/staff'), query: {'page': page}),
-        (json) => json.optional<String>('role') != 'trainer'
-            ? null
-            : DeskTrainer(
-                id: json.field<int>('id'),
-                name: json.field<String>('name'),
-                branches: (json.optional<bool>('works_at_all_branches') ?? false)
-                    ? null
-                    : [
-                        for (final branch in json.objects('branches'))
-                          (id: branch.field<int>('id'), name: branch.field<String>('name')),
-                      ],
-              ),
-      );
-      trainers.addAll(read.items.nonNulls);
-      more = read.hasMore;
-    }
-    return _byName([
-      for (final trainer in trainers)
-        if (trainer.branches?.any((branch) => branch.id == _branchId) ?? true) trainer,
-    ]);
-  }
+  Future<List<DeskTrainer>> fromStaff() async => _byName([
+    for (final staff in await readStaff(_api, _session()))
+      if (staff.role == 'trainer' && staff.worksAt(_branchId))
+        DeskTrainer(id: staff.id, name: staff.name, branches: staff.branches),
+  ]);
 
   /// Trainers with training, or a class from [today] to a week on, at the
   /// desk's branch, by name, for staff who can't list the others. A trainer

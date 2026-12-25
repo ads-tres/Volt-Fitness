@@ -17,7 +17,8 @@ final class DeskPlan {
     required this.durationCount,
     required this.durationUnit,
     this.visitLimit,
-    this.branchNames = const [],
+    this.branches = const [],
+    this.forTrials = false,
   });
 
   final int id;
@@ -30,7 +31,12 @@ final class DeskPlan {
   final int? visitLimit;
 
   /// Empty when the plan is good at every branch.
-  final List<String> branchNames;
+  final List<DeskBranch> branches;
+
+  /// Given to leads as a free trial, never sold (the API's ADR 0075).
+  final bool forTrials;
+
+  bool isGoodAt(int branchId) => branches.isEmpty || branches.any((branch) => branch.id == branchId);
 }
 
 /// A membership the desk just sold, with what is due on it.
@@ -63,9 +69,13 @@ DeskPlan deskPlanFromJson(Map<String, dynamic> json) {
     durationCount: duration.field<int>('count'),
     durationUnit: duration.field<String>('unit'),
     visitLimit: json.optional<int>('visit_limit'),
-    branchNames: everywhere
+    branches: everywhere
         ? const []
-        : [for (final branch in json.objects('branches')) branch.field<String>('name')],
+        : [
+            for (final branch in json.objects('branches'))
+              DeskBranch(id: branch.field<int>('id'), name: branch.field<String>('name')),
+          ],
+    forTrials: json.optional<bool>('for_trials') ?? false,
   );
 }
 
@@ -89,6 +99,7 @@ final class DeskPlansRepository {
   final ApiClient _api;
   final DeskSession Function() _session;
 
+  /// Every plan of the gym, those for free trials too.
   Future<List<DeskPlan>> plans() async {
     final response = await _api.get(deskPath(_session(), '/plans'));
     return readResponse(
@@ -124,8 +135,25 @@ final deskPlansRepositoryProvider = Provider<DeskPlansRepository>(
   (ref) => DeskPlansRepository(ref.watch(apiClientProvider), () => ref.read(deskSessionProvider)),
 );
 
-/// The gym's plans on sale, read once per gym while the desk is open.
-final deskPlansProvider = FutureProvider.autoDispose<List<DeskPlan>>((ref) {
+/// The gym's plans on sale, read once per gym while the desk is open. Those
+/// for free trials are given to leads instead.
+final deskPlansProvider = FutureProvider.autoDispose<List<DeskPlan>>((ref) async {
   ref.watch(deskSessionProvider.select((session) => session is DeskSignedIn ? session.gym?.slug : null));
-  return ref.read(deskPlansRepositoryProvider).plans();
+  final plans = await ref.read(deskPlansRepositoryProvider).plans();
+  return [
+    for (final plan in plans)
+      if (!plan.forTrials) plan,
+  ];
+});
+
+/// The plans for free trials that are good at the desk's branch.
+final trialPlansProvider = FutureProvider.autoDispose<List<DeskPlan>>((ref) async {
+  final branchId = ref.watch(
+    deskSessionProvider.select((session) => session is DeskSignedIn ? session.branch?.id : null),
+  );
+  final plans = await ref.read(deskPlansRepositoryProvider).plans();
+  return [
+    for (final plan in plans)
+      if (plan.forTrials && branchId != null && plan.isGoodAt(branchId)) plan,
+  ];
 });

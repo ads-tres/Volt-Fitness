@@ -13,6 +13,7 @@ abstract final class StaffRoutes {
   static const classes = '/classes';
   static const training = '/training';
   static const trainerHours = '/trainer-hours';
+  static const leads = '/leads';
   static const notificationSettings = '/notification-settings';
 
   /// One group class: `/classes/{id}`.
@@ -20,6 +21,9 @@ abstract final class StaffRoutes {
 
   /// One member's training: `/training/{id}`.
   static String memberTraining(int id) => '/training/$id';
+
+  /// Someone who asked about joining: `/leads/{id}`.
+  static String lead(int id) => '/leads/$id';
 
   /// One member's page: `/member/{id}`.
   static String member(int id) => '/member/$id';

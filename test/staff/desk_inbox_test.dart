@@ -9,7 +9,7 @@ void main() {
   testWidgets('the bell counts unread messages; opening one shows it and marks it read', (tester) async {
     await startDesk(tester);
     await openScanner(tester);
-    expect(badge('6'), findsOneWidget);
+    expect(badge('7'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('messages')));
     await tester.pumpAndSettle();
@@ -32,7 +32,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(badge('4'), findsOneWidget);
+    expect(badge('5'), findsOneWidget);
   });
 
   testWidgets('a message about a class left without a trainer opens that class', (tester) async {
@@ -59,7 +59,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(badge('6'), findsNothing);
+    expect(badge('7'), findsNothing);
     expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
   });
 }

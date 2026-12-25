@@ -280,6 +280,64 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('leads and free trials fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+
+      Future<void> openPage(String name, String route) async {
+        errors.screen = name;
+        router(tester).go(route);
+        await tester.pumpAndSettle();
+      }
+
+      await openPage('leads', StaffRoutes.leads);
+      for (final filter in ['open', 'trial', 'joined', 'lost', 'due']) {
+        errors.screen = 'leads: $filter';
+        await tapInView(tester, find.byKey(Key('leads-$filter')));
+        await scrollToEnd(tester);
+        // Back up to the filters, which are unloaded when they scroll away.
+        await tester.drag(find.byType(ListView), const Offset(0, 3000));
+        await tester.pumpAndSettle();
+      }
+      await openPage('leads again', StaffRoutes.today);
+      await openPage('leads again', StaffRoutes.leads);
+      await peek(tester, errors, 'add a lead', find.byKey(const Key('add-lead')));
+
+      for (final button in ['log-lead', 'start-trial', 'sell-lead-plan', 'follow-up-lead', 'change-lead']) {
+        await openPage('a lead', StaffRoutes.today);
+        await openPage('a lead', StaffRoutes.lead(902));
+        await bringIntoView(tester, find.byKey(Key(button)));
+        await peek(tester, errors, button, find.byKey(Key(button)));
+      }
+      errors.screen = 'mark lost';
+      await tapInView(tester, find.byKey(const Key('lose-lead')));
+      await closeTop(tester);
+      for (final (name, id) in [('on trial', 903), ('joined', 904), ('lost', 905), ('signed up online', 901)]) {
+        await openPage('a lead $name', StaffRoutes.today);
+        await openPage('a lead $name', StaffRoutes.lead(id));
+        await scrollToEnd(tester);
+      }
+
+      errors.screen = 'a message about a lead';
+      await openPage('inbox', StaffRoutes.inbox);
+      await tester.tap(find.text('New online sign-up'));
+      await tester.pumpAndSettle();
+      expect(find.text(am.leadOpen), findsOneWidget);
+      await closeTop(tester);
+
+      errors.screen = 'nobody found in search';
+      router(tester).go(StaffRoutes.desk);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'nobody');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.text(am.leadAddFromSearch), findsOneWidget);
+      errors.expectNoOverflow();
+    });
+
     testWidgets('search, the member page and every member sheet fit in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       await startDesk(tester, language: 'am', textScale: textScale);

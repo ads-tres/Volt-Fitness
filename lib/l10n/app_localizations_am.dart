@@ -3069,4 +3069,263 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get deskTimeOffRemoved => 'እረፍቱ ተወግዷል።';
+
+  @override
+  String get leadsTitle => 'ተጠባባቂ ደንበኞች';
+
+  @override
+  String get leadAdd => 'ተጠባባቂ ደንበኛ አክል';
+
+  @override
+  String get leadAddBody =>
+      'አባል ስለመሆን የጠየቀ ሰው። በስልክ ቁጥሩ የተመዘገበ ተጠባባቂ ደንበኛ ካለ፣ ይህ በእሱ ላይ ይጨመራል።';
+
+  @override
+  String get leadAddFromSearch => 'አባል ስለመሆን እየጠየቁ ነው? ተጠባባቂ ደንበኛ ያክሉ።';
+
+  @override
+  String get leadAdded => 'ተጠባባቂ ደንበኛው ተጨምሯል።';
+
+  @override
+  String leadAskedAgain(String name) {
+    return '$name በዚህ ስልክ ቁጥር አስቀድሞ ተመዝግቧል። ይህ በታሪኩ ላይ ተጨምሯል።';
+  }
+
+  @override
+  String leadAskedElsewhere(String name) {
+    return '$name በሌላ ቅርንጫፍ አስቀድሞ ተመዝግቧል። ይህ በዚያ ባለው ታሪኩ ላይ ተጨምሯል።';
+  }
+
+  @override
+  String get leadsDue => 'ዛሬ ክትትል የሚፈልጉ';
+
+  @override
+  String get leadsOpen => 'ክፍት';
+
+  @override
+  String get leadsNone => 'እዚህ ተጠባባቂ ደንበኛ የለም።';
+
+  @override
+  String get leadsNoneDue => 'ዛሬ ክትትል የሚፈልግ ተጠባባቂ ደንበኛ የለም።';
+
+  @override
+  String get leadStatusNew => 'አዲስ';
+
+  @override
+  String get leadStatusContacted => 'ተገናኝተናል';
+
+  @override
+  String get leadStatusTrial => 'በሙከራ ላይ';
+
+  @override
+  String get leadStatusJoined => 'አባል ሆኗል';
+
+  @override
+  String get leadStatusLost => 'ተትቷል';
+
+  @override
+  String get leadSource => 'ከየት እንደመጣ';
+
+  @override
+  String get leadSourceDesk => 'በመስተንግዶ';
+
+  @override
+  String get leadSourcePhoneCall => 'የስልክ ጥሪ';
+
+  @override
+  String get leadSourceSocialMedia => 'ማህበራዊ ሚዲያ';
+
+  @override
+  String get leadSourceReferral => 'በሌላ ሰው የተጠቆመ';
+
+  @override
+  String get leadSourceOther => 'ሌላ';
+
+  @override
+  String get leadSourceOnlineForm => 'የኦንላይን ምዝገባ';
+
+  @override
+  String get leadKindCall => 'ጥሪ';
+
+  @override
+  String get leadKindVisit => 'ጉብኝት';
+
+  @override
+  String get leadKindNote => 'ማስታወሻ';
+
+  @override
+  String get leadKindSms => 'የጽሑፍ መልዕክት';
+
+  @override
+  String get leadKindSignedUp => 'በኦንላይን ተመዝግቧል';
+
+  @override
+  String get leadKindTrial => 'ሙከራ ተጀምሯል';
+
+  @override
+  String get leadKindReopened => 'እንደገና ተከፍቷል';
+
+  @override
+  String get leadBranchUnsure => 'ገና አልታወቀም';
+
+  @override
+  String get leadInterest => 'የሚፈልገው';
+
+  @override
+  String get leadInterestHint => 'ወርሃዊ ዕቅድ፣ ጠዋት፤ ስለ ቡድን ስልጠናዎች ጠይቋል።';
+
+  @override
+  String get leadFollowUp => 'ክትትል';
+
+  @override
+  String get leadFollowUpOn => 'የክትትል ቀን';
+
+  @override
+  String leadFollowUpDay(String day) {
+    return 'የክትትል ቀን፦ $day';
+  }
+
+  @override
+  String get leadNoDay => 'ቀን አልተወሰነም';
+
+  @override
+  String get leadAssignedTo => 'የሚከታተለው';
+
+  @override
+  String leadAssignedToName(String name) {
+    return 'የሚከታተለው፦ $name';
+  }
+
+  @override
+  String get leadNobody => 'ማንም';
+
+  @override
+  String get leadAddedOn => 'የተመዘገበው';
+
+  @override
+  String leadDayBy(String day, String name) {
+    return '$day በ$name';
+  }
+
+  @override
+  String get leadSentBy => 'የጋበዛቸው';
+
+  @override
+  String get leadWhyLost => 'የተተወበት ምክንያት';
+
+  @override
+  String get leadLog => 'ጥሪ ወይም ማስታወሻ መዝግብ';
+
+  @override
+  String leadLogBody(String name) {
+    return '$name ያለውን እና ቀጣዩን የክትትል ቀን።';
+  }
+
+  @override
+  String get leadLogWhat => 'ምን ተደረገ';
+
+  @override
+  String leadLogDayStays(String day) {
+    return '$day እንዲቆይ ባዶ ይተዉት።';
+  }
+
+  @override
+  String get leadLogSave => 'መዝግብ';
+
+  @override
+  String get leadLogged => 'ተመዝግቧል።';
+
+  @override
+  String get leadFollowUpBody =>
+      'ይህን ተጠባባቂ ደንበኛ ማን እና በየትኛው ቀን እንደሚከታተል። ክትትል ከሌለ ቀኑን ባዶ ይተዉት።';
+
+  @override
+  String get leadFollowUpDayBody =>
+      'ይህን ተጠባባቂ ደንበኛ የሚከታተሉበት ቀን። ክትትል ከሌለ ባዶ ይተዉት።';
+
+  @override
+  String get leadFollowUpSave => 'ክትትሉን አስቀምጥ';
+
+  @override
+  String get leadFollowUpSaved => 'ክትትሉ ተቀምጧል።';
+
+  @override
+  String get leadChange => 'ዝርዝሩን ቀይር';
+
+  @override
+  String get leadChangeBody => 'ስልክ ቁጥሩ አይቀየርም፤ ሌላ ቁጥር ማለት ሌላ ተጠባባቂ ደንበኛ ነው።';
+
+  @override
+  String get leadChanged => 'ተጠባባቂ ደንበኛው ተቀይሯል።';
+
+  @override
+  String get leadStartTrial => 'ሙከራ ጀምር';
+
+  @override
+  String leadStartTrialTitle(String name) {
+    return 'ነፃ ሙከራ ለ$name';
+  }
+
+  @override
+  String leadStartTrialBody(String name) {
+    return '$nameን ከዛሬ ጀምሮ ነፃ አባልነት ያለው አባል አድርጎ ይመዘግባል፤ ስለዚህ መስተንግዶውና በሩ ያስገቡታል። ለአንድ ስልክ ቁጥር አንድ ሙከራ ብቻ ይፈቀዳል።';
+  }
+
+  @override
+  String leadOnTrialNow(String name, String branch) {
+    return '$name ከዛሬ ጀምሮ በ$branch ሙከራ ላይ ነው።';
+  }
+
+  @override
+  String get leadSellPlan => 'መዝግብና ዕቅድ ሽጥ';
+
+  @override
+  String get leadMarkLost => 'እንደተተወ ምልክት አድርግ';
+
+  @override
+  String leadLostTitle(String name) {
+    return '$name እንደተተወ ምልክት ይደረግ?';
+  }
+
+  @override
+  String get leadLostBody => 'አባል ስለማይሆን ማንም አይከታተለውም። በኋላ እንደገና ሊከፍቱት ይችላሉ።';
+
+  @override
+  String get leadLostReason => 'አባል የማይሆንበት ምክንያት';
+
+  @override
+  String get leadKeep => 'መከታተሉን ቀጥል';
+
+  @override
+  String get leadMarkedLost => 'ተጠባባቂ ደንበኛው ተትቷል።';
+
+  @override
+  String get leadReopen => 'እንደገና ክፈት';
+
+  @override
+  String get leadReopened => 'ተጠባባቂ ደንበኛው እንደገና ተከፍቷል።';
+
+  @override
+  String get leadHistory => 'ታሪክ';
+
+  @override
+  String get leadHistoryNone => 'እስካሁን የተመዘገበ ነገር የለም።';
+
+  @override
+  String get leadOpen => 'ተጠባባቂ ደንበኛውን ክፈት';
+
+  @override
+  String get deskTopicLeads => 'የኦንላይን ምዝገባዎች';
+
+  @override
+  String get numbersTrials => 'ሙከራዎች';
+
+  @override
+  String get numbersJoined => 'አባል ሆነዋል';
+
+  @override
+  String get numbersShareJoined => 'ከአዲሶቹ አባል የሆኑ';
+
+  @override
+  String get numbersSeeLeads => 'ተጠባባቂ ደንበኞችን እይ';
 }

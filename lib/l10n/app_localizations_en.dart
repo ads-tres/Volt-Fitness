@@ -3121,4 +3121,266 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskTimeOffRemoved => 'Time off removed.';
+
+  @override
+  String get leadsTitle => 'Leads';
+
+  @override
+  String get leadAdd => 'Add lead';
+
+  @override
+  String get leadAddBody =>
+      'Someone who asked about joining. If their phone already has a lead, this is added to it.';
+
+  @override
+  String get leadAddFromSearch => 'Only asking about joining? Add a lead.';
+
+  @override
+  String get leadAdded => 'Lead added.';
+
+  @override
+  String leadAskedAgain(String name) {
+    return '$name already had a lead with this phone. It was added to their history.';
+  }
+
+  @override
+  String leadAskedElsewhere(String name) {
+    return '$name already has a lead at another branch. It was added to their history there.';
+  }
+
+  @override
+  String get leadsDue => 'To follow up today';
+
+  @override
+  String get leadsOpen => 'Open';
+
+  @override
+  String get leadsNone => 'No leads here.';
+
+  @override
+  String get leadsNoneDue => 'No leads to follow up today.';
+
+  @override
+  String get leadStatusNew => 'New';
+
+  @override
+  String get leadStatusContacted => 'Contacted';
+
+  @override
+  String get leadStatusTrial => 'On trial';
+
+  @override
+  String get leadStatusJoined => 'Joined';
+
+  @override
+  String get leadStatusLost => 'Lost';
+
+  @override
+  String get leadSource => 'Where they came from';
+
+  @override
+  String get leadSourceDesk => 'At the desk';
+
+  @override
+  String get leadSourcePhoneCall => 'Phone call';
+
+  @override
+  String get leadSourceSocialMedia => 'Social media';
+
+  @override
+  String get leadSourceReferral => 'Referred by someone';
+
+  @override
+  String get leadSourceOther => 'Other';
+
+  @override
+  String get leadSourceOnlineForm => 'Online sign-up';
+
+  @override
+  String get leadKindCall => 'Call';
+
+  @override
+  String get leadKindVisit => 'Visit';
+
+  @override
+  String get leadKindNote => 'Note';
+
+  @override
+  String get leadKindSms => 'Text message';
+
+  @override
+  String get leadKindSignedUp => 'Signed up online';
+
+  @override
+  String get leadKindTrial => 'Trial started';
+
+  @override
+  String get leadKindReopened => 'Reopened';
+
+  @override
+  String get leadBranchUnsure => 'Not sure yet';
+
+  @override
+  String get leadInterest => 'What they want';
+
+  @override
+  String get leadInterestHint =>
+      'A monthly plan, mornings; asked about group classes.';
+
+  @override
+  String get leadFollowUp => 'Follow-up';
+
+  @override
+  String get leadFollowUpOn => 'Follow up on';
+
+  @override
+  String leadFollowUpDay(String day) {
+    return 'Follow up on $day';
+  }
+
+  @override
+  String get leadNoDay => 'No day set';
+
+  @override
+  String get leadAssignedTo => 'Assigned to';
+
+  @override
+  String leadAssignedToName(String name) {
+    return 'Assigned to $name';
+  }
+
+  @override
+  String get leadNobody => 'Nobody';
+
+  @override
+  String get leadAddedOn => 'Added';
+
+  @override
+  String leadDayBy(String day, String name) {
+    return '$day by $name';
+  }
+
+  @override
+  String get leadSentBy => 'Sent by';
+
+  @override
+  String get leadWhyLost => 'Why they were lost';
+
+  @override
+  String get leadLog => 'Log a call or note';
+
+  @override
+  String leadLogBody(String name) {
+    return 'What $name said, and when to follow up next.';
+  }
+
+  @override
+  String get leadLogWhat => 'What happened';
+
+  @override
+  String leadLogDayStays(String day) {
+    return 'Leave it empty to keep $day.';
+  }
+
+  @override
+  String get leadLogSave => 'Log it';
+
+  @override
+  String get leadLogged => 'Logged.';
+
+  @override
+  String get leadFollowUpBody =>
+      'Who follows this lead up, and on which day. Leave the day empty for none.';
+
+  @override
+  String get leadFollowUpDayBody =>
+      'The day to follow this lead up. Leave it empty for none.';
+
+  @override
+  String get leadFollowUpSave => 'Save follow-up';
+
+  @override
+  String get leadFollowUpSaved => 'Follow-up saved.';
+
+  @override
+  String get leadChange => 'Change details';
+
+  @override
+  String get leadChangeBody =>
+      'The phone number stays: another number is another lead.';
+
+  @override
+  String get leadChanged => 'Lead changed.';
+
+  @override
+  String get leadStartTrial => 'Start trial';
+
+  @override
+  String leadStartTrialTitle(String name) {
+    return 'A free trial for $name';
+  }
+
+  @override
+  String leadStartTrialBody(String name) {
+    return 'Registers $name as a member with a free membership from today, so the desk and the door let them in. One trial for each phone number.';
+  }
+
+  @override
+  String leadOnTrialNow(String name, String branch) {
+    return '$name is on trial from today at $branch.';
+  }
+
+  @override
+  String get leadSellPlan => 'Register and sell a plan';
+
+  @override
+  String get leadMarkLost => 'Mark lost';
+
+  @override
+  String leadLostTitle(String name) {
+    return 'Mark $name lost?';
+  }
+
+  @override
+  String get leadLostBody =>
+      'They won\'t join, so nobody follows them up. You can reopen the lead later.';
+
+  @override
+  String get leadLostReason => 'Why they won\'t join';
+
+  @override
+  String get leadKeep => 'Keep following up';
+
+  @override
+  String get leadMarkedLost => 'Lead marked lost.';
+
+  @override
+  String get leadReopen => 'Reopen';
+
+  @override
+  String get leadReopened => 'Lead reopened.';
+
+  @override
+  String get leadHistory => 'History';
+
+  @override
+  String get leadHistoryNone => 'Nothing logged yet.';
+
+  @override
+  String get leadOpen => 'Open the lead';
+
+  @override
+  String get deskTopicLeads => 'Online sign-ups';
+
+  @override
+  String get numbersTrials => 'Trials';
+
+  @override
+  String get numbersJoined => 'Joined';
+
+  @override
+  String get numbersShareJoined => 'Of the new ones, joined';
+
+  @override
+  String get numbersSeeLeads => 'See the leads';
 }

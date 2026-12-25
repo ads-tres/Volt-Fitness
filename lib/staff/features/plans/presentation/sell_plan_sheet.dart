@@ -196,7 +196,7 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
                   badge: plan.name == widget.currentPlanName ? l10n.sellCurrentPlan : null,
                   details: [
                     deskPlanLength(l10n, plan),
-                    if (plan.branchNames.isNotEmpty) plan.branchNames.join(', '),
+                    if (plan.branches.isNotEmpty) plan.branches.map((branch) => branch.name).join(', '),
                   ].join(' · '),
                   price: plan.price,
                   selected: plan == chosen,

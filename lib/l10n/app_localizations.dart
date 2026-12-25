@@ -5122,6 +5122,474 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Time off removed.'**
   String get deskTimeOffRemoved;
+
+  /// No description provided for @leadsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leads'**
+  String get leadsTitle;
+
+  /// No description provided for @leadAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add lead'**
+  String get leadAdd;
+
+  /// No description provided for @leadAddBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone who asked about joining. If their phone already has a lead, this is added to it.'**
+  String get leadAddBody;
+
+  /// No description provided for @leadAddFromSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Only asking about joining? Add a lead.'**
+  String get leadAddFromSearch;
+
+  /// No description provided for @leadAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead added.'**
+  String get leadAdded;
+
+  /// No description provided for @leadAskedAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} already had a lead with this phone. It was added to their history.'**
+  String leadAskedAgain(String name);
+
+  /// No description provided for @leadAskedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} already has a lead at another branch. It was added to their history there.'**
+  String leadAskedElsewhere(String name);
+
+  /// No description provided for @leadsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'To follow up today'**
+  String get leadsDue;
+
+  /// No description provided for @leadsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get leadsOpen;
+
+  /// No description provided for @leadsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No leads here.'**
+  String get leadsNone;
+
+  /// No description provided for @leadsNoneDue.
+  ///
+  /// In en, this message translates to:
+  /// **'No leads to follow up today.'**
+  String get leadsNoneDue;
+
+  /// No description provided for @leadStatusNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get leadStatusNew;
+
+  /// No description provided for @leadStatusContacted.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacted'**
+  String get leadStatusContacted;
+
+  /// No description provided for @leadStatusTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'On trial'**
+  String get leadStatusTrial;
+
+  /// No description provided for @leadStatusJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get leadStatusJoined;
+
+  /// No description provided for @leadStatusLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get leadStatusLost;
+
+  /// No description provided for @leadSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Where they came from'**
+  String get leadSource;
+
+  /// No description provided for @leadSourceDesk.
+  ///
+  /// In en, this message translates to:
+  /// **'At the desk'**
+  String get leadSourceDesk;
+
+  /// No description provided for @leadSourcePhoneCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone call'**
+  String get leadSourcePhoneCall;
+
+  /// No description provided for @leadSourceSocialMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Social media'**
+  String get leadSourceSocialMedia;
+
+  /// No description provided for @leadSourceReferral.
+  ///
+  /// In en, this message translates to:
+  /// **'Referred by someone'**
+  String get leadSourceReferral;
+
+  /// No description provided for @leadSourceOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get leadSourceOther;
+
+  /// No description provided for @leadSourceOnlineForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Online sign-up'**
+  String get leadSourceOnlineForm;
+
+  /// No description provided for @leadKindCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get leadKindCall;
+
+  /// No description provided for @leadKindVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit'**
+  String get leadKindVisit;
+
+  /// No description provided for @leadKindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get leadKindNote;
+
+  /// No description provided for @leadKindSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Text message'**
+  String get leadKindSms;
+
+  /// No description provided for @leadKindSignedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed up online'**
+  String get leadKindSignedUp;
+
+  /// No description provided for @leadKindTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial started'**
+  String get leadKindTrial;
+
+  /// No description provided for @leadKindReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopened'**
+  String get leadKindReopened;
+
+  /// No description provided for @leadBranchUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure yet'**
+  String get leadBranchUnsure;
+
+  /// No description provided for @leadInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'What they want'**
+  String get leadInterest;
+
+  /// No description provided for @leadInterestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A monthly plan, mornings; asked about group classes.'**
+  String get leadInterestHint;
+
+  /// No description provided for @leadFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up'**
+  String get leadFollowUp;
+
+  /// No description provided for @leadFollowUpOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow up on'**
+  String get leadFollowUpOn;
+
+  /// No description provided for @leadFollowUpDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow up on {day}'**
+  String leadFollowUpDay(String day);
+
+  /// No description provided for @leadNoDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No day set'**
+  String get leadNoDay;
+
+  /// No description provided for @leadAssignedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to'**
+  String get leadAssignedTo;
+
+  /// No description provided for @leadAssignedToName.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to {name}'**
+  String leadAssignedToName(String name);
+
+  /// No description provided for @leadNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get leadNobody;
+
+  /// No description provided for @leadAddedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get leadAddedOn;
+
+  /// No description provided for @leadDayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} by {name}'**
+  String leadDayBy(String day, String name);
+
+  /// No description provided for @leadSentBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent by'**
+  String get leadSentBy;
+
+  /// No description provided for @leadWhyLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Why they were lost'**
+  String get leadWhyLost;
+
+  /// No description provided for @leadLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a call or note'**
+  String get leadLog;
+
+  /// No description provided for @leadLogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What {name} said, and when to follow up next.'**
+  String leadLogBody(String name);
+
+  /// No description provided for @leadLogWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened'**
+  String get leadLogWhat;
+
+  /// No description provided for @leadLogDayStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty to keep {day}.'**
+  String leadLogDayStays(String day);
+
+  /// No description provided for @leadLogSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Log it'**
+  String get leadLogSave;
+
+  /// No description provided for @leadLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged.'**
+  String get leadLogged;
+
+  /// No description provided for @leadFollowUpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Who follows this lead up, and on which day. Leave the day empty for none.'**
+  String get leadFollowUpBody;
+
+  /// No description provided for @leadFollowUpDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The day to follow this lead up. Leave it empty for none.'**
+  String get leadFollowUpDayBody;
+
+  /// No description provided for @leadFollowUpSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save follow-up'**
+  String get leadFollowUpSave;
+
+  /// No description provided for @leadFollowUpSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up saved.'**
+  String get leadFollowUpSaved;
+
+  /// No description provided for @leadChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change details'**
+  String get leadChange;
+
+  /// No description provided for @leadChangeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone number stays: another number is another lead.'**
+  String get leadChangeBody;
+
+  /// No description provided for @leadChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead changed.'**
+  String get leadChanged;
+
+  /// No description provided for @leadStartTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start trial'**
+  String get leadStartTrial;
+
+  /// No description provided for @leadStartTrialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A free trial for {name}'**
+  String leadStartTrialTitle(String name);
+
+  /// No description provided for @leadStartTrialBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Registers {name} as a member with a free membership from today, so the desk and the door let them in. One trial for each phone number.'**
+  String leadStartTrialBody(String name);
+
+  /// No description provided for @leadOnTrialNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on trial from today at {branch}.'**
+  String leadOnTrialNow(String name, String branch);
+
+  /// No description provided for @leadSellPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Register and sell a plan'**
+  String get leadSellPlan;
+
+  /// No description provided for @leadMarkLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark lost'**
+  String get leadMarkLost;
+
+  /// No description provided for @leadLostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name} lost?'**
+  String leadLostTitle(String name);
+
+  /// No description provided for @leadLostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They won\'t join, so nobody follows them up. You can reopen the lead later.'**
+  String get leadLostBody;
+
+  /// No description provided for @leadLostReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why they won\'t join'**
+  String get leadLostReason;
+
+  /// No description provided for @leadKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep following up'**
+  String get leadKeep;
+
+  /// No description provided for @leadMarkedLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead marked lost.'**
+  String get leadMarkedLost;
+
+  /// No description provided for @leadReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen'**
+  String get leadReopen;
+
+  /// No description provided for @leadReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead reopened.'**
+  String get leadReopened;
+
+  /// No description provided for @leadHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get leadHistory;
+
+  /// No description provided for @leadHistoryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet.'**
+  String get leadHistoryNone;
+
+  /// No description provided for @leadOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the lead'**
+  String get leadOpen;
+
+  /// No description provided for @deskTopicLeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Online sign-ups'**
+  String get deskTopicLeads;
+
+  /// No description provided for @numbersTrials.
+  ///
+  /// In en, this message translates to:
+  /// **'Trials'**
+  String get numbersTrials;
+
+  /// No description provided for @numbersJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get numbersJoined;
+
+  /// No description provided for @numbersShareJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Of the new ones, joined'**
+  String get numbersShareJoined;
+
+  /// No description provided for @numbersSeeLeads.
+  ///
+  /// In en, this message translates to:
+  /// **'See the leads'**
+  String get numbersSeeLeads;
 }
 
 class _AppLocalizationsDelegate
