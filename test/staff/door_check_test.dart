@@ -8,18 +8,22 @@ void main() {
   const hana = '01K7Z3M6Q8V2N4R5T9W1X0YAB3';
   List<int> secret(String id) => List<int>.filled(32, id.codeUnitAt(25));
 
-  // Tuesday 14 October 2026, 09:30 at the gym.
+  // Wednesday 14 October 2026, 09:30 at the gym.
   final now = DateTime(2026, 10, 14, 9, 30);
   String code(String id, DateTime at, {int stepOffset = 0}) =>
       Gq1.payload(secret(id), id, Gq1.stepAt(at) + stepOffset);
 
+  /// The door list as the API makes it at [madeAt], [now] unless given: with
+  /// the keys for that UTC day and the next, and none for the days before.
   DoorList list({
+    DateTime? madeAt,
     DoorDay abebeDay = const DoorDay(allowed: true, planName: 'Monthly'),
     DoorDay hanaDay = const DoorDay(allowed: true, planName: '10 Visits', branchIds: [1], visitsLeft: 1),
     Map<String, DoorHours?>? hours,
     int? abebeLastUsedStep,
   }) {
-    final utcDay = Gq1.utcDayOf(Gq1.stepAt(now));
+    final made = madeAt ?? now;
+    final utcDay = Gq1.utcDayOf(Gq1.stepAt(made));
     DoorCredential credential(String id, int memberId, String name, DoorDay day, {int? lastUsedStep}) => DoorCredential(
       id: id,
       lastUsedStep: lastUsedStep,
@@ -30,8 +34,8 @@ void main() {
     );
     return DoorList(
       gymSlug: 'demo-gym',
-      generatedAt: now.toUtc(),
-      validUntil: now.toUtc().add(const Duration(days: 1)),
+      generatedAt: made.toUtc(),
+      validUntil: made.toUtc().add(const Duration(days: 1)),
       credentials: {
         abebe: credential(abebe, 1, 'Abebe Kebede', abebeDay, lastUsedStep: abebeLastUsedStep),
         hana: credential(hana, 3, 'Hana Girma', hanaDay),
@@ -81,9 +85,13 @@ void main() {
     expect(decide(early, code(abebe, now)).reasonCode, 'OUTSIDE_HOURS', reason: 'opens at 10:00');
     expect(decide(list(), code(abebe, now), branchId: 2).reasonCode, 'OUTSIDE_HOURS', reason: 'closed that date');
 
-    final lateNight = list(hours: {'2026-10-13': (opensAt: 1080, closesAt: 120), '2026-10-14': null});
+    // Made the evening before: at 01:30 in Addis it is still the 13th in UTC.
+    final lateNight = list(
+      madeAt: DateTime(2026, 10, 13, 20),
+      hours: {'2026-10-13': (opensAt: 1080, closesAt: 120), '2026-10-14': null},
+    );
     final halfPastOne = DateTime(2026, 10, 14, 1, 30);
-    expect(decide(lateNight, code(abebe, halfPastOne), at: halfPastOne).letIn, isTrue, reason: 'Monday 18:00–02:00');
+    expect(decide(lateNight, code(abebe, halfPastOne), at: halfPastOne).letIn, isTrue, reason: 'Tuesday 18:00–02:00');
     final three = DateTime(2026, 10, 14, 3);
     expect(decide(lateNight, code(abebe, three), at: three).reasonCode, 'OUTSIDE_HOURS');
   });
