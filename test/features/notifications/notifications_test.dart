@@ -45,6 +45,8 @@ void main() {
     // A goal reached (ADR 0074) is under the training preference, but opens
     // the member's progress.
     expect(topicOf('progress_goal_reached'), NotificationTopic.training);
+    expect(topicOf('plan_changed'), NotificationTopic.membership);
+    expect(topicOf('plan_changed_with_refund'), NotificationTopic.membership);
     expect(notificationRoute('progress_goal_reached', {'goal_id': '41', 'measure': 'weight'}), '/home/progress');
     expect(notificationRoute('announcement', {}), isNull);
   });

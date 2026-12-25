@@ -63,6 +63,10 @@ final class FakeBackend implements HttpClientAdapter {
   /// and half paid. An older drop-in is used up.
   static const classesPhone = '+251930303030';
 
+  /// Changed from Monthly to Quarterly 3 days ago at the desk (ADR 0078),
+  /// with 900 ETB of Monthly not used, and paid the rest.
+  static const changedPlanPhone = '+251940404040';
+
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
   /// is one the member has used; any other code doesn't exist.
   static const promoCode = 'NEWYEAR';
@@ -522,9 +526,25 @@ final class FakeBackend implements HttpClientAdapter {
       ],
       'sold_in_app': false,
       'cancelled_at': null,
+      'changed_to': null,
+      'changed_from': _changedPlans(phone, gym) ? _changedPlan(gym, 'Monthly', -15, -4, id: _membershipId(gym) - 1) : null,
+      'unused_value': null,
+      'left_to_refund': _money(0),
       'open_payment_link': null,
     };
   }
+
+  /// [changedPlanPhone], until they buy another plan.
+  bool _changedPlans(String phone, String gym) =>
+      phone == changedPlanPhone && !_heldPlans.containsKey(_key(phone, gym)) && gym == _boleIronGym['id'];
+
+  /// The membership on the other side of a change of plan, in short.
+  Map<String, Object?> _changedPlan(String gym, String name, int start, int end, {required int id}) => {
+    'id': id,
+    'plan': {'id': _planId(name), 'name': name},
+    'starts_on': _iso(_today.add(Duration(days: start))),
+    'ends_on': _iso(_today.add(Duration(days: end))),
+  };
 
   /// Every membership, newest first: one coming after an ending-soon plan,
   /// the current one, and last month's, expired and paid.
@@ -549,7 +569,19 @@ final class FakeBackend implements HttpClientAdapter {
     return [
       if (phone == endingSoonPhone) other(_membershipId(gym) + 1, 'upcoming', held.end + 1, held.end + 30, paid: false),
       current,
-      other(_membershipId(gym) - 1, 'expired', held.start - 30, held.start - 1, paid: true),
+      if (_changedPlans(phone, gym))
+        // 12 of Monthly's 30 days used.
+        {
+          ...other(_membershipId(gym) - 1, 'expired', -15, -4, paid: true),
+          'plan': {'id': _planId('Monthly'), 'name': 'Monthly'},
+          'price': _money(150000),
+          'amount_paid': _money(60000),
+          'changed_to': _changedPlan(gym, held.name, held.start, held.end, id: _membershipId(gym)),
+          'changed_from': null,
+          'unused_value': _money(90000),
+        }
+      else
+        other(_membershipId(gym) - 1, 'expired', held.start - 30, held.start - 1, paid: true),
     ];
   }
 
@@ -614,6 +646,7 @@ final class FakeBackend implements HttpClientAdapter {
     return switch (phone) {
       endingSoonPhone => const _HeldPlan('Monthly', -27, 3),
       expiredPhone => const _HeldPlan('Monthly', -36, -6, status: 'expired'),
+      changedPlanPhone => const _HeldPlan('Quarterly', -3, 86),
       frozenPhone => const _HeldPlan('Monthly', -10, 30, freezeDaysAllowed: 10, freezes: [_Freeze(31, 0, 7)]),
       noPlanPhone => null,
       _ => const _HeldPlan('Monthly', -12, 18),
@@ -837,6 +870,21 @@ final class FakeBackend implements HttpClientAdapter {
   /// plan when it started.
   List<Map<String, Object?>> _receiptsFor(String phone, String gym) => _receipts.putIfAbsent(_key(phone, gym), () {
     if (phone == noPlanPhone) return [];
+    if (_changedPlans(phone, gym)) {
+      DateTime day(int offset) => _today.add(Duration(days: offset));
+      // What was moved is two receipts, off one plan and onto the other.
+      return [
+        _receiptFor(gym, 'R-2026-0153', 'Quarterly', 310000, day(-3)),
+        _receiptFor(gym, 'R-2026-0152', 'Quarterly', 90000, day(-3))
+          ..['method'] = 'plan_change'
+          ..['reference'] = null,
+        _receiptFor(gym, 'R-2026-0151', 'Monthly', 90000, day(-3))
+          ..['type'] = 'refund'
+          ..['method'] = 'plan_change'
+          ..['reference'] = null,
+        _receiptFor(gym, 'R-2026-0142', 'Monthly', 150000, day(-15)),
+      ];
+    }
     final invoiceReceipts = [
       for (final invoice in _invoicesFor(phone, gym))
         for (final paid in invoice.payments) _invoiceReceipt(gym, invoice, paid.$1, paid.$2, paid.$3),
@@ -2156,6 +2204,14 @@ final class FakeBackend implements HttpClientAdapter {
               data: {'invoice_id': '309'},
             ),
           ],
+          if (phone == changedPlanPhone)
+            _notification(
+              'plan_changed',
+              'Your plan is now Quarterly',
+              "Taken off its price for what you didn't use: 900.00 ETB. Left to pay: 0.00 ETB.",
+              at(3, 10, 0),
+              data: {'membership_id': '${_membershipId(gym)}'},
+            ),
           if (phone == expiredPhone)
             _notification(
               'membership_expired',

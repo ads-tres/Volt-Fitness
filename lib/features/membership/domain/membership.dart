@@ -32,6 +32,10 @@ final class Membership {
     this.freezes = const [],
     this.price,
     this.amountPaid,
+    this.changedToPlan,
+    this.changedFromPlan,
+    this.unusedValue,
+    this.leftToRefund,
   });
 
   /// Shown as "ends soon" from this many days before the end.
@@ -67,6 +71,22 @@ final class Membership {
   /// What it was sold for, and how much of that is paid.
   final Money? price;
   final Money? amountPaid;
+
+  /// The plan it was changed to partway through, or the one it was changed
+  /// from (the API's ADR 0078). The desk makes the change.
+  final String? changedToPlan;
+  final String? changedFromPlan;
+
+  /// Once changed: what the part not used was worth, taken off what is owed
+  /// for it, and what the gym still has to give back.
+  final Money? unusedValue;
+  final Money? leftToRefund;
+
+  /// What it came to: less than [price] once it was changed.
+  Money? get charged => switch ((price, unusedValue)) {
+    (final price?, final unused?) => Money(price.amountMinor - unused.amountMinor, price.currency),
+    (final price, _) => price,
+  };
 
   /// Days from [today] to the last day, 0 on the last day itself.
   int daysLeft(LocalDate today) => max(0, today.daysUntil(endsOn));

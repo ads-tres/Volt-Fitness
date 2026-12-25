@@ -13,6 +13,7 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_menu.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/time/date_text.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../home/data/dashboard_repository.dart';
 import '../data/billing_repository.dart';
 import '../domain/billing.dart';
@@ -362,7 +363,7 @@ class _InvoiceRow extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(invoice.description, style: textTheme.titleSmall),
+                Text(receiptDescription(context.l10n, invoice), style: textTheme.titleSmall),
                 Text('${invoice.number} · ${dates.date(invoice.issuedOn)}', style: textTheme.bodySmall),
               ],
             ),
@@ -381,6 +382,14 @@ class _InvoiceRow extends ConsumerWidget {
     );
   }
 }
+
+/// What a receipt is for. Money moved between plans says which way it went,
+/// so it doesn't read as a payment or a refund.
+String receiptDescription(AppLocalizations l10n, Invoice invoice) => switch (invoice.moved) {
+  (:final planName, offTheOldPlan: true) => l10n.receiptMovedOff(planName),
+  (:final planName, offTheOldPlan: false) => l10n.receiptMovedOnto(planName),
+  null => invoice.description,
+};
 
 class InvoiceStatusText extends StatelessWidget {
   const InvoiceStatusText({super.key, required this.status});

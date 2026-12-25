@@ -95,7 +95,7 @@ class _InvoiceDetails extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(invoice.description, style: textTheme.titleMedium)),
+                  Expanded(child: Text(receiptDescription(l10n, invoice), style: textTheme.titleMedium)),
                   InvoiceStatusText(status: invoice.status),
                 ],
               ),
@@ -112,7 +112,10 @@ class _InvoiceDetails extends ConsumerWidget {
               ],
               const Divider(height: 28, color: AppColors.line),
               for (final line in invoice.lines) ...[
-                _Row(label: line.description, value: line.amount.format(languageCode)),
+                _Row(
+                  label: invoice.moved == null ? line.description : receiptDescription(l10n, invoice),
+                  value: line.amount.format(languageCode),
+                ),
                 const SizedBox(height: 10),
               ],
               _Row(label: l10n.total, value: invoice.total.format(languageCode), strong: true),

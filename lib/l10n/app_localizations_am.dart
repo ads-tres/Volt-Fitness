@@ -1636,7 +1636,8 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String get deskMembershipBody => 'በሌሉበት ጊዜ ያቁሙት፣ ማቆሙን ያንሱ፣ ወይም ይሰርዙት።';
+  String get deskMembershipBody =>
+      'ዕቅዱን ይቀይሩ፣ በሌሉበት ጊዜ ያቁሙት፣ ማቆሙን ያንሱ፣ ወይም ይሰርዙት።';
 
   @override
   String get deskNoRunningMembership =>
@@ -3746,4 +3747,145 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get numbersSeeShop => 'ሱቁን እይ';
+
+  @override
+  String get paymentMethodMoved => 'ከዕቅድ ወደ ዕቅድ የተዛወረ';
+
+  @override
+  String planChangedTo(String plan) {
+    return 'ወደ $plan ተቀይሯል';
+  }
+
+  @override
+  String planChangedFrom(String plan) {
+    return 'ከ$plan የተቀየረ';
+  }
+
+  @override
+  String planUnusedOff(String amount) {
+    return 'ያልተጠቀሙበት $amount ተቀንሷል።';
+  }
+
+  @override
+  String planGiveBack(String amount) {
+    return 'ጂሙ $amount ይመልስልዎታል።';
+  }
+
+  @override
+  String receiptMovedOff(String plan) {
+    return '$plan፦ ወደ አዲሱ ዕቅድዎ የተዛወረ';
+  }
+
+  @override
+  String receiptMovedOnto(String plan) {
+    return '$plan፦ ከቀድሞ ዕቅድዎ የተዛወረ';
+  }
+
+  @override
+  String get deskChangePlan => 'ዕቅድ ቀይር';
+
+  @override
+  String deskChangePlanTitle(String name) {
+    return 'የ$nameን ዕቅድ ቀይር';
+  }
+
+  @override
+  String deskChangePlanBody(String plan, String date) {
+    return 'ከ$plan፣ እስከ $date። ከፍለው ያልተጠቀሙበት ከአዲሱ ዕቅድ ዋጋ ይቀነሳል።';
+  }
+
+  @override
+  String get deskNewPlan => 'አዲስ ዕቅድ';
+
+  @override
+  String get deskChangeNone => 'ሊቀየርበት የሚችል ሌላ የሚሸጥ ዕቅድ የለም።';
+
+  @override
+  String get deskChangeComesTo => 'ማጠቃለያ';
+
+  @override
+  String deskChangeUnused(String plan) {
+    return 'በ$plan ያልተጠቀሙበት';
+  }
+
+  @override
+  String deskChangeUnusedDays(int left, int days) {
+    return 'ከ$days ቀን $left';
+  }
+
+  @override
+  String deskChangeUnusedVisits(int left, int visits) {
+    return 'ከ$visits ጉብኝት $left';
+  }
+
+  @override
+  String get deskChangeCredit => 'ቀድሞ የተከፈለ፣ ከዋጋው የሚቀነስ';
+
+  @override
+  String get deskChangeToPay => 'የሚከፈል';
+
+  @override
+  String get deskChangeToGiveBack => 'የሚመለስ';
+
+  @override
+  String deskChangeStillOwed(String plan) {
+    return 'በ$plan ላይ ለተጠቀሙበት ያልተከፈለ';
+  }
+
+  @override
+  String deskChangeQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ቀጣዮቹ $count አባልነቶቻቸው ከእሱ በኋላ እንዲጀምሩ ይዛወራሉ።',
+      one: 'ቀጣዩ አባልነታቸው ከእሱ በኋላ እንዲጀምር ይዛወራል።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deskChangePlacesLost => 'በአዲሱ ዕቅድ ስለማይካተቱ እነዚህ ቦታዎች ይለቀቃሉ፦';
+
+  @override
+  String get deskChangeNeedsManager =>
+      'የሚመለስ ገንዘብ ስለሚያስቀር ይህን ለውጥ ባለቤት ወይም ሥራ አስኪያጅ ሊያደርገው ይገባል።';
+
+  @override
+  String deskChangeDone(String plan, String date) {
+    return 'ወደ $plan ተቀይሯል፣ እስከ $date።';
+  }
+
+  @override
+  String deskChangeUnusedValue(String amount) {
+    return 'ያልተጠቀሙበት፦ $amount';
+  }
+
+  @override
+  String deskLeftToGiveBack(String amount) {
+    return 'የሚመለስ ቀሪ፦ $amount';
+  }
+
+  @override
+  String get deskGiveBack => 'ገንዘብ መልስ';
+
+  @override
+  String deskGiveBackTitle(String name) {
+    return 'ለ$name ገንዘብ መልስ';
+  }
+
+  @override
+  String deskGiveBackBody(String plan) {
+    return 'ለ$plan ተከፍሎ ያልተጠቀሙበትና ከአዲሱ ዕቅድ ዋጋ የተረፈ። ከመለሱ በኋላ እዚህ ይመዝግቡ። ጥሬ ገንዘብ ከሆነ ከገንዘብ መሳቢያዎ ይቀነሳል።';
+  }
+
+  @override
+  String get deskGiveBackHow => 'የሚመለስበት መንገድ';
+
+  @override
+  String get deskGiveBackSave => 'መዝግብ';
+
+  @override
+  String deskGivenBack(String amount, String receipt) {
+    return '$amount ተመልሷል · ደረሰኝ $receipt';
+  }
 }

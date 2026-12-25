@@ -49,7 +49,21 @@ Membership membershipFromJson(Map<String, dynamic> json) => Membership(
     final money? => Money.fromJson(money),
     null => null,
   },
+  changedToPlan: _planOf(json.optional<Map<String, dynamic>>('changed_to')),
+  changedFromPlan: _planOf(json.optional<Map<String, dynamic>>('changed_from')),
+  unusedValue: switch (json.optional<Map<String, dynamic>>('unused_value')) {
+    final money? => Money.fromJson(money),
+    null => null,
+  },
+  // A cancelled one has this too, but only the gym knows what it gives back.
+  leftToRefund: switch (json.optional<Map<String, dynamic>>('left_to_refund')) {
+    final money? when json['changed_to'] != null => Money.fromJson(money),
+    _ => null,
+  },
 );
+
+String? _planOf(Map<String, dynamic>? membership) =>
+    membership?.optional<Map<String, dynamic>>('plan')?.optional<String>('name');
 
 /// A freeze on a membership: its days, both included.
 MembershipFreeze freezeFromJson(Map<String, dynamic> json) => MembershipFreeze(

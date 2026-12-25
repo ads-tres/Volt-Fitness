@@ -31,7 +31,8 @@ import '../core/network/api_headers.dart';
 /// Selamawit signed up online and Rahel's free trial was yesterday, both to
 /// follow up today. The receptionist handed the owner 1,000 ETB this
 /// morning, for them to confirm. The shop at Main Branch has one gym towel
-/// left.
+/// left. The demo members' plans run from days counted from today, so there
+/// is always one to freeze, change or cancel.
 ///
 /// The inbox starts with one unread message of each staff type at each gym;
 /// choices start push on, SMS off, and are kept until the app restarts.
@@ -65,8 +66,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
   /// Every check-in made, oldest first, with its branch id.
   late final _history = <Map<String, Object?>>[
-    _checkIn(_branch(1, 'MAIN', 'Main Branch'), member: _abebe, owedMinor: 0, endsOn: '2026-11-01', minutesAgo: 90),
-    _checkIn(_branch(1, 'MAIN', 'Main Branch'), deny: 'OUTSIDE_HOURS', member: _hana, owedMinor: 0, endsOn: '2026-11-01', minutesAgo: 60),
+    _checkIn(_branch(1, 'MAIN', 'Main Branch'), member: _abebe, owedMinor: 0, endsOn: _iso(_inDays(18)), minutesAgo: 90),
+    _checkIn(_branch(1, 'MAIN', 'Main Branch'), deny: 'OUTSIDE_HOURS', member: _hana, owedMinor: 0, endsOn: _iso(_inDays(18)), minutesAgo: 60),
   ];
 
   @override
@@ -209,6 +210,18 @@ final class FakeFrontDesk implements HttpClientAdapter {
         int.parse(path.split('/')[4]),
       ),
       ('POST', final path) when RegExp(r'^/memberships/\d+/cancellation$').hasMatch(path) => _cancel(options, phone, int.parse(path.split('/')[2])),
+      ('GET' || 'POST', final path) when RegExp(r'^/memberships/\d+/plan-change$').hasMatch(path) => _changePlan(
+        options,
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+      ),
+      ('POST', final path) when RegExp(r'^/memberships/\d+/refunds$').hasMatch(path) => _giveBack(
+        options,
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+      ),
       ('POST', final path) when RegExp(r'^/members/\d+/memberships$').hasMatch(path) => _sell(options, phone, int.parse(path.split('/')[2])),
       ('POST', '/check-ins/scan') => _scan(options, phone, gym),
       ('GET', '/members') => _json(200, {'data': _search('${options.queryParameters['search'] ?? ''}')}),
@@ -401,12 +414,12 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// Every membership, oldest first. Abebe's started this month and he
   /// owes 1,000 ETB of it; Tigist's ended last week; Hana's is current.
   late final _sold = <_FakeMembership>[
-    _FakeMembership(id: 101, memberId: 1, plan: _plans[0], startsOn: DateTime(2026, 10, 2), endsOn: DateTime(2026, 11, 1), priceMinor: 150000, owedMinor: 100000),
-    _FakeMembership(id: 102, memberId: 2, plan: _plans[0], startsOn: DateTime(2026, 9, 9), endsOn: DateTime(2026, 10, 8), priceMinor: 150000),
+    _FakeMembership(id: 101, memberId: 1, plan: _plans[0], startsOn: _inDays(-12), endsOn: _inDays(18), priceMinor: 150000, owedMinor: 100000),
+    _FakeMembership(id: 102, memberId: 2, plan: _plans[0], startsOn: _inDays(-35), endsOn: _inDays(-6), priceMinor: 150000),
     // Hana is away for three days next week, so her plan ends three days later.
-    _FakeMembership(id: 103, memberId: 3, plan: _plans[0], startsOn: DateTime(2026, 10, 2), endsOn: DateTime(2026, 11, 4), priceMinor: 150000)
-      ..freezes.add(_FakeFreeze(id: 301, startsOn: DateTime(2026, 10, 20), endsOn: DateTime(2026, 10, 22), reason: 'Travelling')),
-    _FakeMembership(id: 104, memberId: 4, plan: _plans[1], startsOn: DateTime(2026, 9, 1), endsOn: DateTime(2026, 11, 30), priceMinor: 400000),
+    _FakeMembership(id: 103, memberId: 3, plan: _plans[0], startsOn: _inDays(-12), endsOn: _inDays(21), priceMinor: 150000)
+      ..freezes.add(_FakeFreeze(id: 301, startsOn: _inDays(6), endsOn: _inDays(8), reason: 'Travelling')),
+    _FakeMembership(id: 104, memberId: 4, plan: _plans[1], startsOn: _inDays(-43), endsOn: _inDays(47), priceMinor: 400000),
     // Rahel's free trial was yesterday.
     _FakeMembership(id: 105, memberId: 5, plan: _trialDay, startsOn: _inDays(-1), endsOn: _inDays(-1), priceMinor: 0),
   ];
@@ -461,7 +474,17 @@ final class FakeFrontDesk implements HttpClientAdapter {
         'discount': membership.discountReason == null
             ? null
             : {'amount': _money(membership.plan.priceMinor - membership.priceMinor), 'reason': membership.discountReason},
+        'amount_paid': _money(membership.paidMinor),
         'balance_due': _money(membership.owedMinor),
+        'changed_to': _changedJson(membership.changedTo),
+        'changed_from': _changedJson(membership.changedFrom),
+        'unused_value': membership.changedTo == null ? null : _money(membership.unusedMinor),
+        // A cancelled one may give back all that was paid.
+        'left_to_refund': _money(
+          membership.changedTo == null && membership.cancelReason != null
+              ? membership.paidMinor
+              : membership.leftToRefundMinor,
+        ),
         'freeze_days_allowed': membership.freezeDaysAllowed,
         'freeze_days_used': membership.freezeDaysUsed,
         'freezes': [
@@ -481,6 +504,216 @@ final class FakeFrontDesk implements HttpClientAdapter {
             : {'id': link.key, 'amount': _money(link.value.amountMinor), 'checkout_url': 'https://checkout.chapa.co/demo'},
       },
     };
+  }
+
+  Map<String, Object?>? _changedJson(_FakeMembership? other) => other == null
+      ? null
+      : {
+          'id': other.id,
+          'plan': {'id': other.plan.id, 'name': other.plan.name},
+          'starts_on': _iso(other.startsOn),
+          'ends_on': _iso(other.endsOn),
+        };
+
+  /// Changes a membership to another plan today (`POST`), or says what that
+  /// comes to (`GET`), with the API's sums (ADR 0078). Visits used aren't
+  /// kept here, so a visit pack counts by its days.
+  ResponseBody _changePlan(RequestOptions options, String phone, String gym, int membershipId) {
+    if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    final old = _sold.where((each) => each.id == membershipId).firstOrNull;
+    if (old == null) return _json(404, {'message': 'Not found.'});
+    final making = options.method == 'POST';
+    final fields = making ? _fields(options) : options.queryParameters;
+    final plan = _plans.where((plan) => '${plan.id}' == '${fields['plan_id']}').firstOrNull;
+    if (plan == null) return _refuse('plan_id', 'Choose a plan of this gym that is still on sale.');
+    if (old.cancelReason != null) return _refuse('membership', 'This membership is cancelled.');
+    if (old.endsOn.isBefore(_todayDate)) return _refuse('membership', 'This membership has already ended.');
+    if (plan == _trialDay) {
+      return _refuse('plan_id', 'This plan is for free trials. Start a trial from the lead instead, or sell another plan.');
+    }
+    if (plan == old.plan) return _refuse('plan_id', 'The member is already on this plan. Renew it instead.');
+    final sale = _salePrice(Map<String, dynamic>.of(fields), plan.priceMinor, owner: phone == staffPhone);
+    if (sale.refusal case final refusal?) return refusal;
+
+    final startsOn = old.startsOn.isAfter(_todayDate) ? old.startsOn : _todayDate;
+    final endsOn = DateTime(startsOn.year, startsOn.month + plan.months, startsOn.day).subtract(const Duration(days: 1));
+    int daysFrom(DateTime from) {
+      final frozen = old.freezes.fold(0, (sum, freeze) {
+        final first = freeze.startsOn.isAfter(from) ? freeze.startsOn : from;
+        return first.isAfter(freeze.endsOn) ? sum : sum + _daysBetween(first, freeze.endsOn) + 1;
+      });
+      return _daysBetween(from, old.endsOn) + 1 - frozen;
+    }
+
+    final (days, daysLeft) = (daysFrom(old.startsOn), daysFrom(startsOn));
+    // Down to a whole birr, unless nothing was used.
+    final unused = daysLeft == days ? old.priceMinor : old.priceMinor * daysLeft ~/ days ~/ 100 * 100;
+    final paidLessUsed = old.paidMinor - (old.priceMinor - unused);
+    final credit = paidLessUsed > 0 ? paidLessUsed : 0;
+    final moved = credit > sale.priceMinor ? sale.priceMinor : credit;
+    final toGiveBack = credit - moved;
+    final stillOwed = paidLessUsed < 0 ? -paidLessUsed : 0;
+    final queued = [
+      for (final each in _sold)
+        if (each.memberId == old.memberId && each.cancelReason == null && each.startsOn.isAfter(old.endsOn)) each,
+    ];
+    // Booked classes the new plan doesn't include: a class pass that covers
+    // one keeps the place, while it has classes left.
+    final (kept, lost) = (<(_FakePlace, _FakeClassPass)>[], <(_FakeClass, _FakePlace)>[]);
+    final left = <_FakeClassPass, int>{};
+    for (final groupClass in _classes) {
+      if (groupClass.cancelReason != null || _started(groupClass) || groupClass.type != _spinning || plan.id == 3) continue;
+      for (final place in groupClass.places) {
+        if (place.memberId != old.memberId || place.status != 'booked' || place.pass != null) continue;
+        final pass = _passesFor(old.memberId, groupClass)
+            .where((pass) => left.putIfAbsent(pass, () => _passLeft(pass)) > 0)
+            .firstOrNull;
+        if (pass == null) {
+          lost.add((groupClass, place));
+        } else {
+          left[pass] = left[pass]! - 1;
+          kept.add((place, pass));
+        }
+      }
+    }
+
+    if (!making) {
+      return _json(200, {
+        'data': {
+          'membership_id': old.id,
+          'plan': {'id': plan.id, 'name': plan.name},
+          'starts_on': _iso(startsOn),
+          'ends_on': _iso(endsOn),
+          'list_price': _money(plan.priceMinor),
+          'price': _money(sale.priceMinor),
+          'unused': {
+            'days': days,
+            'days_left': daysLeft,
+            'visits': old.plan.visitLimit,
+            'visits_left': old.plan.visitLimit,
+            'value': _money(unused),
+          },
+          'credit': _money(moved),
+          'to_pay': _money(sale.priceMinor - moved),
+          'left_to_refund': _money(toGiveBack),
+          'still_owed': _money(stillOwed),
+          'can_make': toGiveBack == 0 || phone == staffPhone,
+          'memberships_moved': queued.length,
+          'places_cancelled': [
+            for (final (groupClass, _) in lost)
+              {
+                'class_id': groupClass.id,
+                'class_type': {'id': groupClass.type.id, 'name': groupClass.type.name},
+                'branch': {'id': groupClass.branchId, 'name': _branchNames[groupClass.branchId]},
+                'starts_at': _withOffset(groupClass.startsAt),
+              },
+          ],
+        },
+      });
+    }
+
+    if (toGiveBack > 0 && phone != staffPhone) {
+      return _refuse(
+        'plan_id',
+        'This change leaves ${_money(toGiveBack)['formatted']} to give back, so an owner or manager has to make it.',
+      );
+    }
+    final daysLater = _daysBetween(old.endsOn, endsOn);
+    for (final each in queued) {
+      each
+        ..startsOn = each.startsOn.add(Duration(days: daysLater))
+        ..endsOn = each.endsOn.add(Duration(days: daysLater));
+    }
+    final changed = _FakeMembership(
+      id: 200 + _sold.length,
+      memberId: old.memberId,
+      plan: plan,
+      startsOn: startsOn,
+      endsOn: endsOn,
+      priceMinor: sale.priceMinor,
+      owedMinor: sale.priceMinor - moved,
+      discountReason: sale.reason,
+    )..changedFrom = old;
+    if (moved > 0) {
+      for (final (due, type) in [(old, 'refund'), (changed, 'payment')]) {
+        _paid.add(
+          _receiptJson(
+            due,
+            id: 900 + _receipts,
+            number: 'R-${(++_receipts).toString().padLeft(6, '0')}',
+            amountMinor: moved,
+            method: 'plan_change',
+            paidOn: _iso(_todayDate),
+          )..['type'] = type,
+        );
+      }
+    }
+    old
+      ..changedTo = changed
+      ..unusedMinor = unused
+      ..owedMinor = stillOwed
+      ..leftToRefundMinor = toGiveBack
+      ..freezes.removeWhere((freeze) => !freeze.startsOn.isBefore(startsOn));
+    if (old.startsOn.isBefore(startsOn)) {
+      old.endsOn = startsOn.subtract(const Duration(days: 1));
+    } else {
+      old.cancelReason = 'Changed to ${plan.name}.';
+    }
+    _links.removeWhere((_, link) => link.due == old);
+    _sold.add(changed);
+    for (final (place, pass) in kept) {
+      place.pass = pass;
+    }
+    for (final (groupClass, place) in lost) {
+      _giveUpPlace(groupClass, place);
+    }
+    return _json(201, {'data': _membershipJson(changed, withMoney: true)});
+  }
+
+  /// Whole days from one day to another, whatever the clocks do between.
+  static int _daysBetween(DateTime from, DateTime to) =>
+      DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
+  /// Records money given back on a membership changed to another plan.
+  /// Owners and the accountant; cash comes off their drawer.
+  ResponseBody _giveBack(RequestOptions options, String phone, String gym, int membershipId) {
+    if (phone != staffPhone && phone != accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final membership = _sold.where((each) => each.id == membershipId).firstOrNull;
+    if (membership == null) return _json(404, {'message': 'Not found.'});
+    final body = _fields(options);
+    final amount = _minorOf(body['amount']);
+    if (amount == null || amount <= 0) return _refuse('amount', 'The amount must be more than zero.');
+    if (membership.changedTo == null) {
+      return _refuse('membership', 'Only a cancelled membership can be refunded. Cancel it first.');
+    }
+    if (amount > membership.leftToRefundMinor) {
+      return _refuse(
+        'amount',
+        membership.leftToRefundMinor == 0
+            ? 'Nothing is left to refund on this membership.'
+            : 'Only ${_money(membership.leftToRefundMinor)['formatted']} is left to refund on this membership.',
+      );
+    }
+    final reference = '${body['reference'] ?? ''}'.trim();
+    if (body['method'] != 'cash' && reference.isEmpty) {
+      return _refuse('reference', 'Enter the transaction number from the payment confirmation.');
+    }
+    final branch = _branches(phone, gym).where((branch) => branch['id'] == body['branch_id']).firstOrNull;
+    if (branch == null) return _refuse('branch_id', 'Choose the branch where the money was taken.');
+    membership.leftToRefundMinor -= amount;
+    final refund = _receiptJson(
+      membership,
+      id: 900 + _receipts,
+      number: 'R-${(++_receipts).toString().padLeft(6, '0')}',
+      amountMinor: amount,
+      method: '${body['method']}',
+      reference: reference.isEmpty ? null : reference,
+      paidOn: _iso(_todayDate),
+      branch: branch,
+    )..['type'] = 'refund';
+    _paid.add(refund);
+    if (body['method'] == 'cash') _addCash(phone, branch['id']! as int, -amount);
+    return _json(201, {'data': refund});
   }
 
   static String _iso(DateTime day) => day.toIso8601String().substring(0, 10);
@@ -774,10 +1007,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// Every payment, oldest first: one from before for each demo member
   /// (Tigist's brought in with the gym's members), then those taken here.
   late final _paid = <Map<String, Object?>>[
-    _receiptJson(_sold[0], id: 890, number: 'R-2026-0090', amountMinor: 50000, method: 'cash', paidOn: '2026-10-02'),
-    _receiptJson(_sold[1], id: 891, number: 'R-2026-0061', amountMinor: 150000, method: 'brought_in', paidOn: '2026-09-09'),
-    _receiptJson(_sold[2], id: 892, number: 'R-2026-0091', amountMinor: 150000, method: 'telebirr', reference: 'TB7781', paidOn: '2026-10-02'),
-    _receiptJson(_sold[3], id: 893, number: 'R-2026-0052', amountMinor: 400000, method: 'cash', paidOn: '2026-09-01'),
+    _receiptJson(_sold[0], id: 890, number: 'R-2026-0090', amountMinor: 50000, method: 'cash', paidOn: _iso(_inDays(-12))),
+    _receiptJson(_sold[1], id: 891, number: 'R-2026-0061', amountMinor: 150000, method: 'brought_in', paidOn: _iso(_inDays(-35))),
+    _receiptJson(_sold[2], id: 892, number: 'R-2026-0091', amountMinor: 150000, method: 'telebirr', reference: 'TB7781', paidOn: _iso(_inDays(-12))),
+    _receiptJson(_sold[3], id: 893, number: 'R-2026-0052', amountMinor: 400000, method: 'cash', paidOn: _iso(_inDays(-43))),
     _receiptJson(_otherDues[2], id: 894, number: 'R-2026-0070', amountMinor: 30000, method: 'cash', paidOn: _iso(_inDays(-40))),
     _receiptJson(_otherDues[0], id: 895, number: 'R-2026-0084', amountMinor: 300000, method: 'telebirr', reference: 'TB6120', paidOn: _iso(_inDays(-20))),
     _receiptJson(_otherDues[3], id: 896, number: 'R-2026-0096', amountMinor: 10000, method: 'cash', paidOn: _iso(_inDays(-12))),
@@ -2525,7 +2758,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
               deny: doorDeny,
               member: member,
               owedMinor: 0,
-              endsOn: '2026-11-01',
+              endsOn: _iso(_inDays(18)),
               scannedAt: at,
               serverDisagrees: disagrees,
               serverReasonCode: disagrees ? serverDeny : null,
@@ -3334,12 +3567,12 @@ final class FakeFrontDesk implements HttpClientAdapter {
     if (!payload.startsWith('GQ1:')) return _record(checkIn('CREDENTIAL_INVALID'));
     if (!_scanned.add(payload)) return _record(checkIn('CODE_ALREADY_USED'));
     if (payload.contains('EXPIRED')) {
-      return _record(checkIn('MEMBERSHIP_EXPIRED', member: _tigist, endsOn: '2026-10-08'));
+      return _record(checkIn('MEMBERSHIP_EXPIRED', member: _tigist, endsOn: _iso(_inDays(-6))));
     }
     if (payload.contains('OWES')) {
-      return _record(checkIn(null, member: _abebe, owedMinor: _owed(_abebe), endsOn: '2026-11-01'));
+      return _record(checkIn(null, member: _abebe, owedMinor: _owed(_abebe), endsOn: _iso(_inDays(18))));
     }
-    return _record(checkIn(null, member: _hana, endsOn: '2026-11-01'));
+    return _record(checkIn(null, member: _hana, endsOn: _iso(_inDays(18))));
   }
 
   ResponseBody _record(Map<String, Object?> checkIn) {
@@ -3535,7 +3768,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
         : {
             'id': 100 + (member['id']! as int),
             'plan': {'id': 2, 'name': 'Monthly'},
-            'starts_on': '2026-10-02',
+            'starts_on': _iso(_inDays(-12)),
             'ends_on': endsOn,
             'balance_due': _money(owedMinor ?? 0),
           },
@@ -4036,10 +4269,20 @@ final class _FakeMembership implements _Payable {
   @override
   final int memberId;
   final _FakePlan plan;
-  final DateTime startsOn;
+  DateTime startsOn;
   DateTime endsOn;
   final int priceMinor;
   final String? discountReason;
+
+  /// The one it was changed to partway through, or from (ADR 0078), what
+  /// the part not used was worth, and what is left to give back of it.
+  _FakeMembership? changedTo;
+  _FakeMembership? changedFrom;
+  int unusedMinor = 0;
+  int leftToRefundMinor = 0;
+
+  /// What was paid, less what moved to another plan or was given back.
+  int get paidMinor => priceMinor - unusedMinor - owedMinor + leftToRefundMinor;
   @override
   int owedMinor;
   final freezes = <_FakeFreeze>[];

@@ -54,6 +54,38 @@ void main() {
     expect(membershipFromJson({...membership(balanceMinor: 0), 'status': 'upcoming'}).status, MembershipStatus.pending);
   });
 
+  test('reads a change of plan from either side, and what is given back only then', () {
+    Map<String, Object?> etb(int birr) => {'amount_minor': birr * 100, 'currency': 'ETB', 'formatted': '…'};
+    Map<String, Object?> other(String name) => {
+      'id': 8,
+      'plan': {'id': 3, 'name': name},
+      'starts_on': '2026-10-14',
+      'ends_on': '2027-01-13',
+    };
+    final old = membershipFromJson({
+      ...membership(balanceMinor: 0),
+      'price': etb(1500),
+      'amount_paid': etb(600),
+      'changed_to': other('Quarterly'),
+      'changed_from': null,
+      'unused_value': etb(900),
+      'left_to_refund': etb(50),
+    });
+    expect((old.changedToPlan, old.changedFromPlan), ('Quarterly', null));
+    expect((old.charged?.amountMinor, old.leftToRefund?.amountMinor), (60000, 5000));
+
+    final cancelled = membershipFromJson({
+      ...membership(balanceMinor: 0),
+      'price': etb(1500),
+      'changed_to': null,
+      'changed_from': other('Monthly'),
+      'unused_value': null,
+      'left_to_refund': etb(1500),
+    });
+    expect((cancelled.changedToPlan, cancelled.changedFromPlan), (null, 'Monthly'));
+    expect((cancelled.charged?.amountMinor, cancelled.leftToRefund), (150000, null), reason: "a cancelled one's refund is the gym's call");
+  });
+
   test('reads the freeze days and each freeze, and finds the one covering today or coming next', () {
     final frozen = membershipFromJson({
       ...membership(balanceMinor: 0),
