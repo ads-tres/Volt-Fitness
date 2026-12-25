@@ -41,6 +41,8 @@ import '../../memberships/presentation/membership_sheet.dart';
 import '../../payments/presentation/agree_parts_sheet.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../../plans/presentation/sell_plan_sheet.dart';
+import '../../progress/data/desk_progress_repository.dart';
+import '../../progress/presentation/member_progress_tile.dart';
 import '../../referrals/data/desk_referrals_repository.dart';
 import '../../referrals/presentation/set_sender_sheet.dart';
 import '../../scan/data/check_in_repository.dart';
@@ -63,8 +65,8 @@ final memberHistoryProvider = FutureProvider.autoDispose.family<List<DeskMembers
 InvoiceQuery _invoicesOf(int memberId) => (memberId: memberId, filter: InvoiceFilter.all);
 
 /// One member in full: who they are, what they can do at the desk, and
-/// their memberships, training, class passes, invoices, payments and visits. Each part
-/// loads on its own, so one failing doesn't hide the others.
+/// their memberships, training, progress, class passes, invoices, payments and
+/// visits. Each part loads on its own, so one failing doesn't hide the others.
 class MemberPage extends ConsumerStatefulWidget {
   const MemberPage({super.key, required this.memberId});
 
@@ -85,10 +87,11 @@ class _MemberPageState extends ConsumerState<MemberPage> {
       ..invalidate(memberProfileProvider(_id))
       ..invalidate(memberHistoryProvider(_id))
       ..invalidate(memberTrainingProvider(_id))
+      ..invalidate(memberProgressProvider(_id))
       ..invalidate(memberClassPassesProvider(_id))
-      ..invalidate(deskInvoicesProvider(_invoicesOf(_id)));
-    unawaited(ref.read(memberPaymentsProvider(_id).notifier).refresh());
-    unawaited(ref.read(memberVisitsProvider(_id).notifier).refresh());
+      ..invalidate(deskInvoicesProvider(_invoicesOf(_id)))
+      ..invalidate(memberPaymentsProvider(_id))
+      ..invalidate(memberVisitsProvider(_id));
   }
 
   Future<void> _edit(DeskMemberProfile member) async {
@@ -163,6 +166,7 @@ class _MemberPageState extends ConsumerState<MemberPage> {
               _Actions(profile: value, checkingIn: _checkingIn, onCheckIn: _checkIn, onChanged: _reload),
               _Memberships(member: value, onChanged: _reload),
               _Training(memberId: _id, onChanged: _reload),
+              if (ref.watch(deskRolesProvider).mayTrackProgress) _Progress(memberId: _id),
               if (ref.watch(deskRolesProvider).maySeePayments) ...[
                 _ClassPasses(memberId: _id, onChanged: _reload),
                 _Invoices(memberId: _id, onChanged: _reload),
@@ -547,6 +551,34 @@ class _Training extends ConsumerWidget {
     };
     if (children.isEmpty) return const SizedBox.shrink();
     return _Section(title: context.l10n.trainingTitle, icon: Icons.fitness_center_rounded, children: children);
+  }
+}
+
+/// The member's measurements and goals; nothing when they aren't this staff
+/// member's to see: a trainer who doesn't train them, or a manager of
+/// another branch.
+class _Progress extends ConsumerWidget {
+  const _Progress({required this.memberId});
+
+  final int memberId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final child = switch (ref.watch(memberProgressProvider(memberId))) {
+      AsyncData(:final value) => MemberProgressTile(
+        key: const Key('member-progress'),
+        memberId: memberId,
+        overview: value,
+      ),
+      AsyncError(error: ForbiddenFailure()) => null,
+      AsyncError(:final error) => LoadFailedCard(
+        failure: error is Failure ? error : const UnexpectedFailure(),
+        onRetry: () => ref.invalidate(memberProgressProvider(memberId)),
+      ),
+      _ => null,
+    };
+    if (child == null) return const SizedBox.shrink();
+    return _Section(title: context.l10n.progressTitle, icon: Icons.monitor_weight_outlined, children: [child]);
   }
 }
 

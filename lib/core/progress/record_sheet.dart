@@ -4,28 +4,32 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/tokens.dart';
-import '../../../core/design/widgets/controls.dart';
-import '../../../core/errors/failure.dart';
-import '../../../core/errors/failure_messages.dart';
-import '../../../core/localization/l10n.dart';
-import '../../../core/time/clock.dart';
-import '../../../core/time/date_text.dart';
-import '../../../core/time/local_date.dart';
-import '../data/progress_repository.dart';
-import '../domain/progress.dart';
+import '../design/tokens.dart';
+import '../design/widgets/controls.dart';
+import '../errors/failure.dart';
+import '../errors/failure_messages.dart';
+import '../localization/l10n.dart';
+import '../time/clock.dart';
+import '../time/date_text.dart';
+import '../time/local_date.dart';
+import 'progress.dart';
+import 'progress_source.dart';
 
-/// Shows the sheet to record a day's measurements.
-Future<void> showRecordSheet(BuildContext context, ProgressOverview overview) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  backgroundColor: AppColors.surface,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-  builder: (context) => _RecordSheet(overview: overview),
-);
+/// Shows the sheet to record a day's measurements for [source]'s member.
+Future<void> showRecordSheet(BuildContext context, ProgressOverview overview, {required ProgressSource source}) {
+  // A message about the last change would cover the sheet's button.
+  ScaffoldMessenger.of(context).removeCurrentSnackBar();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
+    builder: (context) => _RecordSheet(overview: overview, source: source),
+  );
+}
 
-/// Weight first, then what the member measured before, open; the other
+/// Weight first, then what was measured before, open; the other
 /// measures under **More measures**.
 List<Measure> _leading(ProgressOverview overview) => [
   for (final measure in overview.measures)
@@ -33,9 +37,10 @@ List<Measure> _leading(ProgressOverview overview) => [
 ];
 
 class _RecordSheet extends ConsumerStatefulWidget {
-  const _RecordSheet({required this.overview});
+  const _RecordSheet({required this.overview, required this.source});
 
   final ProgressOverview overview;
+  final ProgressSource source;
 
   @override
   ConsumerState<_RecordSheet> createState() => _RecordSheetState();
@@ -92,8 +97,8 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
       _error = null;
     });
     try {
-      await ref.read(progressRepositoryProvider).record(takenOn: _day, values: _values, note: _note.text);
-      refreshProgress(ref);
+      await widget.source.repository.record(takenOn: _day, values: _values, note: _note.text);
+      widget.source.reload();
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(l10n.progressSaved)));
     } on ValidationFailure catch (failure) {
@@ -161,6 +166,13 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(l10n.progressRecord, style: textTheme.headlineSmall),
+              if (widget.source.memberName case final name?) ...[
+                const SizedBox(height: 6),
+                Text(
+                  l10n.deskProgressRecordHelp(name),
+                  style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+                ),
+              ],
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,

@@ -119,6 +119,7 @@ typedef DeskRoles = ({
   bool mayCloseCash,
   bool mayCheckCash,
   bool maySeeEveryonesCash,
+  bool mayTrackProgress,
 });
 
 final deskRolesProvider = Provider<DeskRoles>((ref) {
@@ -154,5 +155,8 @@ final deskRolesProvider = Provider<DeskRoles>((ref) {
     mayCloseCash: const {'owner', 'manager', 'accountant', 'receptionist'}.contains(role),
     mayCheckCash: role == 'owner' || role == 'manager',
     maySeeEveryonesCash: const {'owner', 'manager', 'accountant'}.contains(role),
+    // Members' measurements and goals are health data (ADR 0074): trainers
+    // see those they train, managers their branch's. The API tells which.
+    mayTrackProgress: const {'owner', 'manager', 'trainer'}.contains(role),
   );
 });

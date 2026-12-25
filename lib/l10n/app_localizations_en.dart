@@ -4262,4 +4262,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deskReferHelp =>
       'They share the link or the code, or a friend names them at the desk.';
+
+  @override
+  String get deskProgressWho =>
+      'Body measurements and goals, seen only by the member, their trainers, owners and managers.';
+
+  @override
+  String get deskProgressSee => 'See their progress';
+
+  @override
+  String get deskProgressEmpty =>
+      'Nothing measured yet. Goals start from the first measurements.';
+
+  @override
+  String get deskProgressNoGoals => 'No goals yet.';
+
+  @override
+  String deskProgressRecordHelp(String name) {
+    return 'Fill in what was measured for $name; leave the rest empty. A goal reached is marked and the member told.';
+  }
+
+  @override
+  String get deskProgressGoalHelp =>
+      'A target for one measure, from its latest value, by a day if you like. The member is told when a measurement reaches it.';
+
+  @override
+  String get deskProgressStopHelp =>
+      'The goal is no longer followed. It stays in the member\'s history.';
+
+  @override
+  String get deskProgressByMember => 'Recorded by the member';
+
+  @override
+  String get deskProgressGoalByMember => 'Set by the member';
 }

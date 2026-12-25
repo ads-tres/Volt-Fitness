@@ -4,27 +4,31 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/tokens.dart';
-import '../../../core/design/widgets/controls.dart';
-import '../../../core/errors/failure.dart';
-import '../../../core/errors/failure_messages.dart';
-import '../../../core/localization/l10n.dart';
-import '../../../core/time/clock.dart';
-import '../../../core/time/date_text.dart';
-import '../../../core/time/local_date.dart';
-import '../data/progress_repository.dart';
-import '../domain/progress.dart';
+import '../design/tokens.dart';
+import '../design/widgets/controls.dart';
+import '../errors/failure.dart';
+import '../errors/failure_messages.dart';
+import '../localization/l10n.dart';
+import '../time/clock.dart';
+import '../time/date_text.dart';
+import '../time/local_date.dart';
+import 'progress.dart';
+import 'progress_source.dart';
 
 /// Shows the sheet to set a goal for a measure already measured, which it
 /// starts from. One open goal a measure: those with one aren't offered.
-Future<void> showGoalSheet(BuildContext context, ProgressOverview overview) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  backgroundColor: AppColors.surface,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-  builder: (context) => _GoalSheet(overview: overview),
-);
+Future<void> showGoalSheet(BuildContext context, ProgressOverview overview, {required ProgressSource source}) {
+  // A message about the last change would cover the sheet's button.
+  ScaffoldMessenger.of(context).removeCurrentSnackBar();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
+    builder: (context) => _GoalSheet(overview: overview, source: source),
+  );
+}
 
 /// The measures a goal can be set for: measured, without an open goal.
 List<Measure> goalMeasures(ProgressOverview overview) => [
@@ -33,9 +37,10 @@ List<Measure> goalMeasures(ProgressOverview overview) => [
 ];
 
 class _GoalSheet extends ConsumerStatefulWidget {
-  const _GoalSheet({required this.overview});
+  const _GoalSheet({required this.overview, required this.source});
 
   final ProgressOverview overview;
+  final ProgressSource source;
 
   @override
   ConsumerState<_GoalSheet> createState() => _GoalSheetState();
@@ -84,8 +89,8 @@ class _GoalSheetState extends ConsumerState<_GoalSheet> {
       _error = null;
     });
     try {
-      await ref.read(progressRepositoryProvider).setGoal(measure: measure.key, target: target, byOn: _byOn);
-      refreshProgress(ref);
+      await widget.source.repository.setGoal(measure: measure.key, target: target, byOn: _byOn);
+      widget.source.reload();
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(l10n.progressGoalSet)));
     } on ValidationFailure catch (failure) {
@@ -126,6 +131,10 @@ class _GoalSheetState extends ConsumerState<_GoalSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(l10n.progressSetGoal, style: textTheme.headlineSmall),
+              if (widget.source.memberName != null) ...[
+                const SizedBox(height: 6),
+                Text(l10n.deskProgressGoalHelp, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+              ],
               const SizedBox(height: 16),
               if (options.isEmpty)
                 Text(

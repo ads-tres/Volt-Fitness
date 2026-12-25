@@ -21,6 +21,7 @@ import '../features/member/presentation/member_page.dart';
 import '../features/numbers/presentation/insights_page.dart';
 import '../features/numbers/presentation/numbers_page.dart';
 import '../features/desk/presentation/desk_page.dart';
+import '../features/progress/presentation/member_progress_page.dart';
 import '../features/scan/presentation/scan_page.dart';
 import '../features/shop/presentation/sale_page.dart';
 import '../features/shop/presentation/shop_page.dart';
@@ -95,6 +96,10 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/member/:id',
         builder: (context, state) => MemberPage(memberId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/member/:id/progress',
+        builder: (context, state) => MemberProgressPage(memberId: int.parse(state.pathParameters['id']!)),
       ),
       GoRoute(
         path: StaffRoutes.notificationSettings,
