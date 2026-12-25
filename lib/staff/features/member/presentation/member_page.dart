@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -40,6 +41,8 @@ import '../../memberships/presentation/membership_sheet.dart';
 import '../../payments/presentation/agree_parts_sheet.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../../plans/presentation/sell_plan_sheet.dart';
+import '../../referrals/data/desk_referrals_repository.dart';
+import '../../referrals/presentation/set_sender_sheet.dart';
 import '../../scan/data/check_in_repository.dart';
 import '../../scan/data/scan_outbox.dart';
 import '../../scan/domain/desk_check_in.dart';
@@ -166,6 +169,7 @@ class _MemberPageState extends ConsumerState<MemberPage> {
                 _Payments(memberId: _id),
               ],
               _Visits(memberId: _id),
+              _ReferAFriend(member: value, onChanged: _reload),
               _Details(profile: value),
             ],
             AsyncError(:final error) => [
@@ -688,6 +692,95 @@ class _Visits extends ConsumerWidget {
             subtitle: Text([?visit.branchName, if (!visit.letIn) deskReason(l10n, visit.reasonCode)].join(' · ')),
           ),
         ...pagedFooter(context, visits, notifier.loadMore, notifier.refresh),
+      ],
+    );
+  }
+}
+
+/// Refer a friend (the API's ADR 0076): the member's invite code, who sent
+/// them, and the friends they sent. Shown while the gym gives something for
+/// it, or once there is something to show.
+class _ReferAFriend extends ConsumerWidget {
+  const _ReferAFriend({required this.member, required this.onChanged});
+
+  final DeskMemberProfile member;
+  final VoidCallback onChanged;
+
+  Future<void> _setSender(BuildContext context) async {
+    final name = await showSetSenderSheet(context, member);
+    if (name == null || !context.mounted) return;
+    onChanged();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.deskSenderSet(name, member.name))));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final code = member.inviteCode;
+    final friends = member.friends;
+    final shown = member.sentBy != null || friends.sent > 0 || (ref.watch(referAFriendOnProvider).value ?? false);
+    if (code == null || !shown) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final dates = ref.watch(dateTextProvider);
+    // Only until their first plan; the API refuses it afterwards.
+    final isNew = ref.watch(memberHistoryProvider(member.id)).value?.every((plan) => !plan.isRealPlan) ?? false;
+
+    Widget row(String key, String label, String value, {Widget? trailing, VoidCallback? onTap}) => ListTile(
+      key: Key(key),
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: Text(label, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+      subtitle: Text(value, style: textTheme.bodyLarge),
+      trailing: trailing,
+      onTap: onTap,
+    );
+
+    return _Section(
+      title: l10n.referTitle,
+      icon: Icons.card_giftcard_rounded,
+      children: [
+        Text(l10n.deskReferHelp, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+        row(
+          'invite-code',
+          l10n.deskInviteCode,
+          code,
+          trailing: IconButton(
+            key: const Key('copy-invite-code'),
+            tooltip: l10n.referCopyCode,
+            onPressed: () {
+              unawaited(Clipboard.setData(ClipboardData(text: code)));
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(l10n.referCopied)));
+            },
+            icon: const Icon(Icons.copy_rounded, size: 18),
+          ),
+        ),
+        if (member.sentBy case final sentBy?)
+          row(
+            'member-sent-by',
+            l10n.leadSentBy,
+            [sentBy.name, if (sentBy.on case final day?) dates.date(day)].join(' · '),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => context.push(StaffRoutes.member(sentBy.id)),
+          )
+        else
+          row('member-sent-by', l10n.leadSentBy, l10n.deskSentByNobody),
+        row('friends-sent', l10n.deskFriendsSent, l10n.deskFriendsCounts(friends.sent, friends.joined)),
+        row('codes-earned', l10n.referEarned, '${friends.rewarded}'),
+        if (member.sentBy == null && isNew && ref.watch(deskRolesProvider).mayAddMembers)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const Key('set-sender'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+              onPressed: () => _setSender(context),
+              icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+              label: Text(l10n.deskSetSender),
+            ),
+          ),
       ],
     );
   }

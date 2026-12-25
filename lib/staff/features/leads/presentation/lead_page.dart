@@ -96,6 +96,7 @@ class LeadPage extends ConsumerWidget {
       final outcome = await showNewMemberSheet(
         context,
         filledIn: NewMember(fullName: lead.name, phone: typedPhone, email: lead.email ?? ''),
+        leadSentBy: lead.referredBy?.name,
       );
       if (!context.mounted) return;
       if (outcome?.added case final added?) {

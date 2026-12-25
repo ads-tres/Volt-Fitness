@@ -37,6 +37,8 @@ String? notificationRoute(String type, Map<String, String> data) => switch (topi
     (null, null) => AppRoutes.payments,
   },
   NotificationTopic.visits => AppRoutes.visits,
+  // The member's codes are offered where they pay.
+  _ when isAboutTheirCodes(type) => AppRoutes.payments,
   NotificationTopic.announcements || null => null,
 };
 

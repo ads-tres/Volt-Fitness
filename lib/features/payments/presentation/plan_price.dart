@@ -8,7 +8,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/locale_controller.dart';
-import '../../../core/money/money.dart';
+import '../../../core/money/discount_text.dart';
 import '../../../core/time/date_text.dart';
 import '../data/billing_repository.dart';
 import '../domain/billing.dart';
@@ -164,7 +164,7 @@ class _PromoCodeFieldState extends ConsumerState<PromoCodeField> {
                 label: Text(
                   [
                     code.code,
-                    l10n.promoOff(promoDiscountText(code, languageCode)),
+                    l10n.promoOff(discountText(code.discount, languageCode)),
                     if (code.endsOn case final endsOn?) l10n.promoUntil(dates.dayMonth(endsOn)),
                   ].join(' · '),
                 ),
@@ -210,12 +210,4 @@ class _PromoCodeFieldState extends ConsumerState<PromoCodeField> {
       ],
     );
   }
-}
-
-/// "15%", or an amount off such as "200" as "200.00 ETB".
-String promoDiscountText(MemberPromoCode code, String languageCode) {
-  final discount = code.discount.trim();
-  if (code.isPercent) return discount;
-  final minor = ((double.tryParse(discount.replaceAll(',', '')) ?? 0) * 100).round();
-  return Money(minor, 'ETB').format(languageCode);
 }

@@ -23,6 +23,7 @@ import '../../notifications/presentation/notification_bell.dart';
 import '../../notifications/presentation/push_permission_card.dart';
 import '../../payments/presentation/payments_page.dart';
 import '../../progress/presentation/progress_card.dart';
+import '../../referrals/presentation/refer_card.dart';
 import '../data/dashboard_repository.dart';
 import 'membership_gauge.dart';
 
@@ -140,6 +141,8 @@ class HomePage extends ConsumerWidget {
                   ),
                 for (final visit in dashboard?.recentVisits.take(3) ?? const <Never>[])
                   Padding(padding: const EdgeInsets.only(bottom: 12), child: VisitCard(visit: visit)),
+                // Only while the gym gives something for a friend.
+                if (dashboard != null) const ReferCard(),
               ],
               const SizedBox(height: 16),
               SectionHeader(l10n.yourGym),

@@ -30,6 +30,7 @@ import '../features/training/presentation/training_page.dart';
 import '../features/gyms/presentation/branches_page.dart';
 import '../features/profile/presentation/devices_page.dart';
 import '../features/profile/presentation/profile_page.dart';
+import '../features/referrals/presentation/refer_page.dart';
 import '../features/shell/presentation/app_shell.dart';
 import 'routes.dart';
 
@@ -106,6 +107,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(path: 'visits', builder: (context, state) => const VisitsPage()),
                   GoRoute(path: 'notifications', builder: (context, state) => const NotificationsPage()),
                   GoRoute(path: 'progress', builder: (context, state) => const ProgressPage()),
+                  GoRoute(path: 'refer', builder: (context, state) => const ReferPage()),
                 ],
               ),
             ],

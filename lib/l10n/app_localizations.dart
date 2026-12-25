@@ -6682,6 +6682,227 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A part is late, so only an owner or manager can agree new dates.'**
   String get deskPartsLateOwners;
+
+  /// No description provided for @referTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refer a friend'**
+  String get referTitle;
+
+  /// No description provided for @referCardBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'You get {reward} off, and your friend {welcome}.'**
+  String referCardBoth(String reward, String welcome);
+
+  /// No description provided for @referCardYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Get {reward} off when a friend joins.'**
+  String referCardYou(String reward);
+
+  /// No description provided for @referCardFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend gets {welcome} off.'**
+  String referCardFriend(String welcome);
+
+  /// No description provided for @referYouGet.
+  ///
+  /// In en, this message translates to:
+  /// **'You get'**
+  String get referYouGet;
+
+  /// No description provided for @referFriendGets.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend gets'**
+  String get referFriendGets;
+
+  /// No description provided for @referYouGetWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'A code, once your friend\'s first plan is paid in full. It is for memberships, training and class passes, and lasts {days} days.'**
+  String referYouGetWhen(int days);
+
+  /// No description provided for @referFriendGetsWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'A code, when the gym registers them. It is for a membership, and lasts {days} days.'**
+  String referFriendGetsWhen(int days);
+
+  /// No description provided for @referYourCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Your invite code'**
+  String get referYourCode;
+
+  /// No description provided for @referHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your link, or have your friend give this code at the front desk.'**
+  String get referHow;
+
+  /// No description provided for @referCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the code'**
+  String get referCopyCode;
+
+  /// No description provided for @referCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link'**
+  String get referCopyLink;
+
+  /// No description provided for @referCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get referCopied;
+
+  /// No description provided for @referShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your link'**
+  String get referShare;
+
+  /// No description provided for @referShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'I train at {gym}. Come and join me: {link}\nOr give my code at the front desk: {code}'**
+  String referShareText(String gym, String link, String code);
+
+  /// No description provided for @referShareTextOff.
+  ///
+  /// In en, this message translates to:
+  /// **'I train at {gym}. Join with my link and get {discount} off a membership: {link}\nOr give my code at the front desk: {code}'**
+  String referShareTextOff(
+    String gym,
+    String discount,
+    String link,
+    String code,
+  );
+
+  /// No description provided for @referYourFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friends'**
+  String get referYourFriends;
+
+  /// No description provided for @referInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get referInvited;
+
+  /// No description provided for @referJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get referJoined;
+
+  /// No description provided for @referEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes earned'**
+  String get referEarned;
+
+  /// No description provided for @referSeeCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'See your codes'**
+  String get referSeeCodes;
+
+  /// No description provided for @referOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{gym} isn\'t giving anything for inviting friends right now.'**
+  String referOff(String gym);
+
+  /// No description provided for @deskInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get deskInviteCode;
+
+  /// No description provided for @deskSentByNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get deskSentByNobody;
+
+  /// No description provided for @deskSentByHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The member who sent them, if one did. Search by invite code, name or phone.'**
+  String get deskSentByHelp;
+
+  /// No description provided for @deskSentBySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code, name or phone'**
+  String get deskSentBySearch;
+
+  /// No description provided for @deskSentByTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who sent them?'**
+  String get deskSentByTitle;
+
+  /// No description provided for @deskUseInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the invite code {code}'**
+  String deskUseInviteCode(String code);
+
+  /// No description provided for @deskSentByCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The member with the code {code}'**
+  String deskSentByCode(String code);
+
+  /// No description provided for @deskSentByClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody sent them'**
+  String get deskSentByClear;
+
+  /// No description provided for @deskFriendsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends they sent'**
+  String get deskFriendsSent;
+
+  /// No description provided for @deskFriendsCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{sent} sent, {joined} joined'**
+  String deskFriendsCounts(int sent, int joined);
+
+  /// No description provided for @deskSetSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Set who sent them'**
+  String get deskSetSender;
+
+  /// No description provided for @deskSetSenderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The member who told {name} about the gym. Set it before their first plan; it can\'t be changed afterwards.'**
+  String deskSetSenderBody(String name);
+
+  /// No description provided for @deskSenderSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{member} sent {friend}.'**
+  String deskSenderSet(String member, String friend);
+
+  /// No description provided for @deskReferHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'They share the link or the code, or a friend names them at the desk.'**
+  String get deskReferHelp;
 }
 
 class _AppLocalizationsDelegate

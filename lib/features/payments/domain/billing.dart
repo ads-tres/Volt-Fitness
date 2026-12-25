@@ -75,8 +75,6 @@ final class MemberPromoCode {
     PromoKind.training => coversTraining,
     PromoKind.classPasses => coversClassPasses,
   };
-
-  bool get isPercent => discount.trim().endsWith('%');
 }
 
 enum InvoiceStatus { open, paid, voided, unknown }

@@ -4062,4 +4062,144 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get deskPartsLateOwners =>
       'የመክፈያ ጊዜው ያለፈ ዙር አለ፤ ስለዚህ አዲስ ቀኖችን መስማማት የሚችሉት ባለቤት ወይም ሥራ አስኪያጅ ብቻ ናቸው።';
+
+  @override
+  String get referTitle => 'ጓደኛ ይጋብዙ';
+
+  @override
+  String referCardBoth(String reward, String welcome) {
+    return 'እርስዎ $reward፣ ጓደኛዎ ደግሞ $welcome ቅናሽ ያገኛሉ።';
+  }
+
+  @override
+  String referCardYou(String reward) {
+    return 'ጓደኛዎ አባል ሲሆን $reward ቅናሽ ያገኛሉ።';
+  }
+
+  @override
+  String referCardFriend(String welcome) {
+    return 'ጓደኛዎ $welcome ቅናሽ ያገኛል።';
+  }
+
+  @override
+  String get referYouGet => 'እርስዎ የሚያገኙት';
+
+  @override
+  String get referFriendGets => 'ጓደኛዎ የሚያገኘው';
+
+  @override
+  String referYouGetWhen(int days) {
+    return 'የጓደኛዎ የመጀመሪያ ዕቅድ ሙሉ በሙሉ ሲከፈል ኮድ ያገኛሉ። ለአባልነት፣ ለግል ስልጠና እና ለቡድን ስልጠና ካርድ ያገለግላል፤ ለ$days ቀን ይቆያል።';
+  }
+
+  @override
+  String referFriendGetsWhen(int days) {
+    return 'ጂሙ ሲመዘግባቸው ኮድ ያገኛሉ። ለአባልነት ያገለግላል፤ ለ$days ቀን ይቆያል።';
+  }
+
+  @override
+  String get referYourCode => 'የግብዣ ኮድዎ';
+
+  @override
+  String get referHow => 'ሊንክዎን ያጋሩ፣ ወይም ጓደኛዎ ይህን ኮድ በመስተንግዶ እንዲናገር ያድርጉ።';
+
+  @override
+  String get referCopyCode => 'ኮዱን ይቅዱ';
+
+  @override
+  String get referCopyLink => 'ሊንኩን ይቅዱ';
+
+  @override
+  String get referCopied => 'ተቀድቷል';
+
+  @override
+  String get referShare => 'ሊንክዎን ያጋሩ';
+
+  @override
+  String referShareText(String gym, String link, String code) {
+    return 'በ$gym ስፖርት እሰራለሁ። እርስዎም ይቀላቀሉ፦ $link\nወይም ይህን የግብዣ ኮዴን በመስተንግዶ ይናገሩ፦ $code';
+  }
+
+  @override
+  String referShareTextOff(
+    String gym,
+    String discount,
+    String link,
+    String code,
+  ) {
+    return 'በ$gym ስፖርት እሰራለሁ። በዚህ ሊንክ ተመዝግበው በአባልነት ላይ $discount ቅናሽ ያግኙ፦ $link\nወይም ይህን የግብዣ ኮዴን በመስተንግዶ ይናገሩ፦ $code';
+  }
+
+  @override
+  String get referYourFriends => 'ጓደኞችዎ';
+
+  @override
+  String get referInvited => 'የተጋበዙ';
+
+  @override
+  String get referJoined => 'አባል የሆኑ';
+
+  @override
+  String get referEarned => 'ያገኟቸው ኮዶች';
+
+  @override
+  String get referSeeCodes => 'ኮዶችዎን ይመልከቱ';
+
+  @override
+  String referOff(String gym) {
+    return '$gym በአሁኑ ጊዜ ጓደኛ ለመጋበዝ ቅናሽ አይሰጥም።';
+  }
+
+  @override
+  String get deskInviteCode => 'የግብዣ ኮድ';
+
+  @override
+  String get deskSentByNobody => 'ማንም';
+
+  @override
+  String get deskSentByHelp => 'የጋበዛቸው አባል ካለ። በግብዣ ኮድ፣ በስም ወይም በስልክ ይፈልጉ።';
+
+  @override
+  String get deskSentBySearch => 'የግብዣ ኮድ፣ ስም ወይም ስልክ';
+
+  @override
+  String get deskSentByTitle => 'ማን ጋበዛቸው?';
+
+  @override
+  String deskUseInviteCode(String code) {
+    return 'በግብዣ ኮድ $code መዝግብ';
+  }
+
+  @override
+  String deskSentByCode(String code) {
+    return 'የግብዣ ኮዱ $code የሆነው አባል';
+  }
+
+  @override
+  String get deskSentByClear => 'ማንም አልጋበዛቸውም';
+
+  @override
+  String get deskFriendsSent => 'የጋበዟቸው ጓደኞች';
+
+  @override
+  String deskFriendsCounts(int sent, int joined) {
+    return '$sent ተጋብዘዋል፣ $joined አባል ሆነዋል';
+  }
+
+  @override
+  String get deskSetSender => 'የጋበዛቸውን መዝግብ';
+
+  @override
+  String deskSetSenderBody(String name) {
+    return 'ስለ ጂሙ ለ$name የነገረው አባል። ከመጀመሪያ ዕቅዳቸው በፊት ይመዝግቡ፤ ከዚያ በኋላ ሊቀየር አይችልም።';
+  }
+
+  @override
+  String deskSenderSet(String member, String friend) {
+    return '$member $friendን ጋብዘዋል።';
+  }
+
+  @override
+  String get deskReferHelp =>
+      'ሊንኩን ወይም ኮዱን ያጋራሉ፣ ወይም ጓደኛው በመስተንግዶ ስማቸውን ይናገራል።';
 }
