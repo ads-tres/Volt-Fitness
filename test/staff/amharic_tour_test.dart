@@ -356,6 +356,64 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('the desk shop fits in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+
+      Future<void> openPage(String name, String route) async {
+        router(tester).go(StaffRoutes.today);
+        await tester.pumpAndSettle();
+        errors.screen = name;
+        router(tester).go(route);
+        await tester.pumpAndSettle();
+      }
+
+      await openPage('shop sales', StaffRoutes.shop);
+      errors.screen = 'sell products';
+      await tapInView(tester, find.byKey(const Key('sell-products')));
+      for (final id in [1, 2, 2]) {
+        await tapInView(tester, find.byKey(Key('product-$id')));
+      }
+      errors.screen = 'choose who buys';
+      await tapInView(tester, find.byKey(const Key('choose-buyer')));
+      await tester.enterText(find.byKey(const Key('pick-member-search')), 'hana');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pick-member-3')));
+      await tester.pumpAndSettle();
+      errors.screen = 'sell products to a member';
+      await tapInView(tester, find.text(am.payTelebirr));
+      await tapInView(tester, find.byKey(const Key('save-sale')));
+      await tapInView(tester, find.text(am.shopPayLater));
+      await tapInView(tester, find.byKey(const Key('save-sale')));
+      errors.screen = 'a sale on an invoice';
+      await tapInView(tester, find.byKey(const Key('sale-953')));
+      await tapInView(tester, find.byKey(const Key('void-sale')));
+      await closeTop(tester);
+      await openPage('a sale to a walk-in', StaffRoutes.shopSale(951));
+      await scrollToEnd(tester);
+      await openPage('a voided sale', StaffRoutes.shopSale(952));
+      await scrollToEnd(tester);
+
+      await openPage('stock', StaffRoutes.shop);
+      await tester.tap(find.text(am.shopStock));
+      await tester.pumpAndSettle();
+      errors.screen = 'receive a delivery';
+      await tapInView(tester, find.byKey(const Key('receive-delivery')));
+      await tapInView(tester, find.byKey(const Key('save-delivery')));
+      await closeTop(tester);
+      errors.screen = 'count stock';
+      await tapInView(tester, find.byKey(const Key('count-stock-4')));
+      await tester.enterText(find.byKey(const Key('stock-counted')), '9');
+      await tester.pumpAndSettle();
+      expect(find.text(am.shopCountOver(8)), findsOneWidget);
+      await closeTop(tester);
+      errors.expectNoOverflow();
+    });
+
     testWidgets('leads and free trials fit in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       await startDesk(tester, language: 'am', textScale: textScale);
