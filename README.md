@@ -480,6 +480,47 @@ class-passes`). The member page lists the member's passes with the classes
 left to book (`GET class-passes?member_id=`, not for trainers); one can be
 paid, and owners and managers can cancel it with a reason.
 
+**Personal training.** **Personal training** in the menu (the gym platform's
+ADR 0052) has two tabs. **Sessions** shows a day's sessions, today first
+(`GET training-sessions`), under those members asked for in the app and
+above those of the last two weeks nobody marked:
+
+- **Asked for in the app:** **Confirm**, or **Decline**, which tells the
+  member to ask for another time.
+- **Once it has started:** **Mark done** or **Mark no-show**. Either uses a
+  session and can't be taken back, so the desk asks first. The buttons show
+  by themselves when the session starts.
+- The ✕ cancels a session, which goes back to the training.
+
+**Members' training** lists the training running or still to start (`GET
+training-packs`). A training opens from there, from a session, from the
+member page or from a message. It shows the sessions used, booked and left,
+what is paid and owed, and every session. **Book a session** takes a length,
+a day and one of the trainer's free times (`GET
+training-packs/{id}/free-times`, ADR 0054), and books it straight away; the
+member is told. What is owed can be paid there, and owners and managers can
+cancel the training with a reason.
+
+**Sell training** is on the member page: a package on sale at the branch, a
+trainer, the first day and the price, as for class passes, and then the
+payment sheet (`POST training-packs`). Owners and managers choose from every
+trainer at the branch (`GET staff`). The API lists the staff to nobody else,
+so receptionists choose from the trainers with training, or a class in the
+next week, at the branch.
+
+The clock at the top opens **Trainer hours**: the week a trainer works,
+which owners and managers set (`PUT trainers/{id}/hours`), and their time
+off ahead. Adding time off says first how many sessions it cancels. A
+trainer sees **My hours**, and adds their own time off.
+
+Trainers see only their own training, without its money, and book, mark and
+answer its sessions; accountants look without changing anything. The API
+doesn't say which branch a session is at, so staff of several branches see
+the sessions of all of them. Messages about a session asked for or cancelled
+in the app, and about a new client, open the training, and **Personal
+training** is in the notification choices. The packages, trainers' pay and
+refunds stay in the staff panel.
+
 **Selling plans.** Every member in Desk search has **Sell a plan**, and a
 member turned away for an ended plan, no plan or used-up visits gets
 **Renew** on the result. The sheet lists the gym's plans (`GET plans`) with
@@ -508,10 +549,11 @@ page** on a check-in result, opens everything about them in one place:
 - **Header:** their photo (tap to take or remove), phone (tap to call),
   status and plan, discount group, what they owe, and when they joined.
 - **Actions:** **Check in**, **Take payment**, **Sell a plan**, **Sell
-  class pass**, **Raise invoice** and **Membership**, as their role allows.
-- **Lists:** every membership with its freezes, their class passes, their
-  invoices, their payments and what each was for (`GET
-  payments?member_id=`, not for trainers) and their visits (`GET
+  training**, **Sell class pass**, **Raise invoice** and **Membership**, as
+  their role allows.
+- **Lists:** every membership with its freezes, their personal training,
+  their class passes, their invoices, their payments and what each was for
+  (`GET payments?member_id=`, not for trainers) and their visits (`GET
   check-ins?member_id=`), each 25 at a time with **Load more**.
 - **Details:** gender, birthday, email, emergency contact and message
   language.
@@ -582,7 +624,7 @@ the API's shapes, as the member app's fake does
 | Demo Gym, both branches         | `0911 00 00 01` | `password` |
 | Two gyms (Demo Gym, Bole Fitness) | `0911 00 00 02` | `password` |
 | Accountant at Demo Gym (can't add members) | `0911 00 00 03` | `password` |
-| Trainer at Demo Gym (Dawit, who teaches Spinning) | `0911 00 00 04` | `password` |
+| Trainer at Demo Gym (Dawit, who trains Meron and teaches Spinning) | `0911 00 00 04` | `password` |
 | Wrong password                  | any of these    | anything else |
 
 | Scanned code                    | Answer                                  |
@@ -597,9 +639,10 @@ desk decides from the fake's signed door list (Abebe let in, Tigist's plan
 ended, Hana with one visit left at Main Branch); turn it off and the scans
 are sent.
 
-Each gym's inbox starts with one unread message of each kind, and the
-choices start with push on and SMS off. Numbers counts the check-ins made
-in the fake; the owner sees money, the two-gyms receptionist doesn't.
+Each gym's inbox starts with one unread message of each kind (Dawit's also
+has a session asked for), and the choices start with push on and SMS off.
+Numbers counts the check-ins made in the fake; the owner sees money, the
+two-gyms receptionist doesn't.
 
 At the desk, search finds Abebe (owes 1,000 ETB), Tigist (turned away, plan
 ended), Hana, and Meron, whose plan is paid but who owes 3,050 ETB on
@@ -609,7 +652,13 @@ locker, a towel and a day guest. Every day at Main Branch has Yoga at 07:00
 Meron waiting; tomorrow's Yoga is cancelled. Spinning is only in the 3 months
 plan, so anyone else needs a class pass: a drop-in (250 ETB), 5 classes
 (1,000 ETB) or 10 Spinning (1,800 ETB, Main Branch only). Meron has 3 of 5
-classes left. Nobody has a photo until one is taken; the fake keeps it
+classes left. Meron also trains with Dawit, 4 of 10 sessions left to book:
+yesterday's session and today's at 08:00 are to be marked, one is booked for
+tomorrow at 16:00, and one the day after was asked for in the app. Hana has 5
+sessions with Sara, one of them today at 17:00. Dawit works weekdays 07:00
+to 11:00 and 15:00 to 19:00 and Saturday mornings, with three days off in
+three weeks; Sara has no set hours. The packages are 5 sessions (3,000 ETB)
+and 10 (5,000 ETB). Nobody has a photo until one is taken; the fake keeps it
 until the app restarts and refuses one over 5 MB. Abebe's 1,000 ETB can be
 paid in parts, with receipts from R-000001. Demo Gym has Chapa connected, so
 pay links work and a second text within 5 minutes is refused; Bole Fitness
