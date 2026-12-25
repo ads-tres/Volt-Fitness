@@ -5,10 +5,13 @@ import 'paged_list.dart';
 
 /// Someone on the gym's staff.
 final class DeskStaffMember {
-  const DeskStaffMember({required this.id, required this.name, required this.role, this.branches});
+  const DeskStaffMember({required this.id, required this.name, required this.role, this.phone, this.branches});
 
   final int id;
   final String name;
+
+  /// E.164.
+  final String? phone;
 
   /// `owner`, `manager`, `receptionist`, `trainer` or `accountant`.
   final String role;
@@ -30,6 +33,7 @@ Future<List<DeskStaffMember>> readStaff(ApiClient api, DeskSession session) asyn
         id: json.field<int>('id'),
         name: json.field<String>('name'),
         role: json.optional<String>('role') ?? '',
+        phone: json.optional<String>('phone'),
         branches: (json.optional<bool>('works_at_all_branches') ?? false)
             ? null
             : [

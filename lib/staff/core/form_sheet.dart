@@ -1,16 +1,10 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/design/tokens.dart';
-import '../../../../core/design/widgets/controls.dart';
-import '../../../../core/localization/l10n.dart';
-import '../../../../core/time/clock.dart';
-import '../../../../core/time/date_text.dart';
-import '../../../../core/time/local_date.dart';
-import '../../../core/day_field.dart';
+import '../../core/design/tokens.dart';
+import '../../core/design/widgets/controls.dart';
 
-/// Opens [sheet], a [LeadSheet], over the page.
-Future<T?> showLeadSheet<T>(BuildContext context, Widget sheet) {
+/// Opens [sheet], a [FormSheet], over the page.
+Future<T?> showFormSheet<T>(BuildContext context, Widget sheet) {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
   return showModalBottomSheet<T>(
     context: context,
@@ -23,11 +17,12 @@ Future<T?> showLeadSheet<T>(BuildContext context, Widget sheet) {
   );
 }
 
-/// The frame of a sheet about a lead: what it does, its fields, what was
-/// refused, and the button that does it, with the key `save-lead`.
-class LeadSheet extends StatelessWidget {
-  const LeadSheet({
+/// The frame of a sheet with a form: what it does, its fields, what was
+/// refused, and the button that does it, with the key `save-{name}`.
+class FormSheet extends StatelessWidget {
+  const FormSheet({
     super.key,
+    required this.name,
     required this.title,
     required this.body,
     required this.saveLabel,
@@ -37,6 +32,7 @@ class LeadSheet extends StatelessWidget {
     this.error,
   });
 
+  final String name;
   final String title;
   final String body;
   final String saveLabel;
@@ -66,7 +62,7 @@ class LeadSheet extends StatelessWidget {
             ],
             const SizedBox(height: 20),
             PrimaryButton(
-              key: const Key('save-lead'),
+              key: Key('save-$name'),
               label: saveLabel,
               isLoading: isSaving,
               onPressed: isSaving ? null : onSave,
@@ -78,10 +74,10 @@ class LeadSheet extends StatelessWidget {
   }
 }
 
-/// A titled choice of one of [options] in a lead's sheet, with what was
-/// refused about it.
-class LeadChoice<T> extends StatelessWidget {
-  const LeadChoice({
+/// A titled choice of one of [options] in a form, with what was refused
+/// about it.
+class FormChoice<T> extends StatelessWidget {
+  const FormChoice({
     super.key,
     required this.title,
     required this.options,
@@ -119,58 +115,6 @@ class LeadChoice<T> extends StatelessWidget {
           ],
         ),
         if (error case final error?) Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-      ],
-    );
-  }
-}
-
-/// The next day to follow a lead up, from today on, or none.
-class FollowUpDayField extends ConsumerWidget {
-  const FollowUpDayField({super.key, required this.day, required this.onChanged, this.help, this.error});
-
-  final LocalDate? day;
-
-  /// Null while saving.
-  final ValueChanged<LocalDate?>? onChanged;
-  final String? help;
-  final String? error;
-
-  Future<void> _pick(BuildContext context, WidgetRef ref) async {
-    final today = ref.read(todayProvider);
-    final chosen = day;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: (chosen == null || chosen.compareTo(today) < 0 ? today : chosen).toDateTime(),
-      firstDate: today.toDateTime(),
-      lastDate: today.addDays(365).toDateTime(),
-    );
-    if (picked != null) onChanged?.call(LocalDate.of(picked));
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.leadFollowUpOn, style: textTheme.titleSmall),
-        const SizedBox(height: 6),
-        DayField(
-          key: const Key('lead-follow-up'),
-          text: day == null ? l10n.leadNoDay : ref.watch(dateTextProvider).weekdayDate(day!),
-          hasError: error != null,
-          onTap: onChanged == null ? null : () => _pick(context, ref),
-          clearTooltip: l10n.leadNoDay,
-          onClear: day == null || onChanged == null ? null : () => onChanged!(null),
-        ),
-        if (error ?? help case final note?) ...[
-          const SizedBox(height: 6),
-          Text(
-            note,
-            style: textTheme.bodySmall?.copyWith(color: error == null ? AppColors.textSecondary : AppColors.danger),
-          ),
-        ],
       ],
     );
   }

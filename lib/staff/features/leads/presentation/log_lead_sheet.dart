@@ -6,15 +6,16 @@ import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
+import '../../../core/form_sheet.dart';
 import '../data/desk_leads_repository.dart';
 import '../domain/desk_lead.dart';
-import 'lead_sheet.dart';
+import 'follow_up_day_field.dart';
 import 'lead_text.dart';
 
 /// Logs a call, a visit or a note about [lead], and the next day to follow
 /// them up. True once it is logged.
 Future<bool> showLogLeadSheet(BuildContext context, DeskLead lead) async =>
-    await showLeadSheet<bool>(context, _LogLeadSheet(lead: lead)) ?? false;
+    await showFormSheet<bool>(context, _LogLeadSheet(lead: lead)) ?? false;
 
 class _LogLeadSheet extends ConsumerStatefulWidget {
   const _LogLeadSheet({required this.lead});
@@ -60,7 +61,8 @@ class _LogLeadSheetState extends ConsumerState<_LogLeadSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return LeadSheet(
+    return FormSheet(
+      name: 'lead',
       title: l10n.leadLog,
       body: l10n.leadLogBody(widget.lead.name),
       saveLabel: l10n.leadLogSave,
@@ -68,7 +70,7 @@ class _LogLeadSheetState extends ConsumerState<_LogLeadSheet> {
       onSave: _save,
       error: _error,
       children: [
-        LeadChoice<LeadNoteKind>(
+        FormChoice<LeadNoteKind>(
           title: l10n.leadLogWhat,
           options: [for (final kind in LeadNoteKind.logged) (kind, leadNoteName(l10n, kind))],
           selected: _kind,

@@ -29,20 +29,20 @@ void main() {
     await openCash(tester);
 
     final main = find.byKey(const Key('close-1'));
-    expect(find.descendant(of: main, matching: find.text('You should have 2,000.00 ETB')), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('counted-1')), '1950');
+    expect(find.descendant(of: main, matching: find.text('You should have 2,500.00 ETB')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('counted-1')), '2450');
     await tester.pump();
     expect(find.text('50.00 ETB short'), findsOneWidget);
     expect(find.text("Why it's off (needed)"), findsOneWidget);
     await tapVisible(tester, find.byKey(const Key('close-cash-1')));
     expect(find.text('The cash counted is -50.00 ETB off. Say why in a note.'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('counted-1')), '2000');
+    await tester.enterText(find.byKey(const Key('counted-1')), '2500');
     await tester.pump();
     expect(tester.widget<Text>(find.byKey(const Key('difference-1'))).data, 'Matches');
     await tapVisible(tester, find.byKey(const Key('close-cash-1')));
-    expect(find.text('Closed: 2,000.00 ETB counted · Matches'), findsOneWidget);
-    expect(find.descendant(of: main, matching: find.text('You should have 0.00 ETB')), findsOneWidget);
+    expect(find.text('Closed: 2,500.00 ETB counted · Matches'), findsOneWidget);
+    expect(find.descendant(of: main, matching: find.text('You should have 500.00 ETB')), findsOneWidget, reason: 'the float');
     await tester.scrollUntilVisible(find.byKey(const Key('count-3')), 200, scrollable: find.byType(Scrollable).first);
   });
 

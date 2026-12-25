@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,13 +13,17 @@ import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/money/money.dart';
+import '../../../app/staff_routes.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../scan/presentation/check_in_result.dart';
 import '../data/cash_counts_repository.dart';
+import '../data/drawer_repository.dart';
+import 'hand_over_sheet.dart';
+import 'pay_from_drawer_sheet.dart';
 
-/// The cash drawer at the end of a shift (the API's ADR 0046): close your
-/// own count at each branch, and see counts; owners and managers check
-/// them.
+/// The staff member's cash drawer at each branch: what it should hold, cash
+/// paid out of it or handed over, and closing its count (the API's ADR
+/// 0046, 0067 and 0070). Counts are listed; owners and managers check them.
 class CashPage extends ConsumerStatefulWidget {
   const CashPage({super.key});
 
@@ -27,11 +34,7 @@ class CashPage extends ConsumerStatefulWidget {
 class _CashPageState extends ConsumerState<CashPage> {
   var _onlyToCheck = false;
 
-  void _reload() {
-    ref
-      ..invalidate(expectedCashProvider)
-      ..invalidate(cashCountsProvider);
-  }
+  void _reload() => reloadCash(ref.invalidate);
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +50,20 @@ class _CashPageState extends ConsumerState<CashPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
+            // Not loaded, it is left out: the message about it says so too.
+            if (ref.watch(handoversToConfirmProvider).value case final count? when count > 0)
+              Card(
+                margin: const EdgeInsets.only(bottom: 16),
+                color: AppColors.canvasTop,
+                elevation: 0,
+                child: ListTile(
+                  key: const Key('handovers-to-confirm'),
+                  leading: const Icon(Icons.payments_rounded),
+                  title: Text(l10n.cashToConfirm(count)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => unawaited(context.push(StaffRoutes.cashHandovers)),
+                ),
+              ),
             Text(l10n.cashCloseTitle, style: textTheme.titleMedium),
             Text(l10n.cashCloseBody, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
             switch (expected) {
@@ -59,7 +76,20 @@ class _CashPageState extends ConsumerState<CashPage> {
               ),
               _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(strokeWidth: 2.4))),
             },
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            for (final (key, icon, label, route) in [
+              ('cash-handovers', Icons.swap_horiz_rounded, l10n.cashHandovers, StaffRoutes.cashHandovers),
+              ('cash-spent', Icons.shopping_bag_outlined, l10n.cashSpent, StaffRoutes.cashSpent),
+            ])
+              ListTile(
+                key: Key(key),
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(icon),
+                title: Text(label),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(context.push(route)),
+              ),
+            const SizedBox(height: 12),
             Text(l10n.cashCountsTitle, style: textTheme.titleMedium),
             if (roles.mayCheckCash)
               Wrap(
@@ -188,12 +218,36 @@ class _CloseCardState extends ConsumerState<_CloseCard> {
     }
   }
 
+  void _say(String message) {
+    widget.onClosed();
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _pay() async {
+    final expense = await showPayFromDrawerSheet(context, widget.expected);
+    if (expense == null || !mounted) return;
+    _say(context.l10n.cashExpenseRecorded(expense.amount.format(ref.read(languageCodeProvider))));
+  }
+
+  Future<void> _handOver() async {
+    final handover = await showHandOverSheet(context, widget.expected);
+    if (handover == null || !mounted) return;
+    final amount = handover.amount.format(ref.read(languageCodeProvider));
+    _say(switch (handover.to) {
+      final to? => context.l10n.cashHandOverDone(amount, to.name),
+      null => context.l10n.cashBankDone(amount),
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final languageCode = ref.watch(languageCodeProvider);
-    final expected = widget.expected.expected;
+    final drawer = widget.expected;
+    final expected = drawer.expected;
     final typed = _typed;
     final difference = typed == null ? null : Money(typed.amountMinor - expected.amountMinor, expected.currency);
     final off = difference != null && difference.amountMinor != 0;
@@ -213,7 +267,43 @@ class _CloseCardState extends ConsumerState<_CloseCard> {
             Text(widget.expected.branchName, style: textTheme.titleSmall?.copyWith(color: AppColors.textSecondary)),
             const SizedBox(height: 4),
             Text(l10n.cashShouldHave(expected.format(languageCode)), style: textTheme.titleMedium),
-            const SizedBox(height: 12),
+            if (drawer.hasParts) ...[
+              const SizedBox(height: 8),
+              for (final (label, amount, sign) in [
+                if (drawer.float.amountMinor != 0) (l10n.cashFloat, drawer.float, ''),
+                (l10n.cashTaken, drawer.taken, drawer.taken.amountMinor < 0 ? '' : '+ '),
+                if (drawer.paidOut.amountMinor != 0) (l10n.cashPaidOut, drawer.paidOut, '− '),
+                if (drawer.handedOver.amountMinor != 0) (l10n.cashHandedOver, drawer.handedOver, '− '),
+              ])
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(label, style: textTheme.bodySmall)),
+                      Text('$sign${amount.format(languageCode)}', style: textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+            ],
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 16,
+              children: [
+                TextButton.icon(
+                  key: Key('pay-${drawer.branchId}'),
+                  onPressed: _closing ? null : _pay,
+                  icon: const Icon(Icons.shopping_bag_outlined, size: 18),
+                  label: Text(l10n.cashPay),
+                ),
+                TextButton.icon(
+                  key: Key('hand-over-${drawer.branchId}'),
+                  onPressed: _closing ? null : _handOver,
+                  icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                  label: Text(l10n.cashHandOver),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             TextField(
               key: Key('counted-${widget.expected.branchId}'),
               controller: _counted,
@@ -292,6 +382,12 @@ class _CountTile extends ConsumerWidget {
       subtitle: Text(
         [
           l10n.cashCountedOf(count.counted.format(languageCode), count.expected.format(languageCode)),
+          if ([count.float, count.paidOut, count.handedOver].any((part) => part.amountMinor != 0))
+            l10n.cashCountParts(
+              count.float.format(languageCode),
+              count.paidOut.format(languageCode),
+              count.handedOver.format(languageCode),
+            ),
           ?count.note,
           if (count.checked) count.checkNote == null ? l10n.cashChecked : '${l10n.cashChecked}: ${count.checkNote}',
         ].join('\n'),
