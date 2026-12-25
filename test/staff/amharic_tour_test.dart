@@ -264,6 +264,34 @@ void main() {
       await open('cancel training', find.byKey(const Key('cancel-training')));
       await closeTop(tester);
 
+      errors.screen = 'a member\'s progress on their page';
+      router(tester).go(StaffRoutes.member(4));
+      await tester.pumpAndSettle();
+      await bringIntoView(tester, find.byKey(const Key('member-progress')));
+      errors.screen = 'progress';
+      router(tester).go(StaffRoutes.memberProgress(4));
+      await tester.pumpAndSettle();
+      expect(find.text(am.deskProgressWho), findsOneWidget);
+      await open('record measurements', find.text(am.progressRecord));
+      await tapInView(tester, find.text(am.progressMore));
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await closeTop(tester);
+      await open('set a goal', find.widgetWithText(TextButton, am.progressSetGoal));
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await closeTop(tester);
+      await open('stop a goal', find.text(am.progressStopGoal));
+      await closeTop(tester);
+      for (final id in [504, 503, 502, 501]) {
+        await bringIntoView(tester, find.byKey(Key('measurement-$id')));
+      }
+      expect(find.text(am.progressRecordedBy('Dawit Tesfaye')), findsWidgets);
+      await open('delete a measurement', find.byTooltip(am.progressDelete).last);
+      await closeTop(tester);
+      errors.screen = 'progress: nothing measured';
+      router(tester).go(StaffRoutes.memberProgress(2));
+      await tester.pumpAndSettle();
+      expect(find.text(am.deskProgressEmpty), findsOneWidget);
+
       errors.screen = 'sell training';
       router(tester).go(StaffRoutes.member(2));
       await tester.pumpAndSettle();

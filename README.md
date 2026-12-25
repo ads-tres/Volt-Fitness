@@ -200,13 +200,15 @@ what they recorded (`DELETE measurements/{id}`); what the gym's staff
 recorded is the staff's to delete. **Set a goal** (`POST goals`) starts from
 a measure's latest value, with an optional day to reach it by, one open goal
 a measure, and **Stop the goal** (`POST goals/{id}/stop`) works whoever set
-it. `progress_goal_reached` notifications open the page; they come under the
+it. A goal whose day passed shows as missed but stays open: a later
+measurement can still reach it, and it has to be stopped before another is set
+for that measure. `progress_goal_reached` notifications open the page; they come under the
 **Personal training** switch.
 
 In the fake, `0920 20 20 20` has been measured three times, once by Dawit,
 and weighs 79.1 kg on the way from 82 to a goal of 76; recording 76 or less
-reaches it. Their waist goal is reached already. Other members start with
-nothing measured.
+reaches it. Their waist goal is reached already, and their body fat goal is
+missed. Other members start with nothing measured.
 
 ### My photo
 
@@ -603,6 +605,25 @@ in the app, and about a new client, open the training, and **Personal
 training** is in the notification choices. The packages, trainers' pay and
 refunds stay in the staff panel.
 
+**Members' progress.** Trainers, owners and managers see the same progress as
+the member does in their app (the gym platform's ADR 0074), from the member
+page or **See their progress** on a training: the latest of each measure, the
+BMI, goals, a chart and every day measured, with who recorded it (`GET
+members/{id}/progress`, `…/measurements` and `…/goals`). They record
+measurements (`POST members/{id}/measurements`), set goals (`POST
+members/{id}/goals`) and stop them (`POST progress-goals/{id}/stop`); a
+measurement that reaches a goal marks it, and the API tells the member.
+
+This is health data, so the API gives it to owners, to managers for members
+of their branches, and to trainers only for members they have training with
+that isn't cancelled. For anyone else, and for receptionists and accountants
+always, the member page leaves it out. Owners and managers can delete any
+measurement (`DELETE measurements/{id}`), trainers those they recorded: `GET
+/me` doesn't tell a trainer's staff id, so the app takes it from their own
+training with the member. The page, its sheets and the demo's rules are in
+`core/progress/` and `core/network/fake_progress.dart`, shared with the
+member app.
+
 **The desk shop.** **Shop** in the menu (the gym platform's ADR 0073) sells
 water, protein bars, towels and the like, for everyone but trainers.
 
@@ -689,7 +710,7 @@ page** on a check-in result, opens everything about them in one place:
   training**, **Sell class pass**, **Sell products**, **Raise invoice** and
   **Membership**, as their role allows.
 - **Lists:** every membership with its freezes, their personal training,
-  their class passes, their invoices, their payments and what each was for
+  their latest progress (for those who may see it), their class passes, their invoices, their payments and what each was for
   (`GET payments?member_id=`, not for trainers) and their visits (`GET
   check-ins?member_id=`), each 25 at a time with **Load more**.
 - **Details:** gender, birthday, email, emergency contact and message
@@ -845,7 +866,10 @@ plan, so anyone else needs a class pass: a drop-in (250 ETB), 5 classes
 classes left. Meron also trains with Dawit, 4 of 10 sessions left to book:
 yesterday's session and today's at 08:00 are to be marked, one is booked for
 tomorrow at 16:00, and one the day after was asked for in the app. Hana has 5
-sessions with Sara, one of them today at 17:00. Dawit works weekdays 07:00
+sessions with Sara, one of them today at 17:00. Dawit has measured Meron
+twice and the owner once, and Meron weighed 81.5 kg at home, on the way from
+84 to a goal of 78: recording 78 or less reaches it. Signed in as Dawit,
+Meron's progress shows and Hana's doesn't. Dawit works weekdays 07:00
 to 11:00 and 15:00 to 19:00 and Saturday mornings, with three days off in
 three weeks; Sara has no set hours. The packages are 5 sessions (3,000 ETB)
 and 10 (5,000 ETB). Nobody has a photo until one is taken; the fake keeps it
@@ -917,6 +941,7 @@ lib/
     localization/ language choice
     money/        amounts in minor units and their formatting
     network/      ApiClient, interceptors, error mapping, fake backend
+    progress/     body measurements and goals, for the member and the desk
     push/         push provider, permission and token sync
     storage/      secure storage (secrets) and preferences (settings)
     tenant/       selected gym
@@ -932,7 +957,7 @@ lib/
     onboarding/   welcome pages
     payments/     plans, invoices, receipts and Chapa checkout
     profile/      account, settings, signed-in devices
-    progress/     body measurements and goals
+    progress/     the member's own progress page and home card
     referrals/    refer a friend
     shell/        tabs and navigation bar
   staff/        the front desk app, laid out the same way
