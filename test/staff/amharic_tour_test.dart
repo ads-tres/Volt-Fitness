@@ -8,7 +8,7 @@ import 'package:gym_mobile/staff/fake_front_desk.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/desk_driver.dart';
-import '../support/rota_driver.dart' show keyLike, seekAndTap;
+import '../support/rota_driver.dart' show keyLike, seek, seekAndTap;
 import '../support/layout_errors.dart';
 import '../support/test_doubles.dart';
 
@@ -940,6 +940,76 @@ void main() {
       await seekAndTap(tester, key('record-time'));
       await bringIntoView(tester, key('time-reason'));
       await closeTop(tester);
+      errors.expectNoOverflow();
+    });
+
+    testWidgets('approving and paying staff fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+      Finder key(String name) => find.byKey(Key(name));
+
+      await visit(tester, errors, StaffRoutes.staffPay);
+      await seek(tester, find.text(am.staffPayNotSet));
+      await visit(tester, errors, StaffRoutes.today);
+      await visit(tester, errors, StaffRoutes.staffPayIn('2026-09'));
+      for (final staffId in [2, 3, 4, 6]) {
+        await visit(tester, errors, StaffRoutes.personPay(staffId, '2026-09'));
+      }
+      errors.screen = 'mark paid';
+      await seekAndTap(tester, key('mark-paid'));
+      await tapInView(tester, find.text(am.paymentMethodBankTransfer));
+      await bringIntoView(tester, key('paid-reference'));
+      await bringIntoView(tester, key('save-paid'));
+      await closeTop(tester);
+      errors.screen = 'approve over a third off';
+      router(tester).go(StaffRoutes.personPay(6, '2026-10'));
+      await tester.pumpAndSettle();
+      await seekAndTap(tester, key('approve-pay'));
+      await tapInView(tester, find.text(am.staffPayAgreed));
+      await bringIntoView(tester, key('save-approval'));
+      await closeTop(tester);
+
+      await visit(tester, errors, StaffRoutes.payAccounts);
+      for (final button in ['confirm-4', 'refuse-4']) {
+        errors.screen = button;
+        await seekAndTap(tester, key(button));
+        await closeTop(tester);
+      }
+      errors.expectNoOverflow();
+    });
+
+    testWidgets('my pay and my bank account fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester, phone: '0911 00 00 06');
+      if (find.text('Main Branch').evaluate().isNotEmpty) await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+      Finder key(String name) => find.byKey(Key(name));
+
+      errors.screen = StaffRoutes.myPay;
+      router(tester).go(StaffRoutes.myPay);
+      await tester.pumpAndSettle();
+      expect(find.text(am.payAccountWaiting), findsOneWidget);
+      errors.screen = 'remove an account';
+      await seekAndTap(tester, key('remove-account'));
+      await closeTop(tester);
+      errors.screen = 'enter an account';
+      await seekAndTap(tester, key('enter-account'));
+      for (final field in ['account-number', 'account-number-again']) {
+        await bringIntoView(tester, key(field));
+        await tester.enterText(key(field), field == 'account-number' ? '100020003000' : '100020003001');
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(am.payAccountNotTheSame), findsOneWidget);
+      await bringIntoView(tester, key('save-account'));
+      await closeTop(tester);
+      errors.screen = 'a payslip';
+      await seekAndTap(tester, keyLike('payslip-'));
+      await scrollToEnd(tester);
+      expect(find.text(am.payslipPrint), findsOneWidget);
       errors.expectNoOverflow();
     });
 

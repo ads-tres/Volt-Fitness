@@ -757,6 +757,42 @@ leave`). At a gym finishing with shifts, what has passed can still be
 corrected, but nothing is planned or recorded. A file of the hours, and after
 how many minutes someone counts as late, stay in the staff panel.
 
+**Staff pay.** At a gym with staff pay (the gym platform's ADR 0080), all
+staff have **My pay** in the menu, and owners and accountants **Staff pay**:
+
+- **My pay** lists the months they were paid for, each with its payslip line
+  by line, and says how much of an advance is left to give back (`GET
+  my-pay`).
+- **Their bank account** (ADR 0086) is on the same page: the one pay goes to,
+  one that waits for an owner, or why the last was refused (`GET
+  my-pay/account`). They choose the bank and type the number twice (`PUT
+  my-pay/account`). The account before it stays in use until an owner
+  confirms the new one; an owner's own is used at once. Removing it asks
+  first (`DELETE my-pay/account`).
+- **Staff pay** shows a month at a time, at one branch or all of theirs: the
+  totals, whose pay is being prepared, waits, is approved or paid, what to
+  look at first, and whose pay isn't set (`GET staff-pay`).
+- **A person's month** is a tap away: what counts, what is only suggested and
+  so doesn't, and who sent and approved it (`GET staff-pay/{id}`). An owner
+  approves just the amount they were shown (`POST staff-pay/{id}/approve`):
+  if it changed meanwhile, nothing is approved and the page loads again. When
+  the gym takes more than a third off, they first tick that the person agreed
+  in writing.
+- **Mark paid**, for owners and accountants once it is approved, records how
+  and when it was paid (`POST staff-pay/{id}/mark-paid`). The API adds an
+  expense that names nobody; it shows among the cash spent when it was paid in
+  cash, and can't be voided there. No money is sent from the desk.
+- **Bank accounts to confirm**, for owners, shows each new account beside the
+  one it replaces, to confirm or to refuse with a reason (`GET pay-accounts`,
+  `POST pay-accounts/{id}/confirm` and `/refuse`).
+
+Managers see only their own pay. A gym finishing with staff pay still approves
+and pays, but takes no new bank account. Messages open the month to approve,
+the accounts to confirm, the payslip or My pay, and **Pay** is in the
+notification settings. Nothing of pay is kept on the phone. Setting what
+someone is paid, preparing a month, deciding on suggestions, advances, sending
+back, undoing a payment, bank files and printing stay in the staff panel.
+
 **Time off and swaps.** At those gyms the menu also has **Time off and
 swaps** (the gym platform's ADR 0085), and My shifts says how much annual
 leave they have left (`GET leave/mine`):
@@ -1031,9 +1067,10 @@ are sent.
 Each gym's inbox starts with one unread message of each kind (Dawit's also
 has a session asked for, but no online sign-up, which only those who work
 with leads get; the owner's has cash to confirm, a receptionist who is late,
-time off to answer and a swap to approve, and the receptionist's a changed
-shift and an exchange to answer), and the choices start with push on and SMS
-off.
+time off to answer, a swap and staff pay to approve and a bank account to
+confirm, the receptionist's a changed shift, an exchange to answer and a
+payslip, and Dawit's a refused bank account), and the choices start with push
+on and SMS off.
 
 Every screen of Demo Gym shows the clock-in code `4821`. The receptionist
 works 08:00 to 16:00 but Sundays and hasn't clocked in today; they were late
@@ -1045,6 +1082,14 @@ is one of Sara's from 3 days ago that nobody knows the end of; one was
 corrected and another recorded by hand, and one of Dawit's was removed. With **Fewer features (demo)** on, the gym has
 none, and Dawit adds their own time off. Liya works 16:00 to 22:00 on
 Mondays, Wednesdays and Fridays and 08:00 to 16:00 on Sundays.
+
+Pay for last month waits for the owner: the receptionist's, with an advance
+taken back, and Dawit's, with a suggestion nobody decided on. Liya's is
+approved, to be marked paid, and the accountant's is paid, as is everyone's
+for the month before. This month is being prepared, with more than a third of
+Liya's taken off. Pay isn't set for the owner and Sara. Pay goes to an account
+of the receptionist's and one of Liya's, who entered another for the owner to
+confirm; Dawit's was refused.
 
 Dawit has asked for 2 days off from the day after tomorrow, with 1 annual day
 left: it cancels a session and leaves two classes without a trainer, and Liya
