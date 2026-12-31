@@ -105,6 +105,7 @@ void main() {
       ('a member who invited friends', '0960606060'),
       ('a member of a gym with few features', '0970707070'),
       ('a member of a gym with no sign-up page', '0980808080'),
+      ('a member of a gym with late fees', '0990909090'),
     ]) {
       testWidgets('every screen fits in Amharic for $who at ${textScale}x text', (tester) async {
         final errors = LayoutErrors();
@@ -146,6 +147,39 @@ void main() {
         if (phone == '0980808080') {
           await visit(tester, errors, AppRoutes.refer);
           expect(find.text(am.referShareCode), findsOneWidget);
+        }
+        // Giving up a class and a session late, for the fee, and the fees
+        // before asking for a session.
+        if (phone == '0990909090') {
+          Future<void> tapFirst(Finder finder) async {
+            if (finder.evaluate().isEmpty) {
+              await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+            }
+            await Scrollable.ensureVisible(tester.element(finder.first), alignment: 0.5);
+            await tester.pumpAndSettle();
+            await tester.tap(finder.first);
+            await tester.pumpAndSettle();
+          }
+
+          errors.screen = 'classes with fees';
+          router(tester).go(AppRoutes.classes);
+          await tester.pumpAndSettle();
+          await tapFirst(find.descendant(of: find.byKey(const Key('class-708')), matching: find.text(am.classGiveUp)));
+          errors.screen = 'give up a place late';
+          expect(find.byKey(const Key('cancel-fee')), findsOneWidget);
+          await tester.tap(find.byKey(const Key('confirm-cancel')));
+          await tester.pumpAndSettle();
+          expect(find.text(am.cancelledForFee('50.00 ብር')), findsOneWidget);
+          await visit(tester, errors, AppRoutes.classes);
+          await visit(tester, errors, AppRoutes.training('608'));
+          errors.screen = 'cancel a session late';
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+          await tester.pumpAndSettle();
+          await tapFirst(find.text(am.cancel));
+          expect(find.byKey(const Key('cancel-fee')), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await openSheet(tester, errors, 'ask for a session with fees', find.text(am.trainingAsk));
         }
         // Prices to pay at the front desk, and progress to look at.
         if (phone == '0970707070') {
