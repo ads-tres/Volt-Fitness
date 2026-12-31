@@ -34,6 +34,13 @@ final class StaffMessage {
   /// `data.cash_handover_id` says which.
   static const cashHandedOver = 'staff_cash_handed_over';
 
+  /// Someone else changed the staff member's shifts (ADR 0079);
+  /// `data.shifts_from` is the first day that differs.
+  static const shiftsChanged = {'staff_week_changed', 'staff_day_changed', 'staff_days_changed'};
+
+  /// To owners and managers: someone hasn't come for a shift going on.
+  static const someoneLate = 'staff_late';
+
   final String id;
   final String type;
   final String title;
@@ -45,6 +52,12 @@ final class StaffMessage {
 
   /// An id in [data], which the API sends as text.
   int? idOf(String key) => int.tryParse('${data[key] ?? ''}');
+
+  /// A day in [data], as `YYYY-MM-DD`.
+  String? dayOf(String key) => switch (data[key]) {
+    final String day when RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day) => day,
+    _ => null,
+  };
 
   /// In UTC.
   final DateTime createdAt;
@@ -67,7 +80,8 @@ enum StaffTopic {
   classes('classes'),
   offers('offers'),
   cash('cash'),
-  leads('leads');
+  leads('leads'),
+  shifts('shifts');
 
   const StaffTopic(this.apiName);
 

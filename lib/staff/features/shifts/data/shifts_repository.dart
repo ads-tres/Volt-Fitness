@@ -1,0 +1,197 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
+
+import '../../../../core/errors/failure.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/json.dart';
+import '../../../../core/time/local_date.dart';
+import '../../../core/desk_session.dart';
+import '../../../core/desk_settings.dart';
+import '../domain/shifts.dart';
+
+/// The staff member's own shifts and hours, clocking in and out, and who is
+/// in now (the gym platform's ADR 0079). Every call throws a [Failure]; the
+/// API's refusals are [ValidationFailure]s.
+final class ShiftsRepository {
+  const ShiftsRepository(this._api, this._session);
+
+  final ApiClient _api;
+  final DeskSession Function() _session;
+
+  String _path(String path) => deskPath(_session(), path);
+
+  /// Their own shifts on the days from [from] to [to], soonest first. Without
+  /// [to], as far ahead as shifts are made: four weeks. The API gives those
+  /// up to 62 days back.
+  Future<List<MyShift>> mine({required LocalDate from, LocalDate? to}) async {
+    final response = await _api.get(_path('/my-shifts'), query: {'from': from.toIso(), 'to': ?to?.toIso()});
+    return readResponse(
+      () => [for (final shift in (response! as Map<String, dynamic>).objects('data')) myShiftFromJson(shift)],
+    );
+  }
+
+  /// Their own hours in the month [month] is in, at every branch.
+  Future<MonthHours> hours(LocalDate month) async {
+    final data = dataObject(
+      await _api.get(_path('/staff-hours/mine'), query: {'month': month.toIso().substring(0, 7)}),
+    );
+    int read(String key) => data.optional<int>(key) ?? 0;
+    return readResponse(
+      () => MonthHours(
+        shifts: data.field<int>('shifts'),
+        plannedMinutes: data.field<int>('planned_minutes'),
+        workedMinutes: data.field<int>('worked_minutes'),
+        extraMinutes: read('extra_minutes'),
+        timesLate: read('times_late'),
+        lateMinutes: read('late_minutes'),
+        timesLeftEarly: read('times_left_early'),
+        earlyMinutes: read('early_minutes'),
+        missed: read('missed'),
+        toCheck: read('to_check'),
+      ),
+    );
+  }
+
+  Future<ClockStatus> clockStatus() async {
+    final data = dataObject(await _api.get(_path('/clock-in')));
+    return readResponse(
+      () => ClockStatus(
+        clockedIn: switch (data.optional<Map<String, dynamic>>('clocked_in')) {
+          final time? => _clockedTime(time),
+          null => null,
+        },
+        branches: [for (final branch in data.objects('branches')) _branch(branch)],
+        shift: switch (data.optional<Map<String, dynamic>>('shift')) {
+          final shift? => (
+            id: shift.field<int>('id'),
+            branch: _branch(shift.field<Map<String, dynamic>>('branch')),
+            startsAt: _moment(shift, 'starts_at'),
+            endsAt: _moment(shift, 'ends_at'),
+          ),
+          null => null,
+        },
+      ),
+    );
+  }
+
+  /// Clocks in with the [code] the branch's screen shows now. The code
+  /// changes every minute, so it is sent once and never kept.
+  Future<ClockedTime> clockIn({required int branchId, required String code}) async {
+    final data = dataObject(await _api.post(_path('/clock-in'), body: {'branch_id': branchId, 'code': code}));
+    return readResponse(() => _clockedTime(data));
+  }
+
+  /// Clocks out with the [code] at the branch they are in at.
+  Future<ClockedTime> clockOut({required String code}) async {
+    final data = dataObject(await _api.post(_path('/clock-out'), body: {'code': code}));
+    return readResponse(() => _clockedTime(data));
+  }
+
+  /// Who is in at every branch the staff member works at.
+  Future<StaffInNow> inNow() async {
+    final response = await _api.get(_path('/staff-in-now'));
+    return readResponse(() {
+      final json = response! as Map<String, dynamic>;
+      return StaffInNow(
+        people: [
+          for (final each in json.objects('data'))
+            (
+              person: _person(each),
+              branch: _branch(each.field<Map<String, dynamic>>('branch')),
+              since: _moment(each, 'clocked_in_at'),
+            ),
+        ],
+        late: json['late'] == null
+            ? null
+            : [
+                for (final each in json.objects('late'))
+                  (
+                    shiftId: each.field<int>('shift_id'),
+                    person: _person(each),
+                    branch: _branch(each.field<Map<String, dynamic>>('branch')),
+                    startsAt: _moment(each, 'starts_at'),
+                    endsAt: _moment(each, 'ends_at'),
+                  ),
+              ],
+      );
+    });
+  }
+}
+
+MyShift myShiftFromJson(Map<String, dynamic> json) => MyShift(
+  id: json.field<int>('id'),
+  day: LocalDate.parse(json.field<String>('day')),
+  startsAt: _moment(json, 'starts_at'),
+  endsAt: _moment(json, 'ends_at'),
+  minutes: json.field<int>('minutes'),
+  branch: _branch(json.field<Map<String, dynamic>>('branch')),
+  state: ShiftState.of(json.optional<String>('state')),
+  cameAt: _optionalMoment(json, 'came_at'),
+  wentAt: _optionalMoment(json, 'went_at'),
+  minutesLate: json.optional<int>('minutes_late') ?? 0,
+  minutesEarly: json.optional<int>('minutes_early') ?? 0,
+  changed: json.optional<bool>('changed') ?? false,
+  swappedWith: json.optional<String>('swapped_with'),
+  note: json.optional<String>('note'),
+);
+
+ClockedTime _clockedTime(Map<String, dynamic> json) => ClockedTime(
+  id: json.field<int>('id'),
+  branch: _branch(json.field<Map<String, dynamic>>('branch')),
+  inAt: _moment(json, 'clocked_in_at'),
+  outAt: _optionalMoment(json, 'clocked_out_at'),
+  minutes: json.optional<int>('minutes'),
+);
+
+ShiftBranch _branch(Map<String, dynamic> json) =>
+    (id: json.field<int>('id'), name: json.optional<String>('name') ?? '');
+
+/// The `staff` of [json], which is null for someone removed since.
+ShiftPerson _person(Map<String, dynamic> json) {
+  final staff = json.optional<Map<String, dynamic>>('staff') ?? const <String, dynamic>{};
+  return (
+    id: staff.optional<int>('id') ?? 0,
+    name: staff.optional<String>('name') ?? '',
+    role: staff.optional<String>('role') ?? '',
+  );
+}
+
+DateTime _moment(Map<String, dynamic> json, String key) => DateTime.parse(json.field<String>(key)).toUtc();
+
+DateTime? _optionalMoment(Map<String, dynamic> json, String key) => switch (json.optional<String>(key)) {
+  final moment? => DateTime.parse(moment).toUtc(),
+  null => null,
+};
+
+final shiftsRepositoryProvider = Provider<ShiftsRepository>(
+  (ref) => ShiftsRepository(ref.watch(apiClientProvider), () => ref.read(deskSessionProvider)),
+);
+
+/// Whether the staff member is in, for the clock in the top bar and on My
+/// shifts. Null at a gym without shifts. It belongs to who is signed in, at
+/// their gym, so it is never the last person's on a shared desk phone.
+final clockStatusProvider = FutureProvider.autoDispose<ClockStatus?>((ref) async {
+  final who = ref.watch(
+    deskSessionProvider.select((session) => session is DeskSignedIn ? (session.name, session.gym?.slug) : null),
+  );
+  final hasShifts = ref.watch(deskPackageProvider.select((package) => package.shows(DeskFeature.shifts)));
+  if (who?.$2 == null || !hasShifts) return null;
+  return ref.read(shiftsRepositoryProvider).clockStatus();
+});
+
+typedef ShiftDays = ({LocalDate from, LocalDate? to});
+
+final myShiftsProvider = FutureProvider.autoDispose.family<List<MyShift>, ShiftDays>(
+  (ref, days) => ref.read(shiftsRepositoryProvider).mine(from: days.from, to: days.to),
+);
+
+/// By the first day of the month.
+final myHoursProvider = FutureProvider.autoDispose.family<MonthHours, LocalDate>(
+  (ref, month) => ref.read(shiftsRepositoryProvider).hours(month),
+);
+
+final staffInNowProvider = FutureProvider.autoDispose<StaffInNow>((ref) => ref.read(shiftsRepositoryProvider).inNow());
+
+/// Loads again everything someone clocking in or out changes.
+void reloadShifts(void Function(ProviderOrFamily provider) invalidate) =>
+    [clockStatusProvider, myShiftsProvider, myHoursProvider, staffInNowProvider].forEach(invalidate);

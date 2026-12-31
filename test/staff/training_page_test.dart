@@ -315,7 +315,9 @@ void main() {
   });
 
   testWidgets('a trainer adds time off, told first how many sessions it cancels, and takes it back', (tester) async {
-    await startDesk(tester);
+    // Where the gym plans shifts, they ask for it instead.
+    final fake = FakeFrontDesk(latency: Duration.zero, now: () => testNow)..features = {'shifts': 'not_included'};
+    await startDesk(tester, backend: fake);
     await openDeskAs(tester, '0911 00 00 04');
     await openTraining(tester);
     await tester.tap(find.byKey(const Key('trainer-hours')));

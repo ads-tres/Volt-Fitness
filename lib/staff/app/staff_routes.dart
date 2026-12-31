@@ -16,6 +16,8 @@ abstract final class StaffRoutes {
   static const training = '/training';
   static const trainerHours = '/trainer-hours';
   static const leads = '/leads';
+  static const myShifts = '/my-shifts';
+  static const staffInNow = '/staff-in-now';
   static const shop = '/shop';
   static const notificationSettings = '/notification-settings';
 
@@ -30,6 +32,9 @@ abstract final class StaffRoutes {
 
   /// Someone who asked about joining: `/leads/{id}`.
   static String lead(int id) => '/leads/$id';
+
+  /// Their own shifts from a day on: `/my-shifts?from={YYYY-MM-DD}`.
+  static String myShiftsFrom(String day) => '/my-shifts?from=$day';
 
   /// One sale at the desk shop: `/shop/sales/{id}`.
   static String shopSale(int id) => '/shop/sales/$id';

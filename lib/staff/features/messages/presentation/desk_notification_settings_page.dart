@@ -24,6 +24,7 @@ String staffTopicName(AppLocalizations l10n, StaffTopic topic) => switch (topic)
   StaffTopic.offers => l10n.deskTopicOffers,
   StaffTopic.cash => l10n.deskTopicCash,
   StaffTopic.leads => l10n.deskTopicLeads,
+  StaffTopic.shifts => l10n.deskTopicShifts,
 };
 
 /// What the topic is about, when a gym may do without it.
@@ -33,6 +34,7 @@ DeskFeature? _featureOf(StaffTopic topic) => switch (topic) {
   StaffTopic.classes => DeskFeature.classes,
   StaffTopic.offers => DeskFeature.offers,
   StaffTopic.leads => DeskFeature.leads,
+  StaffTopic.shifts => DeskFeature.shifts,
   _ => null,
 };
 

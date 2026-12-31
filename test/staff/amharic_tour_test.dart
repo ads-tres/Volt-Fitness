@@ -699,9 +699,77 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('shifts, clocking in and who is in fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      final fake = FakeFrontDesk(latency: Duration.zero, now: () => testNow);
+      final camera = FakeCamera();
+      await startDesk(tester, camera: camera, language: 'am', textScale: textScale, backend: fake);
+      await signIn(tester, phone: '0911 00 00 02');
+      await tester.tap(find.text('Demo Gym'));
+      await tester.pumpAndSettle();
+
+      errors.screen = 'clock in';
+      await tester.tap(find.byKey(const Key('clock')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('clock-code')), '0000');
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('save-clock')));
+      await closeTop(tester);
+
+      await visit(tester, errors, StaffRoutes.myShifts);
+      await visit(tester, errors, StaffRoutes.today);
+      errors.screen = 'my shifts: past';
+      router(tester).go(StaffRoutes.myShifts);
+      await tester.pumpAndSettle();
+      expect(find.text(am.clockIn), findsOneWidget);
+      await bringIntoView(tester, find.byKey(const Key('hours-to-check')));
+      await tapInView(tester, find.byKey(const Key('shifts-past')));
+      await scrollToEnd(tester);
+      await visit(tester, errors, StaffRoutes.today);
+      errors.screen = 'my shifts from a day';
+      router(tester).go(StaffRoutes.myShiftsFrom('2026-10-16'));
+      await tester.pumpAndSettle();
+      await bringIntoView(tester, find.text(am.shiftChanged));
+
+      errors.screen = 'the clock with scans waiting';
+      fake.noInternet = true;
+      await scanAndLook(tester, errors, camera, 'the clock with scans waiting', FakeFrontDesk.doorCode(2, testNow));
+      expect(find.byKey(const Key('waiting-scans')), findsOneWidget);
+      expect(find.byKey(const Key('clock')), findsOneWidget);
+      fake.noInternet = false;
+      errors.screen = 'clock out';
+      await tester.tap(find.byKey(const Key('clock')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('clock-code')), FakeFrontDesk.clockInCode);
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('save-clock')));
+      await tester.tap(find.byKey(const Key('clock')));
+      await tester.pumpAndSettle();
+      expect(find.text(am.clockOut), findsWidgets);
+      await closeTop(tester);
+      errors.expectNoOverflow();
+    });
+
+    testWidgets('an owner choosing where to clock in, and who is late, fit in Amharic at ${textScale}x text', (
+      tester,
+    ) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+      await peek(tester, errors, 'clock in at a branch', find.byKey(const Key('clock')));
+      await visit(tester, errors, StaffRoutes.staffInNow);
+      expect(find.text(am.staffInLate), findsOneWidget);
+      errors.expectNoOverflow();
+    });
+
     testWidgets('a gym with fewer features fits in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
-      final fake = FakeFrontDesk(latency: Duration.zero, now: () => testNow)..fewerFeatures = true;
+      // With shifts, for a trainer who then asks for time off.
+      final fake = FakeFrontDesk(latency: Duration.zero, now: () => testNow)
+        ..fewerFeatures = true
+        ..features = {'shifts': 'included'};
       await startDesk(tester, language: 'am', textScale: textScale, backend: fake);
       await signIn(tester, phone: '0911 00 00 04');
       if (find.text('Main Branch').evaluate().isNotEmpty) {

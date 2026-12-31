@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/time/local_date.dart';
 import '../core/desk_session.dart';
 import '../features/auth/presentation/desk_sign_in_page.dart';
 import '../features/gym/presentation/choose_branch_page.dart';
@@ -23,6 +24,8 @@ import '../features/numbers/presentation/numbers_page.dart';
 import '../features/desk/presentation/desk_page.dart';
 import '../features/progress/presentation/member_progress_page.dart';
 import '../features/scan/presentation/scan_page.dart';
+import '../features/shifts/presentation/my_shifts_page.dart';
+import '../features/shifts/presentation/staff_in_now_page.dart';
 import '../features/shop/presentation/sale_page.dart';
 import '../features/shop/presentation/shop_page.dart';
 import '../features/today/presentation/today_page.dart';
@@ -88,6 +91,16 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
         path: '/shop/sales/:id',
         builder: (context, state) => SalePage(saleId: int.parse(state.pathParameters['id']!)),
       ),
+      GoRoute(
+        path: StaffRoutes.myShifts,
+        builder: (context, state) => MyShiftsPage(
+          from: switch (state.uri.queryParameters['from']) {
+            final day? => LocalDate.parse(day),
+            null => null,
+          },
+        ),
+      ),
+      GoRoute(path: StaffRoutes.staffInNow, builder: (context, state) => const StaffInNowPage()),
       GoRoute(path: StaffRoutes.leads, builder: (context, state) => const LeadsPage()),
       GoRoute(
         path: '/leads/:id',

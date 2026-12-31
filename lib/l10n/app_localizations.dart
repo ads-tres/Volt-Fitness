@@ -7113,6 +7113,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'by itself'**
   String get deskInvoiceByItself;
+
+  /// No description provided for @shiftsMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My shifts'**
+  String get shiftsMine;
+
+  /// No description provided for @shiftsStaffIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff in now'**
+  String get shiftsStaffIn;
+
+  /// No description provided for @clockIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock in'**
+  String get clockIn;
+
+  /// No description provided for @clockOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock out'**
+  String get clockOut;
+
+  /// No description provided for @clockOutSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock out (in since {time})'**
+  String clockOutSince(String time);
+
+  /// No description provided for @clockInAtSince.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in at {branch} since {time}.'**
+  String clockInAtSince(String branch, String time);
+
+  /// No description provided for @clockYourShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shift: {hours} at {branch}.'**
+  String clockYourShift(String hours, String branch);
+
+  /// No description provided for @clockNoShift.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no shift now. Your time still counts, as extra.'**
+  String get clockNoShift;
+
+  /// No description provided for @clockBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get clockBranch;
+
+  /// No description provided for @clockCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get clockCode;
+
+  /// No description provided for @clockCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The 4 digits on the screen at the branch. They change every minute.'**
+  String get clockCodeHint;
+
+  /// No description provided for @clockCodeHintAt.
+  ///
+  /// In en, this message translates to:
+  /// **'The 4 digits on the screen at {branch}. They change every minute.'**
+  String clockCodeHintAt(String branch);
+
+  /// No description provided for @clockedInAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Clocked in at {time}.'**
+  String clockedInAt(String time);
+
+  /// No description provided for @clockedOutAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Clocked out at {time}, after {duration}.'**
+  String clockedOutAt(String time, String duration);
+
+  /// No description provided for @clockedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'You are clocked out.'**
+  String get clockedOut;
+
+  /// No description provided for @durationHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String durationHours(int hours);
+
+  /// No description provided for @durationHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String durationHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @shiftNotInYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in yet'**
+  String get shiftNotInYet;
+
+  /// No description provided for @shiftMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get shiftMissed;
+
+  /// No description provided for @shiftIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get shiftIn;
+
+  /// No description provided for @shiftGoneOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Gone out'**
+  String get shiftGoneOut;
+
+  /// No description provided for @shiftLateBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} late'**
+  String shiftLateBy(String time);
+
+  /// No description provided for @shiftEarlyBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Left {time} early'**
+  String shiftEarlyBy(String time);
+
+  /// No description provided for @shiftCame.
+  ///
+  /// In en, this message translates to:
+  /// **'In {time}'**
+  String shiftCame(String time);
+
+  /// No description provided for @shiftWent.
+  ///
+  /// In en, this message translates to:
+  /// **'Out {time}'**
+  String shiftWent(String time);
+
+  /// No description provided for @shiftChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed for this day'**
+  String get shiftChanged;
+
+  /// No description provided for @shiftSwapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Swapped with {name}'**
+  String shiftSwapped(String name);
+
+  /// No description provided for @shiftsToCome.
+  ///
+  /// In en, this message translates to:
+  /// **'To come'**
+  String get shiftsToCome;
+
+  /// No description provided for @shiftsPast.
+  ///
+  /// In en, this message translates to:
+  /// **'The last two months'**
+  String get shiftsPast;
+
+  /// No description provided for @shiftsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {day}'**
+  String shiftsFrom(String day);
+
+  /// No description provided for @shiftsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No shifts. They show here once an owner or manager sets your week.'**
+  String get shiftsNone;
+
+  /// No description provided for @shiftsNonePast.
+  ///
+  /// In en, this message translates to:
+  /// **'You had no shifts in the last two months.'**
+  String get shiftsNonePast;
+
+  /// No description provided for @shiftsNoneFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'No shifts from that day on.'**
+  String get shiftsNoneFrom;
+
+  /// No description provided for @hoursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours worked'**
+  String get hoursTitle;
+
+  /// No description provided for @hoursMonthBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'The month before'**
+  String get hoursMonthBefore;
+
+  /// No description provided for @hoursMonthAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'The month after'**
+  String get hoursMonthAfter;
+
+  /// No description provided for @hoursWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked'**
+  String get hoursWorked;
+
+  /// No description provided for @hoursPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts so far'**
+  String get hoursPlanned;
+
+  /// No description provided for @hoursExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra, outside shifts'**
+  String get hoursExtra;
+
+  /// No description provided for @hoursLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get hoursLate;
+
+  /// No description provided for @hoursLeftEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Left early'**
+  String get hoursLeftEarly;
+
+  /// No description provided for @hoursMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get hoursMissed;
+
+  /// No description provided for @hoursShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 shift} other{{count} shifts}}'**
+  String hoursShifts(int count);
+
+  /// No description provided for @hoursTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 time} other{{count} times}}'**
+  String hoursTimes(int count);
+
+  /// No description provided for @hoursToCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You forgot to clock out once. Tell an owner or manager when you left.} other{You forgot to clock out {count} times. Tell an owner or manager when you left.}}'**
+  String hoursToCheck(int count);
+
+  /// No description provided for @staffInNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is clocked in.'**
+  String get staffInNobody;
+
+  /// No description provided for @staffInHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'In now'**
+  String get staffInHeading;
+
+  /// No description provided for @staffInLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in yet'**
+  String get staffInLate;
+
+  /// No description provided for @staffInNobodyLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is late for a shift.'**
+  String get staffInNobodyLate;
+
+  /// No description provided for @staffInSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {time}'**
+  String staffInSince(String time);
+
+  /// No description provided for @roleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get roleOwner;
+
+  /// No description provided for @roleManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get roleManager;
+
+  /// No description provided for @roleReceptionist.
+  ///
+  /// In en, this message translates to:
+  /// **'Receptionist'**
+  String get roleReceptionist;
+
+  /// No description provided for @roleTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Trainer'**
+  String get roleTrainer;
+
+  /// No description provided for @roleAccountant.
+  ///
+  /// In en, this message translates to:
+  /// **'Accountant'**
+  String get roleAccountant;
+
+  /// No description provided for @shiftsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open my shifts'**
+  String get shiftsOpen;
+
+  /// No description provided for @staffInOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'See who is in'**
+  String get staffInOpen;
+
+  /// No description provided for @deskTopicShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts'**
+  String get deskTopicShifts;
 }
 
 class _AppLocalizationsDelegate

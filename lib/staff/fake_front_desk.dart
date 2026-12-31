@@ -36,6 +36,9 @@ import '../core/network/fake_progress.dart';
 /// is always one to freeze, change or cancel. Meron pays the class pass in
 /// parts, one of them 3 days late. Meron sent Rahel, and earns a code once
 /// Rahel's first plan is paid in full; Meron's invite code is MRN7K2.
+/// The receptionist works 08:00 to 16:00 but Sundays, and hasn't clocked in
+/// yet today; Dawit's shifts follow their hours. Every screen shows
+/// [clockInCode], and five wrong codes mean waiting ten minutes.
 /// Dawit measures Meron, now 81.5 kg on the way from 84 to a goal of 78;
 /// the owner measured them once too, and Meron at home.
 ///
@@ -67,11 +70,11 @@ final class FakeFrontDesk implements HttpClientAdapter {
   bool fewerFeatures = false;
 
   /// A gym that stopped using some of the platform. Classes and offers are
-  /// still in use, and staff ask for time off.
+  /// still in use; there are no shifts, so trainers add their own time off.
   static const fewer = {
     'training': 'finishing',
     'progress': 'finishing',
-    'shifts': 'included',
+    'shifts': 'not_included',
     'staff_pay': 'not_included',
     'shop': 'not_included',
     'invoices': 'finishing',
@@ -520,6 +523,12 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('POST', '/invoices') => _raiseInvoice(options, phone, gym),
       ('POST', final path) when RegExp(r'^/invoices/\d+/cancel$').hasMatch(path) => _cancelInvoice(options, phone, int.parse(path.split('/')[2])),
       ('POST', final path) when RegExp(r'^/payment-links/\d+/sms$').hasMatch(path) => _textLink(int.parse(path.split('/')[2])),
+      ('GET', '/my-shifts') => _myShifts(options, phone, gym),
+      ('GET', '/staff-hours/mine') => _myHours(options, phone, gym),
+      ('GET', '/clock-in') => _clockStatus(phone, gym),
+      ('POST', '/clock-in') => _clockIn(options, phone, gym),
+      ('POST', '/clock-out') => _clockOut(options, phone),
+      ('GET', '/staff-in-now') => _staffInNow(phone, gym),
       ('GET', '/notifications') => _inbox(phone, gym),
       ('POST', '/notifications/read-all') => _readAll(phone, gym),
       ('POST', final path) when RegExp(r'^/notifications/[^/]+/read$').hasMatch(path) => _read(phone, gym, path.split('/')[2]),
@@ -533,10 +542,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
   Map<String, String> get _features => {
     for (final name in const [
-      'classes', 'training', 'progress', 'shop', 'invoices', 'online_payments', 'offers', 'leads', 'insights', //
+      'classes', 'training', 'progress', 'shifts', 'shop', 'invoices', 'online_payments', 'offers', 'leads', //
+      'insights',
     ])
       name: 'included',
-    'shifts': 'not_included',
     'staff_pay': 'not_included',
     if (fewerFeatures) ...fewer,
     ...features,
@@ -551,6 +560,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     ('invoices', RegExp('^/(invoices|charges)'), RegExp(r'^/invoices$')),
     ('leads', RegExp('^/leads'), RegExp(r'^/leads$')),
     ('insights', RegExp('^/insights/'), RegExp('^\$')),
+    ('shifts', RegExp(r'^/(my-shifts|clock-in|clock-out|staff-in-now|staff-hours/mine)$'), RegExp(r'^/clock-in$')),
   ];
 
   /// The API's refusal of a part the gym doesn't have, or of something new
@@ -2589,6 +2599,350 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _empty();
   }
 
+  // Shifts and clocking in (ADR 0079)
+
+  /// The 4 digits every screen of Demo Gym shows. Real ones change every
+  /// minute.
+  static const clockInCode = '4821';
+
+  /// Branches with a screen that shows the code; tests change them.
+  List<int> clockInScreens = [1, 2];
+
+  static int _shiftId(int staffId, DateTime day, int index) =>
+      staffId * 1000000 + DateTime.utc(day.year, day.month, day.day).difference(DateTime.utc(2026)).inDays * 10 + index;
+
+  /// The shifts of one of the staff on the days from [from] to [to]. The
+  /// receptionist works 08:00 to 16:00 but Sundays; the owner changed the day
+  /// after tomorrow, and they swapped the one in five days. Trainers' follow
+  /// their hours and time off. Nobody else has any.
+  List<_FakeShift> _shiftsOf(int staffId, DateTime from, DateTime to) => [
+    for (var day = from; !day.isAfter(to); day = DateTime(day.year, day.month, day.day + 1))
+      ...switch (staffId) {
+        2 when day == _inDays(2) => [
+          _shift(2, day, 0, '12:00', '20:00', changed: true, note: 'Covering the evening'),
+        ],
+        2 when day == _inDays(5) => [_shift(2, day, 0, '13:00', '21:00', swappedWith: 'Liya Mekonnen')],
+        2 when day.weekday != DateTime.sunday => [_shift(2, day, 0, '08:00', '16:00')],
+        4 || 5 when !_isOff(staffId, day) => [
+          for (final (index, window)
+              in _trainerHours[staffId]!.where((window) => window.weekday == day.weekday).indexed)
+            _shift(staffId, day, index, window.startsAt, window.endsAt, branchId: window.branchId),
+        ],
+        _ => const <_FakeShift>[],
+      },
+  ];
+
+  _FakeShift _shift(
+    int staffId,
+    DateTime day,
+    int index,
+    String startsAt,
+    String endsAt, {
+    int branchId = 1,
+    bool changed = false,
+    String? swappedWith,
+    String? note,
+  }) => (
+    id: _shiftId(staffId, day, index),
+    staffId: staffId,
+    branchId: branchId,
+    day: day,
+    startsAt: _onDay(day, startsAt),
+    endsAt: _onDay(day, endsAt),
+    changed: changed,
+    swappedWith: swappedWith,
+    note: note,
+  );
+
+  /// When staff came and went, the last two months: on time but for the
+  /// receptionist now and then, who was late yesterday, left early 4 days ago,
+  /// missed a shift 6 days ago and forgot to clock out 8 days ago. Dawit is in
+  /// for the shift going on, the receptionist isn't yet, and Sara came to
+  /// Bole Branch two hours ago, for no shift.
+  late final _clockIns = <_FakeClockIn>[
+    for (final staffId in const [2, 4])
+      for (final shift in _shiftsOf(staffId, _inDays(-62), _todayDate))
+        if (shift.startsAt.isBefore(_now()))
+          ...switch ((_todayDate.difference(shift.day).inHours / 24).round() % 11) {
+            _ when shift.endsAt.isAfter(_now()) => [
+              if (staffId == 4) _FakeClockIn(staffId, 1, shift.startsAt.subtract(const Duration(minutes: 4))),
+            ],
+            1 when staffId == 2 => [
+              _FakeClockIn(staffId, 1, shift.startsAt.add(const Duration(minutes: 22)), shift.endsAt),
+            ],
+            4 when staffId == 2 => [
+              _FakeClockIn(staffId, 1, shift.startsAt, shift.endsAt.subtract(const Duration(minutes: 40))),
+            ],
+            6 when staffId == 2 => const <_FakeClockIn>[],
+            8 when staffId == 2 => [_FakeClockIn(staffId, 1, shift.startsAt, shift.endsAt)..toCheck = true],
+            _ => [
+              _FakeClockIn(
+                staffId,
+                1,
+                shift.startsAt.subtract(const Duration(minutes: 5)),
+                shift.endsAt.add(const Duration(minutes: 3)),
+              ),
+            ],
+          },
+    _FakeClockIn(5, 2, _now().subtract(const Duration(hours: 2))),
+  ];
+
+  /// Wrong codes in a row, by staff id, and when the first was typed.
+  final _wrongCodes = <int, ({int count, DateTime since})>{};
+
+  static const _graceMinutes = 10;
+
+  /// How many minutes one moment is past the other, or 0 when the gym lets
+  /// that many pass.
+  static int _minutesPast(DateTime expected, DateTime moment) {
+    final minutes = moment.difference(expected).inMinutes;
+    return minutes > _graceMinutes ? minutes : 0;
+  }
+
+  /// Whether the clock-in is for the shift: in during it, or come for it up
+  /// to two hours before it starts.
+  bool _isFor(_FakeClockIn clockIn, _FakeShift shift) {
+    if (clockIn.staffId != shift.staffId || clockIn.branchId != shift.branchId) return false;
+    if (shift.startsAt.isAfter(_now())) {
+      return clockIn.outAt == null && !clockIn.inAt.isBefore(shift.startsAt.subtract(const Duration(hours: 2)));
+    }
+    return clockIn.inAt.isBefore(shift.endsAt) && (clockIn.outAt?.isAfter(shift.startsAt) ?? true);
+  }
+
+  _FakeStanding _standing(_FakeShift shift) {
+    final theirs = _clockIns.where((clockIn) => _isFor(clockIn, shift)).toList()
+      ..sort((a, b) => a.inAt.compareTo(b.inAt));
+    final isOver = !shift.endsAt.isAfter(_now());
+    final hasScreen = clockInScreens.contains(shift.branchId);
+    if (theirs.isEmpty) {
+      final late = _minutesPast(shift.startsAt, _now());
+      final state = late == 0 && !isOver
+          ? 'to_come'
+          : !hasScreen
+          ? 'not_checked'
+          : isOver
+          ? 'missed'
+          : 'late';
+      return (state: state, cameAt: null, wentAt: null, late: state == 'late' ? late : 0, early: 0);
+    }
+    final wentAt = theirs.last.outAt;
+    return (
+      state: isOver
+          ? 'worked'
+          : wentAt == null
+          ? 'in'
+          : 'out',
+      cameAt: theirs.first.inAt,
+      wentAt: wentAt,
+      late: hasScreen ? _minutesPast(shift.startsAt, theirs.first.inAt) : 0,
+      early: hasScreen && isOver && wentAt != null ? _minutesPast(wentAt, shift.endsAt) : 0,
+    );
+  }
+
+  Map<String, Object?> _branchName(int id) => {'id': id, 'name': id == 2 ? 'Bole Branch' : 'Main Branch'};
+
+  static String? _withOffsetOr(DateTime? at) => at == null ? null : _withOffset(at);
+
+  Map<String, Object?> _shiftJson(_FakeShift shift) {
+    final standing = _standing(shift);
+    return {
+      'id': shift.id,
+      'day': _iso(shift.day),
+      'starts_at': _withOffset(shift.startsAt),
+      'ends_at': _withOffset(shift.endsAt),
+      'minutes': shift.endsAt.difference(shift.startsAt).inMinutes,
+      'branch': _branchName(shift.branchId),
+      'state': standing.state,
+      'came_at': _withOffsetOr(standing.cameAt),
+      'went_at': _withOffsetOr(standing.wentAt),
+      'minutes_late': standing.late,
+      'minutes_early': standing.early,
+      'changed': shift.changed,
+      'swapped_with': shift.swappedWith,
+      'note': shift.note,
+    };
+  }
+
+  ResponseBody _myShifts(RequestOptions options, String phone, String gym) {
+    final from = DateTime.tryParse('${options.queryParameters['from'] ?? ''}') ?? _todayDate;
+    final to = DateTime.tryParse('${options.queryParameters['to'] ?? ''}');
+    if (from.isBefore(_inDays(-62))) {
+      return _refuse('from', 'The from field must be a date after or equal to ${_iso(_inDays(-62))}.');
+    }
+    // Shifts are made four weeks ahead.
+    final last = to == null || to.isAfter(_inDays(27)) ? _inDays(27) : to;
+    return _json(200, {
+      'data': [
+        if (gym == 'demo-gym')
+          for (final shift in _shiftsOf(_staffId(phone), from, last)) _shiftJson(shift),
+      ],
+    });
+  }
+
+  ResponseBody _myHours(RequestOptions options, String phone, String gym) {
+    final asked = DateTime.tryParse('${options.queryParameters['month'] ?? ''}-01') ?? _todayDate;
+    final first = DateTime(asked.year, asked.month);
+    final last = DateTime(asked.year, asked.month + 1, 0);
+    final staffId = _staffId(phone);
+    // The fake remembers two months.
+    final from = first.isBefore(_inDays(-62)) ? _inDays(-62) : first;
+    final shifts = [
+      if (gym == 'demo-gym')
+        for (final shift in _shiftsOf(staffId, from, last))
+          if (!shift.endsAt.isAfter(_now())) shift,
+    ];
+    final standings = [for (final shift in shifts) _standing(shift)];
+    final times = [
+      if (gym == 'demo-gym')
+        for (final clockIn in _clockIns)
+          if (clockIn.staffId == staffId && clockIn.outAt != null)
+            if (!clockIn.inAt.isBefore(first) && clockIn.inAt.isBefore(DateTime(asked.year, asked.month + 1))) clockIn,
+    ];
+    int sum(Iterable<int> minutes) => minutes.fold(0, (total, each) => total + each);
+    final around = _shiftsOf(staffId, from, last);
+    return _json(200, {
+      'month': _iso(first).substring(0, 7),
+      'data': {
+        'shifts': shifts.length,
+        'planned_minutes': sum(shifts.map((shift) => shift.endsAt.difference(shift.startsAt).inMinutes)),
+        'worked_minutes': sum(times.map((time) => time.minutes)),
+        'extra_minutes': sum(
+          times.where((time) => !around.any((shift) => _isFor(time, shift))).map((time) => time.minutes),
+        ),
+        'times_late': standings.where((standing) => standing.late > 0).length,
+        'late_minutes': sum(standings.map((standing) => standing.late)),
+        'times_left_early': standings.where((standing) => standing.early > 0).length,
+        'early_minutes': sum(standings.map((standing) => standing.early)),
+        'missed': standings.where((standing) => standing.state == 'missed').length,
+        'to_check': times.where((time) => time.toCheck).length,
+      },
+    });
+  }
+
+  _FakeClockIn? _openOf(int staffId) =>
+      _clockIns.where((clockIn) => clockIn.staffId == staffId && clockIn.outAt == null).firstOrNull;
+
+  Map<String, Object?> _clockInJson(_FakeClockIn clockIn) => {
+    'id': _clockIns.indexOf(clockIn) + 1,
+    'branch': _branchName(clockIn.branchId),
+    'clocked_in_at': _withOffset(clockIn.inAt),
+    'clocked_out_at': _withOffsetOr(clockIn.outAt),
+    'minutes': clockIn.outAt == null ? null : clockIn.minutes,
+  };
+
+  ResponseBody _clockStatus(String phone, String gym) {
+    final isDemo = gym == 'demo-gym';
+    final open = isDemo ? _openOf(_staffId(phone)) : null;
+    final shift = [
+      if (isDemo)
+        for (final shift in _shiftsOf(_staffId(phone), _todayDate, _inDays(1)))
+          if (shift.endsAt.isAfter(_now()) && !shift.startsAt.isAfter(_now().add(const Duration(hours: 2)))) shift,
+    ].firstOrNull;
+    return _json(200, {
+      'data': {
+        'clocked_in': open == null ? null : _clockInJson(open),
+        'branches': [
+          // A gym that no longer has shifts shows no code.
+          if (isDemo && _features['shifts'] == 'included')
+            for (final branch in _branches(phone, gym))
+              if (clockInScreens.contains(branch['id'])) {'id': branch['id'], 'name': branch['name']},
+        ],
+        'shift': shift == null
+            ? null
+            : {
+                'id': shift.id,
+                'branch': _branchName(shift.branchId),
+                'starts_at': _withOffset(shift.startsAt),
+                'ends_at': _withOffset(shift.endsAt),
+              },
+      },
+    });
+  }
+
+  /// The API's refusal of the code: five wrong ones in a row and they wait
+  /// ten minutes, and no screen shows one everywhere.
+  ResponseBody? _codeRefusal(int staffId, int branchId, Object? code) {
+    if (code is! String || !RegExp(r'^\d{4}$').hasMatch(code)) return _refuse('code', 'The code field must be 4 digits.');
+    final branch = _branchName(branchId)['name'];
+    final since = _wrongCodes[staffId]?.since;
+    final waited = since == null ? 0 : _now().difference(since).inMinutes;
+    if (waited >= 10) _wrongCodes.remove(staffId);
+    final wrong = _wrongCodes[staffId];
+    if (wrong != null && wrong.count >= 5) {
+      final left = 10 - waited;
+      return _refuse('code', 'Too many wrong codes. Try again in $left ${left == 1 ? 'minute' : 'minutes'}.');
+    }
+    if (!clockInScreens.contains(branchId)) {
+      return _refuse('code', 'No screen shows the clock-in code at $branch. Ask a manager to record your time.');
+    }
+    if (code != clockInCode) {
+      _wrongCodes[staffId] = (count: (wrong?.count ?? 0) + 1, since: wrong?.since ?? _now());
+      return _refuse('code', "That isn't the code on the screen at $branch now. It changes every minute.");
+    }
+    _wrongCodes.remove(staffId);
+    return null;
+  }
+
+  ResponseBody _clockIn(RequestOptions options, String phone, String gym) {
+    final body = options.data as Map<String, dynamic>;
+    final branchId = body['branch_id'];
+    if (branchId is! int || !_branches(phone, gym).any((branch) => branch['id'] == branchId)) {
+      return _refuse('branch_id', 'The selected branch id is invalid.');
+    }
+    final staffId = _staffId(phone);
+    if (_codeRefusal(staffId, branchId, body['code']) case final refusal?) return refusal;
+    if (_openOf(staffId) != null) return _refuse('code', 'You are clocked in already. Clock out first.');
+    final clockIn = _FakeClockIn(staffId, branchId, _now());
+    _clockIns.add(clockIn);
+    return _json(201, {'data': _clockInJson(clockIn)});
+  }
+
+  ResponseBody _clockOut(RequestOptions options, String phone) {
+    final staffId = _staffId(phone);
+    final open = _openOf(staffId);
+    if (open == null) return _refuse('code', "You aren't clocked in.");
+    if (_codeRefusal(staffId, open.branchId, (options.data as Map)['code']) case final refusal?) return refusal;
+    open.outAt = _now();
+    return _json(200, {'data': _clockInJson(open)});
+  }
+
+  /// Who is in; who is late too, for those who see the rota.
+  ResponseBody _staffInNow(String phone, String gym) {
+    final branchIds = {for (final branch in _branches(phone, gym)) branch['id']};
+    Map<String, Object?> person(int id) => switch (id) {
+      1 => {'id': 1, 'name': 'Demo Owner', 'role': 'owner'},
+      2 => {'id': 2, 'name': 'Demo Receptionist', 'role': 'receptionist'},
+      3 => {'id': 3, 'name': 'Demo Accountant', 'role': 'accountant'},
+      _ => {'id': id, 'name': id == _dawit.id ? _dawit.name : _sara.name, 'role': 'trainer'},
+    };
+    final open = _clockIns.where((clockIn) => clockIn.outAt == null && branchIds.contains(clockIn.branchId)).toList()
+      ..sort((a, b) => a.inAt.compareTo(b.inAt));
+    return _json(200, {
+      'data': [
+        for (final clockIn in open)
+          {
+            'staff': person(clockIn.staffId),
+            'branch': _branchName(clockIn.branchId),
+            'clocked_in_at': _withOffset(clockIn.inAt),
+          },
+      ],
+      'late': phone == staffPhone || phone == accountantPhone
+          ? [
+              for (final staffId in const [2, 4, 5])
+                for (final shift in _shiftsOf(staffId, _todayDate, _todayDate))
+                  if (branchIds.contains(shift.branchId) && _standing(shift).state == 'late')
+                    {
+                      'shift_id': shift.id,
+                      'staff': person(staffId),
+                      'branch': _branchName(shift.branchId),
+                      'starts_at': _withOffset(shift.startsAt),
+                      'ends_at': _withOffset(shift.endsAt),
+                    },
+            ]
+          : null,
+    });
+  }
+
   // The desk shop
 
   /// What the desk sells, by name (ADR 0073).
@@ -4102,6 +4456,14 @@ final class FakeFrontDesk implements HttpClientAdapter {
           'Tigist Haile was turned away at Main Branch: the membership has ended.', {'member_id': '2'}, 150),
       message('9b1d4c6e-0000-4000-8000-000000000006', 'staff_classes_need_a_trainer', 'A class needs a trainer',
           'Zumba today at 19:30 at Main Branch has no trainer.', {'group_class_id': '${2000 + 14 * 10 + 4}'}, 180),
+      if (gym == 'demo-gym' && phone == staffPhone)
+        message('9b1d4c6e-0000-4000-8000-000000000010', 'staff_late', 'Demo Receptionist is late',
+            "Demo Receptionist hasn't clocked in at Main Branch. The shift started at 08:00.",
+            {'shift_id': '${_shiftId(2, _todayDate, 0)}'}, 190),
+      if (gym == 'demo-gym' && phone == twoGymsPhone)
+        message('9b1d4c6e-0000-4000-8000-000000000011', 'staff_day_changed', 'Your shift changed',
+            'Demo Owner changed your day on ${_longDate(_inDays(2))}. You work 12:00 to 20:00 at Main Branch.',
+            {'shifts_from': _iso(_inDays(2))}, 200),
     ];
   });
 
@@ -4128,7 +4490,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _empty();
   }
 
-  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'training', 'classes', 'offers', 'cash', 'leads'];
+  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'training', 'classes', 'offers', 'cash', 'leads', 'shifts'];
 
   Map<String, Map<String, bool>> _choices(String phone, String gym) => _preferences.putIfAbsent(
     '$phone|$gym',
@@ -4671,6 +5033,34 @@ final class _FakeSession {
 }
 
 typedef _FakeWindow = ({int weekday, int branchId, String startsAt, String endsAt});
+typedef _FakeShift = ({
+  int id,
+  int staffId,
+  int branchId,
+  DateTime day,
+  DateTime startsAt,
+  DateTime endsAt,
+  bool changed,
+  String? swappedWith,
+  String? note,
+});
+typedef _FakeStanding = ({String state, DateTime? cameAt, DateTime? wentAt, int late, int early});
+
+/// When one of the staff came and went; still in while [outAt] is null.
+final class _FakeClockIn {
+  _FakeClockIn(this.staffId, this.branchId, this.inAt, [this.outAt]);
+
+  final int staffId;
+  final int branchId;
+  final DateTime inAt;
+  DateTime? outAt;
+
+  /// Closed for them, as they forgot to clock out.
+  bool toCheck = false;
+
+  int get minutes => outAt!.difference(inAt).inMinutes;
+}
+
 typedef _FakeTimeOff = ({int id, int trainerId, DateTime startsOn, DateTime endsOn, String? reason});
 
 /// A member's place in a class, by the API's booking statuses.

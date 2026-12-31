@@ -13,6 +13,7 @@ import '../features/messages/data/staff_inbox.dart';
 import '../features/messages/presentation/inbox_page.dart';
 import '../features/offline/data/door_list_controller.dart';
 import '../features/scan/data/scan_outbox.dart';
+import '../features/shifts/data/shifts_repository.dart';
 import 'staff_routes.dart';
 
 /// The desk's three tabs: the scanner, checking in at the desk, and today.
@@ -50,7 +51,11 @@ class _DeskShellState extends ConsumerState<DeskShell> {
   void initState() {
     super.initState();
     _retry = Timer.periodic(DeskShell.retryEvery, (_) => _sendWaiting());
-    _checkMessages = Timer.periodic(DeskShell.checkMessagesEvery, (_) => _refreshMessages());
+    _checkMessages = Timer.periodic(DeskShell.checkMessagesEvery, (_) {
+      _refreshMessages();
+      // Without internet when the desk opened, there was no clock to show.
+      if (ref.read(clockStatusProvider).hasError) ref.invalidate(clockStatusProvider);
+    });
     _refreshDoorList = Timer.periodic(
       DeskShell.refreshDoorListEvery,
       (_) => unawaited(ref.read(doorListProvider.notifier).refresh()),
@@ -59,6 +64,8 @@ class _DeskShellState extends ConsumerState<DeskShell> {
       onResume: () {
         _sendWaiting();
         _refreshMessages();
+        // A shift may have come up, or someone else recorded their time.
+        ref.invalidate(clockStatusProvider);
       },
     );
     final push = ref.read(pushServiceProvider);

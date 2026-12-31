@@ -4411,4 +4411,236 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskInvoiceByItself => 'by itself';
+
+  @override
+  String get shiftsMine => 'My shifts';
+
+  @override
+  String get shiftsStaffIn => 'Staff in now';
+
+  @override
+  String get clockIn => 'Clock in';
+
+  @override
+  String get clockOut => 'Clock out';
+
+  @override
+  String clockOutSince(String time) {
+    return 'Clock out (in since $time)';
+  }
+
+  @override
+  String clockInAtSince(String branch, String time) {
+    return 'You are in at $branch since $time.';
+  }
+
+  @override
+  String clockYourShift(String hours, String branch) {
+    return 'Your shift: $hours at $branch.';
+  }
+
+  @override
+  String get clockNoShift =>
+      'You have no shift now. Your time still counts, as extra.';
+
+  @override
+  String get clockBranch => 'Branch';
+
+  @override
+  String get clockCode => 'Code';
+
+  @override
+  String get clockCodeHint =>
+      'The 4 digits on the screen at the branch. They change every minute.';
+
+  @override
+  String clockCodeHintAt(String branch) {
+    return 'The 4 digits on the screen at $branch. They change every minute.';
+  }
+
+  @override
+  String clockedInAt(String time) {
+    return 'Clocked in at $time.';
+  }
+
+  @override
+  String clockedOutAt(String time, String duration) {
+    return 'Clocked out at $time, after $duration.';
+  }
+
+  @override
+  String get clockedOut => 'You are clocked out.';
+
+  @override
+  String durationHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get shiftNotInYet => 'Not in yet';
+
+  @override
+  String get shiftMissed => 'Missed';
+
+  @override
+  String get shiftIn => 'In';
+
+  @override
+  String get shiftGoneOut => 'Gone out';
+
+  @override
+  String shiftLateBy(String time) {
+    return '$time late';
+  }
+
+  @override
+  String shiftEarlyBy(String time) {
+    return 'Left $time early';
+  }
+
+  @override
+  String shiftCame(String time) {
+    return 'In $time';
+  }
+
+  @override
+  String shiftWent(String time) {
+    return 'Out $time';
+  }
+
+  @override
+  String get shiftChanged => 'Changed for this day';
+
+  @override
+  String shiftSwapped(String name) {
+    return 'Swapped with $name';
+  }
+
+  @override
+  String get shiftsToCome => 'To come';
+
+  @override
+  String get shiftsPast => 'The last two months';
+
+  @override
+  String shiftsFrom(String day) {
+    return 'From $day';
+  }
+
+  @override
+  String get shiftsNone =>
+      'No shifts. They show here once an owner or manager sets your week.';
+
+  @override
+  String get shiftsNonePast => 'You had no shifts in the last two months.';
+
+  @override
+  String get shiftsNoneFrom => 'No shifts from that day on.';
+
+  @override
+  String get hoursTitle => 'Hours worked';
+
+  @override
+  String get hoursMonthBefore => 'The month before';
+
+  @override
+  String get hoursMonthAfter => 'The month after';
+
+  @override
+  String get hoursWorked => 'Worked';
+
+  @override
+  String get hoursPlanned => 'Shifts so far';
+
+  @override
+  String get hoursExtra => 'Extra, outside shifts';
+
+  @override
+  String get hoursLate => 'Late';
+
+  @override
+  String get hoursLeftEarly => 'Left early';
+
+  @override
+  String get hoursMissed => 'Missed';
+
+  @override
+  String hoursShifts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count shifts',
+      one: '1 shift',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hoursTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '1 time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hoursToCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You forgot to clock out $count times. Tell an owner or manager when you left.',
+      one: 'You forgot to clock out once. Tell an owner or manager when you left.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get staffInNobody => 'Nobody is clocked in.';
+
+  @override
+  String get staffInHeading => 'In now';
+
+  @override
+  String get staffInLate => 'Not in yet';
+
+  @override
+  String get staffInNobodyLate => 'Nobody is late for a shift.';
+
+  @override
+  String staffInSince(String time) {
+    return 'Since $time';
+  }
+
+  @override
+  String get roleOwner => 'Owner';
+
+  @override
+  String get roleManager => 'Manager';
+
+  @override
+  String get roleReceptionist => 'Receptionist';
+
+  @override
+  String get roleTrainer => 'Trainer';
+
+  @override
+  String get roleAccountant => 'Accountant';
+
+  @override
+  String get shiftsOpen => 'Open my shifts';
+
+  @override
+  String get staffInOpen => 'See who is in';
+
+  @override
+  String get deskTopicShifts => 'Shifts';
 }
