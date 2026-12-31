@@ -142,6 +142,7 @@ class _MessageSheet extends ConsumerWidget {
     final trainingId = StaffMessage.aboutTraining.contains(message.type) ? message.idOf('training_pack_id') : null;
     final leadId = message.type == StaffMessage.newLead ? message.idOf('lead_id') : null;
     final handoverId = message.type == StaffMessage.cashHandedOver ? message.idOf('cash_handover_id') : null;
+    final timeOffId = StaffMessage.aboutTimeOff.contains(message.type) ? message.idOf('leave_request_id') : null;
     final opens = switch ((message.type, message.idOf('member_id'), message.idOf('group_class_id'))) {
       _ when trainingId != null => (
         l10n.deskOpenTraining,
@@ -161,6 +162,16 @@ class _MessageSheet extends ConsumerWidget {
           final day? => StaffRoutes.myShiftsFrom(day),
           null => StaffRoutes.myShifts,
         },
+      ),
+      _ when timeOffId != null => (
+        l10n.timeOffOpen,
+        Icons.beach_access_rounded,
+        StaffRoutes.timeOffRequest(timeOffId),
+      ),
+      _ when StaffMessage.aboutSwaps.contains(message.type) => (
+        l10n.swapOpen,
+        Icons.swap_horiz_rounded,
+        StaffRoutes.swaps(message.idOf('shift_swap_id')),
       ),
       // That shift is on the rota, which the desk doesn't have; who is in
       // says whether they came meanwhile.

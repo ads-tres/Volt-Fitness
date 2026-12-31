@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,17 +14,24 @@ import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/clock.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
+import '../../../app/staff_routes.dart';
 import '../../../core/paged_list.dart';
+import '../data/requests_repository.dart';
 import '../data/shifts_repository.dart';
+import '../domain/requests.dart';
 import '../domain/shifts.dart';
 import 'clock_sheet.dart';
+import 'request_text.dart';
+import 'requests_page.dart';
 import 'shift_text.dart';
+import 'swap_shift_sheet.dart';
 
 enum _Showing { from, toCome, past }
 
 /// The staff member's own shifts: those to come, four weeks ahead, or the
-/// last two months' and how they went, with what they worked each month and
-/// clocking in and out. A message about their shifts opens it at [from].
+/// last two months' and how they went, with what they worked each month,
+/// clocking in and out, their days of leave left, and asking a colleague to
+/// swap a shift. A message about their shifts opens it at [from].
 class MyShiftsPage extends ConsumerStatefulWidget {
   const MyShiftsPage({super.key, this.from});
 
@@ -65,12 +75,22 @@ class _MyShiftsPageState extends ConsumerState<MyShiftsPage> {
     return byDay;
   }
 
+  Future<void> _swap(MyShift shift) async {
+    final asked = await showSwapShiftSheet(context, shift);
+    if (!asked || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.requestAsked)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final today = ref.watch(todayProvider);
+    final now = ref.read(clockProvider)();
+    final rights = ref.watch(requestRightsProvider);
+    // Owners only approve swaps, and have none of their own.
+    final swaps = rights.seesSwaps && !rights.isOwner ? ref.watch(shiftSwapsProvider) : null;
     final days = _daysOf(today);
     final shifts = ref.watch(myShiftsProvider(days));
     final month = LocalDate.of(DateTime(today.year, today.month - _monthsBack));
@@ -79,7 +99,7 @@ class _MyShiftsPageState extends ConsumerState<MyShiftsPage> {
       appBar: AppBar(title: Text(l10n.shiftsMine)),
       body: RefreshIndicator(
         onRefresh: () async {
-          reloadShifts(ref.invalidate);
+          reloadRequests(ref.invalidate);
           // What went wrong shows in its place on the page.
           try {
             await ref.read(myShiftsProvider(days).future);
@@ -97,6 +117,8 @@ class _MyShiftsPageState extends ConsumerState<MyShiftsPage> {
               onMonthBefore: () => setState(() => _monthsBack++),
               onMonthAfter: _monthsBack == 0 ? null : () => setState(() => _monthsBack--),
             ),
+            // Whoever comes from a message about a shift sees that shift first.
+            if (widget.from == null) ...[const SizedBox(height: 12), const _TimeOffCard()],
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
@@ -136,7 +158,17 @@ class _MyShiftsPageState extends ConsumerState<MyShiftsPage> {
                         style: textTheme.titleSmall,
                       ),
                     ),
-                    for (final shift in shifts) _ShiftTile(shift: shift),
+                    for (final shift in shifts)
+                      if (swaps?.items.where((swap) => swap.holds(shift)).firstOrNull case final swap)
+                        _ShiftTile(
+                          shift: shift,
+                          swap: swap,
+                          // Not before it is known whether it is in a swap.
+                          onSwap:
+                              rights.maySwap && swap == null && !swaps!.isLoading && shift.startsAt.isAfter(now)
+                              ? () => _swap(shift)
+                              : null,
+                        ),
                   ],
                 ],
               },
@@ -149,6 +181,7 @@ class _MyShiftsPageState extends ConsumerState<MyShiftsPage> {
               ],
               _ => const [listLoading],
             },
+            if (widget.from != null) ...[const SizedBox(height: 16), const _TimeOffCard()],
           ],
         ),
       ),
@@ -282,11 +315,66 @@ class _HoursCard extends ConsumerWidget {
   }
 }
 
-/// When and where a shift is, how it went, and what there is to know of it.
+/// How many annual days they have left, asking for time off, and what they
+/// asked for.
+class _TimeOffCard extends ConsumerWidget {
+  const _TimeOffCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final dates = ref.watch(dateTextProvider);
+    final balance = ref.watch(myLeaveProvider(null)).value;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.requestsTimeOff, style: textTheme.titleMedium),
+          if (balance != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                l10n.leaveMineLeft(dates.date(balance.endsOn), balance.left, balance.allowed),
+                key: const Key('my-leave-left'),
+                style: textTheme.bodyMedium,
+              ),
+            ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              if (ref.watch(requestRightsProvider).mayAsk)
+                OutlinedButton.icon(
+                  key: const Key('ask-time-off'),
+                  onPressed: () => askForTimeOff(context),
+                  icon: const Icon(Icons.beach_access_rounded, size: 18),
+                  label: Text(l10n.timeOffAsk),
+                ),
+              TextButton(
+                key: const Key('open-requests'),
+                onPressed: () => unawaited(context.push(StaffRoutes.requests)),
+                child: Text(l10n.requestsOpen),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// When and where a shift is, how it went, and what there is to know of it,
+/// with the swap it waits in or the button to ask for one.
 class _ShiftTile extends ConsumerWidget {
-  const _ShiftTile({required this.shift});
+  const _ShiftTile({required this.shift, this.swap, this.onSwap});
 
   final MyShift shift;
+  final ShiftSwap? swap;
+
+  /// Null when it can't be swapped, or already waits in a swap.
+  final VoidCallback? onSwap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -321,6 +409,20 @@ class _ShiftTile extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(line, style: secondary),
+              ),
+            if (swap case final swap?)
+              TextButton.icon(
+                key: Key('open-swap-${swap.id}'),
+                onPressed: () => unawaited(context.push(StaffRoutes.swaps(swap.id))),
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: Text(swapWaitingText(l10n, swap)),
+              ),
+            if (onSwap != null)
+              TextButton.icon(
+                key: Key('swap-${shift.id}'),
+                onPressed: onSwap,
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: Text(l10n.swapThis),
               ),
           ],
         ),

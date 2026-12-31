@@ -4323,7 +4323,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskTimeOffAsk =>
-      'This gym plans shifts, so ask an owner or manager for time off.';
+      'This gym plans shifts, so an owner or manager approves your time off.';
 
   @override
   String get deskFewerFeaturesDemo => 'Fewer features (demo)';
@@ -4643,4 +4643,413 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskTopicShifts => 'Shifts';
+
+  @override
+  String get requestsTitle => 'Time off and swaps';
+
+  @override
+  String get requestsTimeOff => 'Time off';
+
+  @override
+  String get requestsSwaps => 'Swaps';
+
+  @override
+  String get requestsOpen => 'See requests';
+
+  @override
+  String get requestAsk => 'Ask';
+
+  @override
+  String get requestAsked => 'Asked. You are told when it is answered.';
+
+  @override
+  String get requestWaiting => 'Waiting for an answer';
+
+  @override
+  String get requestApproved => 'Approved';
+
+  @override
+  String get requestRefused => 'Refused';
+
+  @override
+  String get requestTakenBack => 'Taken back';
+
+  @override
+  String get requestAnsweredBy => 'Answered by';
+
+  @override
+  String get requestTheirAnswer => 'Their answer';
+
+  @override
+  String get requestApprove => 'Approve';
+
+  @override
+  String get requestRefuse => 'Refuse';
+
+  @override
+  String get requestTakeBack => 'Take back';
+
+  @override
+  String get requestApproveTitle => 'Approve this?';
+
+  @override
+  String get requestRefuseTitle => 'Refuse this?';
+
+  @override
+  String get requestTakeBackTitle => 'Take this back?';
+
+  @override
+  String get requestRefuseBody =>
+      'Their shifts stay as they are, and they are told.';
+
+  @override
+  String get requestWhy => 'Why (if you like)';
+
+  @override
+  String get requestWhySeen => 'They see it.';
+
+  @override
+  String get requestApprovedDone => 'Approved. They are told.';
+
+  @override
+  String get requestRefusedDone => 'Refused. They are told.';
+
+  @override
+  String get requestTakenBackDone => 'Taken back.';
+
+  @override
+  String get timeOffAsk => 'Ask for time off';
+
+  @override
+  String get timeOffAskBody =>
+      'An owner or manager answers. Your shifts stay as they are until it is approved.';
+
+  @override
+  String get timeOffKind => 'Kind';
+
+  @override
+  String get timeOffKindHelp =>
+      'Annual leave comes out of your days for the year. Only days you would have worked count.';
+
+  @override
+  String get timeOffReasonSeen => 'Only owners and managers see it.';
+
+  @override
+  String get leaveAnnual => 'Annual leave';
+
+  @override
+  String get leaveSick => 'Sick leave';
+
+  @override
+  String get leaveUnpaid => 'Unpaid leave';
+
+  @override
+  String get leaveOther => 'Other';
+
+  @override
+  String leaveMineLeft(String day, int left, int allowed) {
+    return 'Annual leave left until $day: $left of $allowed days.';
+  }
+
+  @override
+  String get timeOffNone => 'No time off asked for.';
+
+  @override
+  String get timeOffNoneToAnswer =>
+      'No time off asked for. What the staff you manage ask for shows here.';
+
+  @override
+  String get timeOffAskedBy => 'Asked by';
+
+  @override
+  String get timeOffDaysAsked => 'Days';
+
+  @override
+  String get timeOffReason => 'Reason';
+
+  @override
+  String get timeOffMeans => 'What it means';
+
+  @override
+  String timeOffTakes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'It takes $count working days.',
+      one: 'It takes 1 working day.',
+      zero: 'No working days are in it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffShifts(String time) {
+    return 'Shifts: $time.';
+  }
+
+  @override
+  String timeOffLeftAfter(int left, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: '$left annual days left after it until $day.',
+      one: '1 annual day left after it until $day.',
+      zero: 'No annual days left after it until $day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffOver(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count annual days more than there are until $day.',
+      one: '1 annual day more than there is until $day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count training sessions on those days are cancelled, and the members told.',
+      one:
+          '1 training session on those days is cancelled, and the member told.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffClasses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count classes on those days need another trainer.',
+      one: '1 class on those days needs another trainer.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timeOffNobodyOff => 'Nobody else at their branches is off then.';
+
+  @override
+  String timeOffAlsoOff(String names) {
+    return 'Also off then: $names.';
+  }
+
+  @override
+  String get timeOffApproveBody =>
+      'They are off on those days, and they are told.';
+
+  @override
+  String get timeOffTakeBackBody =>
+      'Nobody answers it any more. You can ask again.';
+
+  @override
+  String get timeOffOpen => 'Open the request';
+
+  @override
+  String get leaveTitle => 'Days of leave';
+
+  @override
+  String leaveYear(String from, String to) {
+    return 'Leave year from $from to $to.';
+  }
+
+  @override
+  String get leaveYearBefore => 'The leave year before';
+
+  @override
+  String get leaveYearAfter => 'The leave year after';
+
+  @override
+  String get leaveNobody =>
+      'Staff you manage show here, with their days of leave.';
+
+  @override
+  String leaveLeft(int left, int allowed) {
+    return 'Annual leave left: $left of $allowed days';
+  }
+
+  @override
+  String leaveTaken(String kinds) {
+    return 'Taken: $kinds';
+  }
+
+  @override
+  String leaveEveryYear(int count) {
+    return '$count every year';
+  }
+
+  @override
+  String leaveExtra(int count) {
+    return '$count extra';
+  }
+
+  @override
+  String get leaveSet => 'Set days';
+
+  @override
+  String leaveSetTitle(String name) {
+    return 'Annual leave of $name';
+  }
+
+  @override
+  String get leaveDaysAYear => 'Days every year';
+
+  @override
+  String get leaveDaysAYearHelp =>
+      'Leave it empty to give them what everyone at the gym has.';
+
+  @override
+  String get leaveExtraDays => 'Extra days in this leave year';
+
+  @override
+  String get leaveExtraDaysHelp =>
+      'Such as days they didn\'t use the year before. They don\'t carry over by themselves.';
+
+  @override
+  String get swapThis => 'Swap';
+
+  @override
+  String get swapTitle => 'Swap this shift';
+
+  @override
+  String swapBody(String shift) {
+    return '$shift. It stays yours until your colleague agrees and an owner or manager approves.';
+  }
+
+  @override
+  String get swapHow => 'How';
+
+  @override
+  String get swapTake => 'A colleague takes it';
+
+  @override
+  String get swapExchange => 'Exchange it for one of theirs';
+
+  @override
+  String get swapOffer => 'Offer it to everyone';
+
+  @override
+  String get swapOfferHelp => 'The first to agree gets it.';
+
+  @override
+  String get swapColleague => 'Colleague';
+
+  @override
+  String get swapColleagueHelp =>
+      'Those with the same role at this branch who aren\'t off or working then.';
+
+  @override
+  String get swapForTheirs => 'For their shift';
+
+  @override
+  String get swapForTheirsHelp => 'Only shifts you both could work.';
+
+  @override
+  String get swapNobody =>
+      'No colleague could take this shift: they are off or work then.';
+
+  @override
+  String get swapNoColleagues =>
+      'Nobody else with your role works at this branch.';
+
+  @override
+  String get swapAsked => 'Waiting for a colleague';
+
+  @override
+  String get swapAccepted => 'Waiting for approval';
+
+  @override
+  String get swapDeclined => 'Declined';
+
+  @override
+  String get swapLapsed => 'Ended: the shift started or changed';
+
+  @override
+  String get swapShift => 'Shift';
+
+  @override
+  String get swapInReturn => 'In return';
+
+  @override
+  String get swapEveryone => 'Everyone';
+
+  @override
+  String get swapAgree => 'Agree';
+
+  @override
+  String get swapTakeIt => 'Take it';
+
+  @override
+  String get swapDecline => 'Decline';
+
+  @override
+  String get swapAgreeTitle => 'Agree to this swap?';
+
+  @override
+  String get swapTakeTitle => 'Take this shift?';
+
+  @override
+  String get swapDeclineTitle => 'Decline this swap?';
+
+  @override
+  String get swapAgreeBody =>
+      'An owner or manager approves it next. Until then nothing changes.';
+
+  @override
+  String get swapDeclineBody =>
+      'Your shifts stay as they are, and your colleague is told.';
+
+  @override
+  String get swapTakeBackBody => 'The shift stays yours. You can ask again.';
+
+  @override
+  String get swapApproveBody => 'The rota changes, and both are told.';
+
+  @override
+  String swapWorks(String name, String shift, String other) {
+    return '$name works $shift instead of $other.';
+  }
+
+  @override
+  String get swapAgreedDone => 'Agreed. It waits for approval now.';
+
+  @override
+  String get swapDeclinedDone => 'Declined.';
+
+  @override
+  String get swapWaitsApproval => 'Swap waits for approval';
+
+  @override
+  String swapWaitsFor(String name) {
+    return 'Swap waits for $name';
+  }
+
+  @override
+  String get swapWaitsForYou => 'Swap waits for your answer';
+
+  @override
+  String get swapOffered => 'Offered to everyone';
+
+  @override
+  String get swapsNone =>
+      'No swaps. Ask from one of your shifts on My shifts. What colleagues ask you shows here too.';
+
+  @override
+  String get swapsNoneToApprove =>
+      'No swaps. Those your staff agree on show here, to approve.';
+
+  @override
+  String get swapGone =>
+      'This swap isn\'t open to you any more. Someone else may have taken it, or it was taken back.';
+
+  @override
+  String get swapOpen => 'Open the swap';
 }

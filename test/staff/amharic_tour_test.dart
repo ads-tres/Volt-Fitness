@@ -764,6 +764,78 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('asking for time off and swapping shifts fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester, phone: '0911 00 00 02');
+      await tester.tap(find.text('Demo Gym'));
+      await tester.pumpAndSettle();
+
+      errors.screen = 'swap a shift';
+      router(tester).go(StaffRoutes.myShifts);
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('swap-2002870')));
+      await tapInView(tester, find.text(am.swapOffer));
+      await tapInView(tester, find.text(am.swapExchange));
+      await bringIntoView(tester, find.byKey(const Key('swap-note')));
+      await closeTop(tester);
+      errors.screen = 'a shift nobody could take';
+      await tapInView(tester, find.byKey(const Key('swap-2002890')));
+      expect(find.byKey(const Key('swap-nobody')), findsOneWidget);
+      await closeTop(tester);
+      errors.screen = 'a shift in a swap';
+      await bringIntoView(tester, find.byKey(const Key('open-swap-3')));
+
+      errors.screen = 'swaps';
+      router(tester).go(StaffRoutes.swaps(99));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('swap-gone')), findsOneWidget);
+      for (final name in ['accept-swap-4', 'accept-swap-3', 'decline-swap-3']) {
+        errors.screen = name;
+        await tapInView(tester, find.byKey(Key(name)));
+        await closeTop(tester);
+      }
+
+      errors.screen = 'ask for time off';
+      await tester.tap(find.byKey(const Key('tab-time-off')));
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('ask-time-off')));
+      await tapInView(tester, find.text(am.leaveAnnual));
+      await bringIntoView(tester, find.byKey(const Key('ask-time-off-reason')));
+      await tapInView(tester, find.byKey(const Key('save-ask-time-off')));
+      errors.screen = 'time off asked for';
+      expect(find.byKey(const Key('time-off-status')), findsOneWidget);
+      await scrollToEnd(tester);
+      await tapInView(tester, find.byKey(const Key('withdraw-time-off')));
+      await closeTop(tester);
+      errors.expectNoOverflow();
+    });
+
+    testWidgets('an owner answering requests and setting days of leave fit in Amharic at ${textScale}x text', (
+      tester,
+    ) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+      await visit(tester, errors, StaffRoutes.requests);
+      await visit(tester, errors, StaffRoutes.swaps());
+      errors.screen = 'approve a swap';
+      await tapInView(tester, find.byKey(const Key('approve-swap-2')));
+      await closeTop(tester);
+      await visit(tester, errors, StaffRoutes.timeOffRequest(4));
+      expect(find.text(am.timeOffMeans), findsOneWidget);
+      for (final name in ['approve-time-off', 'refuse-time-off']) {
+        errors.screen = name;
+        await tapInView(tester, find.byKey(Key(name)));
+        await closeTop(tester);
+      }
+      await visit(tester, errors, StaffRoutes.leave);
+      await peek(tester, errors, 'set days of leave', find.byKey(const Key('set-leave-5')));
+      errors.expectNoOverflow();
+    });
+
     testWidgets('a gym with fewer features fits in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       // With shifts, for a trainer who then asks for time off.

@@ -41,6 +41,25 @@ final class StaffMessage {
   /// To owners and managers: someone hasn't come for a shift going on.
   static const someoneLate = 'staff_late';
 
+  /// Time off asked for, or answered (ADR 0085); `data.leave_request_id`
+  /// says which. The message doesn't say what it is for.
+  static const aboutTimeOff = {'staff_time_off_asked', 'staff_time_off_approved', 'staff_time_off_refused'};
+
+  /// A swap of shifts, from being asked to being approved;
+  /// `data.shift_swap_id` says which.
+  static const aboutSwaps = {
+    'staff_swap_asked',
+    'staff_exchange_asked',
+    'staff_shift_offered',
+    'staff_swap_accepted',
+    'staff_swap_declined',
+    'staff_swap_withdrawn',
+    'staff_swap_to_approve',
+    'staff_swap_approved',
+    'staff_exchange_approved',
+    'staff_swap_refused',
+  };
+
   final String id;
   final String type;
   final String title;

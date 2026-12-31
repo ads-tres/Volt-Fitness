@@ -33,6 +33,9 @@ void main() {
   Future<void> openChoices(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
+    // The menu is longer than the screen with everything on it.
+    await tester.ensureVisible(find.text('Notifications'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
   }

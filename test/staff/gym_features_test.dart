@@ -102,7 +102,7 @@ void main() {
     await tester.tap(key('trainer-hours'));
     await tester.pumpAndSettle();
 
-    await bringIntoView(tester, key('time-off-ask'));
+    await bringIntoView(tester, key('ask-time-off'));
     expect(key('add-time-off'), findsNothing);
     expect(find.byIcon(Icons.close_rounded), findsNothing);
   });
@@ -114,7 +114,7 @@ void main() {
     await tester.tap(key('trainer-hours'));
     await tester.pumpAndSettle();
     await bringIntoView(tester, key('add-time-off'));
-    expect(key('time-off-ask'), findsNothing);
+    expect(key('ask-time-off'), findsNothing);
   });
 
   testWidgets('a receptionist at a gym without offers types no promo code', (tester) async {

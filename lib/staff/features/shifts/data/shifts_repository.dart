@@ -60,13 +60,13 @@ final class ShiftsRepository {
           final time? => _clockedTime(time),
           null => null,
         },
-        branches: [for (final branch in data.objects('branches')) _branch(branch)],
+        branches: [for (final branch in data.objects('branches')) shiftBranchFromJson(branch)],
         shift: switch (data.optional<Map<String, dynamic>>('shift')) {
           final shift? => (
             id: shift.field<int>('id'),
-            branch: _branch(shift.field<Map<String, dynamic>>('branch')),
-            startsAt: _moment(shift, 'starts_at'),
-            endsAt: _moment(shift, 'ends_at'),
+            branch: shiftBranchFromJson(shift.field<Map<String, dynamic>>('branch')),
+            startsAt: momentFromJson(shift, 'starts_at'),
+            endsAt: momentFromJson(shift, 'ends_at'),
           ),
           null => null,
         },
@@ -96,9 +96,9 @@ final class ShiftsRepository {
         people: [
           for (final each in json.objects('data'))
             (
-              person: _person(each),
-              branch: _branch(each.field<Map<String, dynamic>>('branch')),
-              since: _moment(each, 'clocked_in_at'),
+              person: shiftPersonFromJson(each),
+              branch: shiftBranchFromJson(each.field<Map<String, dynamic>>('branch')),
+              since: momentFromJson(each, 'clocked_in_at'),
             ),
         ],
         late: json['late'] == null
@@ -107,10 +107,10 @@ final class ShiftsRepository {
                 for (final each in json.objects('late'))
                   (
                     shiftId: each.field<int>('shift_id'),
-                    person: _person(each),
-                    branch: _branch(each.field<Map<String, dynamic>>('branch')),
-                    startsAt: _moment(each, 'starts_at'),
-                    endsAt: _moment(each, 'ends_at'),
+                    person: shiftPersonFromJson(each),
+                    branch: shiftBranchFromJson(each.field<Map<String, dynamic>>('branch')),
+                    startsAt: momentFromJson(each, 'starts_at'),
+                    endsAt: momentFromJson(each, 'ends_at'),
                   ),
               ],
       );
@@ -121,10 +121,10 @@ final class ShiftsRepository {
 MyShift myShiftFromJson(Map<String, dynamic> json) => MyShift(
   id: json.field<int>('id'),
   day: LocalDate.parse(json.field<String>('day')),
-  startsAt: _moment(json, 'starts_at'),
-  endsAt: _moment(json, 'ends_at'),
+  startsAt: momentFromJson(json, 'starts_at'),
+  endsAt: momentFromJson(json, 'ends_at'),
   minutes: json.field<int>('minutes'),
-  branch: _branch(json.field<Map<String, dynamic>>('branch')),
+  branch: shiftBranchFromJson(json.field<Map<String, dynamic>>('branch')),
   state: ShiftState.of(json.optional<String>('state')),
   cameAt: _optionalMoment(json, 'came_at'),
   wentAt: _optionalMoment(json, 'went_at'),
@@ -137,17 +137,17 @@ MyShift myShiftFromJson(Map<String, dynamic> json) => MyShift(
 
 ClockedTime _clockedTime(Map<String, dynamic> json) => ClockedTime(
   id: json.field<int>('id'),
-  branch: _branch(json.field<Map<String, dynamic>>('branch')),
-  inAt: _moment(json, 'clocked_in_at'),
+  branch: shiftBranchFromJson(json.field<Map<String, dynamic>>('branch')),
+  inAt: momentFromJson(json, 'clocked_in_at'),
   outAt: _optionalMoment(json, 'clocked_out_at'),
   minutes: json.optional<int>('minutes'),
 );
 
-ShiftBranch _branch(Map<String, dynamic> json) =>
+ShiftBranch shiftBranchFromJson(Map<String, dynamic> json) =>
     (id: json.field<int>('id'), name: json.optional<String>('name') ?? '');
 
 /// The `staff` of [json], which is null for someone removed since.
-ShiftPerson _person(Map<String, dynamic> json) {
+ShiftPerson shiftPersonFromJson(Map<String, dynamic> json) {
   final staff = json.optional<Map<String, dynamic>>('staff') ?? const <String, dynamic>{};
   return (
     id: staff.optional<int>('id') ?? 0,
@@ -156,7 +156,7 @@ ShiftPerson _person(Map<String, dynamic> json) {
   );
 }
 
-DateTime _moment(Map<String, dynamic> json, String key) => DateTime.parse(json.field<String>(key)).toUtc();
+DateTime momentFromJson(Map<String, dynamic> json, String key) => DateTime.parse(json.field<String>(key)).toUtc();
 
 DateTime? _optionalMoment(Map<String, dynamic> json, String key) => switch (json.optional<String>(key)) {
   final moment? => DateTime.parse(moment).toUtc(),
