@@ -5052,4 +5052,321 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get swapOpen => 'Open the swap';
+
+  @override
+  String get rotaTitle => 'Rota';
+
+  @override
+  String get rotaOff => 'Off the rota';
+
+  @override
+  String get rotaThisWeek => 'This week';
+
+  @override
+  String get rotaWeekBefore => 'The week before';
+
+  @override
+  String get rotaWeekAfter => 'The week after';
+
+  @override
+  String get rotaWorking => 'Working';
+
+  @override
+  String get rotaNotWorking => 'Not working';
+
+  @override
+  String get rotaNobodyWorks => 'Nobody works that day.';
+
+  @override
+  String get rotaNobody =>
+      'Staff at your branches show here, with the shifts of the week.';
+
+  @override
+  String get rotaGone =>
+      'This person isn\'t on the staff at your branches any more.';
+
+  @override
+  String rotaInTheWeek(String time) {
+    return '$time in the week';
+  }
+
+  @override
+  String get rotaNoShift => 'No shift';
+
+  @override
+  String get rotaSetWeek => 'Set week';
+
+  @override
+  String rotaWeekOf(String name) {
+    return 'The week of $name';
+  }
+
+  @override
+  String get rotaWeekBody =>
+      'The hours they usually work. Shifts are made from them four weeks ahead; days changed by hand stay as they are.';
+
+  @override
+  String get rotaWeekdays => 'Weekdays';
+
+  @override
+  String rotaAWeek(String time) {
+    return '$time a week';
+  }
+
+  @override
+  String get rotaWeekNone => 'No hours, so they have no shifts.';
+
+  @override
+  String rotaWeekSaved(String name) {
+    return 'Week saved for $name.';
+  }
+
+  @override
+  String get rotaNextMorning => 'Until the next morning';
+
+  @override
+  String get rotaChangeDay => 'Change this day';
+
+  @override
+  String rotaChangeDayOf(String name) {
+    return 'Change a day of $name';
+  }
+
+  @override
+  String rotaChangeDayBody(String day) {
+    return 'What they work on $day alone. Remove the hours if they don\'t work. They are told.';
+  }
+
+  @override
+  String rotaStarted(String shifts) {
+    return 'Already started, so it stays: $shifts.';
+  }
+
+  @override
+  String get rotaDayNone => 'They don\'t work that day.';
+
+  @override
+  String rotaDaySaved(String day, String name) {
+    return '$day saved for $name.';
+  }
+
+  @override
+  String get rotaNoteSeen => 'They see it with their shift.';
+
+  @override
+  String get rotaTakeOff => 'Take off the rota';
+
+  @override
+  String get rotaTakeOffTitle => 'Take this shift off the rota?';
+
+  @override
+  String get rotaTakeOffBody =>
+      'For when they weren\'t needed after all: it no longer counts as missed or late.';
+
+  @override
+  String get rotaTakenOff => 'Shift taken off the rota.';
+
+  @override
+  String get rotaPutBack => 'Put back on the rota';
+
+  @override
+  String get rotaPutBackTitle => 'Put this shift back on the rota?';
+
+  @override
+  String get rotaPutBackBody =>
+      'It counts again, as missed if they didn\'t come.';
+
+  @override
+  String get rotaPutBackDone => 'Shift put back on the rota.';
+
+  @override
+  String get rotaUndo => 'Undo the change';
+
+  @override
+  String get rotaUndoTitle => 'Undo the change?';
+
+  @override
+  String get rotaUndoBody =>
+      'The day follows their week again, and they are told.';
+
+  @override
+  String rotaUndoSwapped(String name) {
+    return 'It was swapped with $name, whose shifts stay as they are.';
+  }
+
+  @override
+  String get rotaUndone => 'Change undone.';
+
+  @override
+  String rotaTimeOffBody(String name) {
+    return 'Days $name doesn\'t work. Their shifts on them are taken off the rota, and one they missed no longer counts as missed.';
+  }
+
+  @override
+  String get rotaTimeOffRemoveBody =>
+      'They work on those days again, as their week says.';
+
+  @override
+  String get rotaTrainer =>
+      'A trainer\'s shifts follow their hours and time off, which are set there.';
+
+  @override
+  String get hoursNobody =>
+      'Staff at your branches show here, with what they worked in the month.';
+
+  @override
+  String get hoursArchived => 'No longer on the staff';
+
+  @override
+  String hoursTimesToCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times to check',
+      one: '1 time to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timesTitle => 'When staff came and went';
+
+  @override
+  String get timesAll => 'All but removed';
+
+  @override
+  String get timesToCheck => 'To check';
+
+  @override
+  String get timesStillIn => 'Still in';
+
+  @override
+  String get timesByHand => 'By hand';
+
+  @override
+  String get timesCorrected => 'Corrected';
+
+  @override
+  String get timesRemoved => 'Removed';
+
+  @override
+  String get timesExtra => 'Extra, for no shift';
+
+  @override
+  String timesForShift(String hours) {
+    return 'For the shift $hours';
+  }
+
+  @override
+  String get timesUnknown => 'not known';
+
+  @override
+  String get timesNone =>
+      'No times to show. Staff clock in with the code on the screen at the branch.';
+
+  @override
+  String get timesRecord => 'Record a time';
+
+  @override
+  String get timesRecordBody =>
+      'For someone who couldn\'t clock in themselves. It shows as recorded by you, with the reason.';
+
+  @override
+  String timesRecordedDone(String name) {
+    return 'Time recorded for $name.';
+  }
+
+  @override
+  String get timesCorrect => 'Correct';
+
+  @override
+  String timesCorrectTitle(String name) {
+    return 'Correct the time of $name';
+  }
+
+  @override
+  String get timesCorrectBody =>
+      'The times before are kept, with your name and the reason.';
+
+  @override
+  String get timesCorrectedDone => 'Time corrected.';
+
+  @override
+  String get timesRemove => 'Remove';
+
+  @override
+  String get timesRemoveTitle => 'Remove this time?';
+
+  @override
+  String get timesRemoveBody =>
+      'For one made by mistake. It counts nowhere, and stays under Removed.';
+
+  @override
+  String get timesRemovedDone => 'Time removed.';
+
+  @override
+  String get timesChanges => 'What changed';
+
+  @override
+  String timesChangeRecorded(String times) {
+    return 'Recorded $times.';
+  }
+
+  @override
+  String timesChangeRemoved(String times) {
+    return 'Removed; it was $times.';
+  }
+
+  @override
+  String timesChangeCorrected(String before, String after) {
+    return 'Changed $before into $after.';
+  }
+
+  @override
+  String get timesPerson => 'Staff member';
+
+  @override
+  String get timesDay => 'Day they came';
+
+  @override
+  String get timesCame => 'Came at';
+
+  @override
+  String get timesWent => 'Went at';
+
+  @override
+  String get timesChoose => 'Choose the time';
+
+  @override
+  String get timesWentHelp =>
+      'Leave it out if they are still in. Earlier than when they came means the next morning.';
+
+  @override
+  String get timesReason => 'Reason';
+
+  @override
+  String get timesReasonHint => 'Forgot to clock out';
+
+  @override
+  String get timesOpen => 'When they came and went';
+
+  @override
+  String get timesStillInShort => 'still in';
+
+  @override
+  String get timesNoneSuch => 'No such times.';
+
+  @override
+  String get timesReasonKept => 'It is kept with the time.';
+
+  @override
+  String get timesCheckShift =>
+      'They forgot to clock out, so it was closed at the end of their shift. Correct it if they left at another time.';
+
+  @override
+  String get timesCheckUnknown =>
+      'They forgot to clock out, so it was closed without hours. Correct it with when they left.';
+
+  @override
+  String get hoursNone => 'No shifts or hours in this month';
 }

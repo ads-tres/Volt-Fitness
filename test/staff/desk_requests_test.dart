@@ -283,7 +283,7 @@ void main() {
   });
 
   test('a shift is in a swap as whoever asked, or as the colleague exchanging theirs', () {
-    MyShift mine(int day, {int branchId = 1}) => MyShift(
+    StaffShift mine(int day, {int branchId = 1}) => StaffShift(
       id: day,
       day: LocalDate(2026, 12, day),
       startsAt: DateTime.utc(2026, 12, day, 3),
@@ -357,7 +357,7 @@ void main() {
         (await desk(fake: fake, phone: phone)).read(requestsRepositoryProvider);
     LocalDate inDays(int days) => LocalDate.of(testNow).addDays(days);
 
-    Future<List<MyShift>> shiftsOf(String phone) async =>
+    Future<List<StaffShift>> shiftsOf(String phone) async =>
         (await desk(fake: fake, phone: phone)).read(shiftsRepositoryProvider).mine(from: LocalDate.of(testNow));
 
     test('approved time off takes days, shifts and a trainer\'s sessions', () async {
@@ -430,11 +430,11 @@ void main() {
       expect((await shiftsOf(FakeFrontDesk.twoGymsPhone)).map((shift) => shift.id), contains(shift.id));
       await owner.approveSwap(id);
 
-      final mine = {for (final shift in await shiftsOf(FakeFrontDesk.twoGymsPhone)) shift.id: shift};
-      expect(mine.keys, isNot(contains(shift.id)));
-      expect(mine[back.id]?.swappedWith, 'Liya Mekonnen');
-      final theirs = {for (final shift in await shiftsOf(FakeFrontDesk.eveningPhone)) shift.id: shift};
-      expect(theirs[shift.id]?.swappedWith, 'Demo Receptionist');
+      final mine = {for (final shift in await shiftsOf(FakeFrontDesk.twoGymsPhone)) shift.startsAt: shift};
+      expect(mine.keys, isNot(contains(shift.startsAt)));
+      expect(mine[back.shift.startsAt]?.swappedWith, 'Liya Mekonnen');
+      final theirs = {for (final shift in await shiftsOf(FakeFrontDesk.eveningPhone)) shift.startsAt: shift};
+      expect(theirs[shift.startsAt]?.swappedWith, 'Demo Receptionist');
       expect((await receptionist.swaps()).items.first.status, SwapStatus.approved);
     });
 

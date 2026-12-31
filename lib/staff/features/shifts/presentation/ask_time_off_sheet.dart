@@ -11,29 +11,45 @@ import '../../../../core/time/local_date.dart';
 import '../../../core/day_field.dart';
 import '../../../core/form_sheet.dart';
 import '../data/requests_repository.dart';
+import '../data/rota_repository.dart';
 import '../domain/requests.dart';
+import '../domain/shifts.dart';
 import 'request_text.dart';
 
 /// Asks an owner or manager for time off. Answers the request once asked, or
 /// null.
 Future<LeaveRequest?> showAskTimeOffSheet(BuildContext context) =>
-    showFormSheet<LeaveRequest>(context, const _AskTimeOffSheet());
+    showFormSheet<LeaveRequest>(context, const _TimeOffSheet());
 
-class _AskTimeOffSheet extends ConsumerStatefulWidget {
-  const _AskTimeOffSheet();
+/// Gives [person] days off from [from] on, which owners and managers do
+/// without asking. True once given.
+Future<bool> showGiveTimeOffSheet(
+  BuildContext context,
+  ShiftPerson person, {
+  required LocalDate from,
+  required bool mayBePast,
+}) async => await showFormSheet<bool>(context, _TimeOffSheet(person: person, from: from, mayBePast: mayBePast)) ?? false;
+
+/// One's own time off to ask for, or that of [person] to give.
+class _TimeOffSheet extends ConsumerStatefulWidget {
+  const _TimeOffSheet({this.person, this.from, this.mayBePast = true});
+
+  final ShiftPerson? person;
+  final LocalDate? from;
+  final bool mayBePast;
 
   @override
-  ConsumerState<_AskTimeOffSheet> createState() => _AskTimeOffSheetState();
+  ConsumerState<_TimeOffSheet> createState() => _TimeOffSheetState();
 }
 
-class _AskTimeOffSheetState extends ConsumerState<_AskTimeOffSheet> {
+class _TimeOffSheetState extends ConsumerState<_TimeOffSheet> {
   /// Someone who was sick asks afterwards. A day short of the API's 31, as
   /// the gym's day may not be the phone's.
   static const _daysBack = 30;
 
   final _reason = TextEditingController();
   LeaveKind? _kind;
-  late LocalDate _from = ref.read(todayProvider);
+  late LocalDate _from = widget.from ?? ref.read(todayProvider);
   late LocalDate _to = _from;
   var _asking = false;
   String? _error;
@@ -46,7 +62,8 @@ class _AskTimeOffSheetState extends ConsumerState<_AskTimeOffSheet> {
 
   Future<void> _pick({required bool first}) async {
     final today = ref.read(todayProvider);
-    final earliest = ref.read(requestRightsProvider).isTrainer ? today : today.addDays(-_daysBack);
+    final mayBePast = widget.person == null ? !ref.read(requestRightsProvider).isTrainer : widget.mayBePast;
+    final earliest = mayBePast ? today.addDays(-_daysBack) : today;
     final picked = await showDatePicker(
       context: context,
       initialDate: (first ? _from : _to).toDateTime(),
@@ -76,14 +93,22 @@ class _AskTimeOffSheetState extends ConsumerState<_AskTimeOffSheet> {
       _error = null;
     });
     try {
-      final asked = await ref
-          .read(requestsRepositoryProvider)
-          .askForTimeOff(kind: kind, startsOn: _from, endsOn: _to, reason: _reason.text);
-      reloadRequests(container.invalidate);
-      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop(asked);
+      final Object done;
+      if (widget.person case final person?) {
+        await ref
+            .read(rotaRepositoryProvider)
+            .addTimeOff(person.id, kind: kind, startsOn: _from, endsOn: _to, reason: _reason.text);
+        done = true;
+      } else {
+        done = await ref
+            .read(requestsRepositoryProvider)
+            .askForTimeOff(kind: kind, startsOn: _from, endsOn: _to, reason: _reason.text);
+      }
+      reloadRota(container.invalidate);
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop(done);
     } on Failure catch (failure) {
       // It may have been asked although the answer was lost.
-      if (failure is NetworkFailure) reloadRequests(container.invalidate);
+      if (failure is NetworkFailure) reloadRota(container.invalidate);
       if (!mounted) return;
       setState(() {
         _asking = false;
@@ -94,9 +119,20 @@ class _AskTimeOffSheetState extends ConsumerState<_AskTimeOffSheet> {
 
   /// The days they have left in the leave year [_from] is in.
   LeaveBalance? _balance() {
-    final now = ref.watch(myLeaveProvider(null)).value;
+    LeaveBalance? inYearOf(LocalDate? day) => switch (widget.person) {
+      final person? =>
+        ref
+            .watch(everyonesLeaveProvider(day))
+            .value
+            ?.people
+            .where((leave) => leave.person.id == person.id)
+            .firstOrNull
+            ?.balance,
+      null => ref.watch(myLeaveProvider(day)).value,
+    };
+    final now = inYearOf(null);
     if (now == null || (_from.compareTo(now.startsOn) >= 0 && _from.compareTo(now.endsOn) <= 0)) return now;
-    return ref.watch(myLeaveProvider(_from)).value;
+    return inYearOf(_from);
   }
 
   @override
@@ -104,13 +140,14 @@ class _AskTimeOffSheetState extends ConsumerState<_AskTimeOffSheet> {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
+    final person = widget.person;
     final kind = _kind;
     final balance = _balance();
     return FormSheet(
       name: 'ask-time-off',
-      title: l10n.timeOffAsk,
-      body: l10n.timeOffAskBody,
-      saveLabel: l10n.requestAsk,
+      title: person == null ? l10n.timeOffAsk : l10n.deskTimeOffTitle(person.name),
+      body: person == null ? l10n.timeOffAskBody : l10n.rotaTimeOffBody(person.name),
+      saveLabel: person == null ? l10n.requestAsk : l10n.deskTimeOffAdd,
       isSaving: _asking,
       onSave: kind == null ? null : () => _ask(kind),
       error: _error,

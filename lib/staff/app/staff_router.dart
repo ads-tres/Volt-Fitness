@@ -24,10 +24,15 @@ import '../features/numbers/presentation/numbers_page.dart';
 import '../features/desk/presentation/desk_page.dart';
 import '../features/progress/presentation/member_progress_page.dart';
 import '../features/scan/presentation/scan_page.dart';
+import '../features/shifts/domain/rota.dart';
 import '../features/shifts/presentation/leave_page.dart';
 import '../features/shifts/presentation/my_shifts_page.dart';
+import '../features/shifts/presentation/person_week_page.dart';
 import '../features/shifts/presentation/requests_page.dart';
+import '../features/shifts/presentation/rota_page.dart';
+import '../features/shifts/presentation/staff_hours_page.dart';
 import '../features/shifts/presentation/staff_in_now_page.dart';
+import '../features/shifts/presentation/staff_times_page.dart';
 import '../features/shifts/presentation/time_off_request_page.dart';
 import '../features/shop/presentation/sale_page.dart';
 import '../features/shop/presentation/shop_page.dart';
@@ -84,7 +89,11 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ClassPage(classId: int.parse(state.pathParameters['id']!)),
       ),
       GoRoute(path: StaffRoutes.training, builder: (context, state) => const TrainingPage()),
-      GoRoute(path: StaffRoutes.trainerHours, builder: (context, state) => const TrainerHoursPage()),
+      GoRoute(
+        path: StaffRoutes.trainerHours,
+        builder: (context, state) =>
+            TrainerHoursPage(trainerId: int.tryParse(state.uri.queryParameters['trainer'] ?? '')),
+      ),
       GoRoute(
         path: '/training/:id',
         builder: (context, state) => MemberTrainingPage(trainingId: int.parse(state.pathParameters['id']!)),
@@ -116,6 +125,36 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => TimeOffRequestPage(requestId: int.parse(state.pathParameters['id']!)),
       ),
       GoRoute(path: StaffRoutes.leave, builder: (context, state) => const LeavePage()),
+      GoRoute(path: StaffRoutes.rota, builder: (context, state) => const RotaPage()),
+      GoRoute(
+        path: '/rota/:id',
+        builder: (context, state) => PersonWeekPage(
+          staffId: int.parse(state.pathParameters['id']!),
+          day: switch (state.uri.queryParameters['day']) {
+            final day? => LocalDate.parse(day),
+            null => null,
+          },
+        ),
+      ),
+      GoRoute(path: StaffRoutes.staffHours, builder: (context, state) => const StaffHoursPage()),
+      GoRoute(
+        path: '/clock-ins',
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return StaffTimesPage(
+            person: switch (int.tryParse(query['staff'] ?? '')) {
+              final id? => (id: id, name: query['name'] ?? ''),
+              null => null,
+            },
+            month: switch (query['month']) {
+              final month? => LocalDate.parse(month),
+              null => null,
+            },
+            filter:
+                TimesFilter.values.where((filter) => filter.apiName == query['status']).firstOrNull ?? TimesFilter.all,
+          );
+        },
+      ),
       GoRoute(path: StaffRoutes.leads, builder: (context, state) => const LeadsPage()),
       GoRoute(
         path: '/leads/:id',

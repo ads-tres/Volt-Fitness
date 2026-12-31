@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import '../../../../core/errors/failure.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
+import '../../../../core/time/gym_time.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../core/desk_session.dart';
 import '../../../core/desk_settings.dart';
@@ -23,10 +24,10 @@ final class ShiftsRepository {
   /// Their own shifts on the days from [from] to [to], soonest first. Without
   /// [to], as far ahead as shifts are made: four weeks. The API gives those
   /// up to 62 days back.
-  Future<List<MyShift>> mine({required LocalDate from, LocalDate? to}) async {
+  Future<List<StaffShift>> mine({required LocalDate from, LocalDate? to}) async {
     final response = await _api.get(_path('/my-shifts'), query: {'from': from.toIso(), 'to': ?to?.toIso()});
     return readResponse(
-      () => [for (final shift in (response! as Map<String, dynamic>).objects('data')) myShiftFromJson(shift)],
+      () => [for (final shift in (response! as Map<String, dynamic>).objects('data')) shiftFromJson(shift)],
     );
   }
 
@@ -35,21 +36,7 @@ final class ShiftsRepository {
     final data = dataObject(
       await _api.get(_path('/staff-hours/mine'), query: {'month': month.toIso().substring(0, 7)}),
     );
-    int read(String key) => data.optional<int>(key) ?? 0;
-    return readResponse(
-      () => MonthHours(
-        shifts: data.field<int>('shifts'),
-        plannedMinutes: data.field<int>('planned_minutes'),
-        workedMinutes: data.field<int>('worked_minutes'),
-        extraMinutes: read('extra_minutes'),
-        timesLate: read('times_late'),
-        lateMinutes: read('late_minutes'),
-        timesLeftEarly: read('times_left_early'),
-        earlyMinutes: read('early_minutes'),
-        missed: read('missed'),
-        toCheck: read('to_check'),
-      ),
-    );
+    return readResponse(() => monthHoursFromJson(data));
   }
 
   Future<ClockStatus> clockStatus() async {
@@ -118,16 +105,19 @@ final class ShiftsRepository {
   }
 }
 
-MyShift myShiftFromJson(Map<String, dynamic> json) => MyShift(
+/// A shift as the rota and their own shifts give it.
+StaffShift shiftFromJson(Map<String, dynamic> json) => StaffShift(
   id: json.field<int>('id'),
   day: LocalDate.parse(json.field<String>('day')),
   startsAt: momentFromJson(json, 'starts_at'),
   endsAt: momentFromJson(json, 'ends_at'),
+  from: _gymClock(json.field<String>('starts_at')),
+  until: _gymClock(json.field<String>('ends_at')),
   minutes: json.field<int>('minutes'),
   branch: shiftBranchFromJson(json.field<Map<String, dynamic>>('branch')),
   state: ShiftState.of(json.optional<String>('state')),
-  cameAt: _optionalMoment(json, 'came_at'),
-  wentAt: _optionalMoment(json, 'went_at'),
+  cameAt: optionalMomentFromJson(json, 'came_at'),
+  wentAt: optionalMomentFromJson(json, 'went_at'),
   minutesLate: json.optional<int>('minutes_late') ?? 0,
   minutesEarly: json.optional<int>('minutes_early') ?? 0,
   changed: json.optional<bool>('changed') ?? false,
@@ -135,13 +125,36 @@ MyShift myShiftFromJson(Map<String, dynamic> json) => MyShift(
   note: json.optional<String>('note'),
 );
 
+/// `08:00` of `2026-10-14T08:00:00+03:00`, which comes with the gym's offset.
+String _gymClock(String iso) {
+  final time = GymTime.parse(iso);
+  String two(int number) => '$number'.padLeft(2, '0');
+  return '${two(time.hour)}:${two(time.minute)}';
+}
+
 ClockedTime _clockedTime(Map<String, dynamic> json) => ClockedTime(
   id: json.field<int>('id'),
   branch: shiftBranchFromJson(json.field<Map<String, dynamic>>('branch')),
   inAt: momentFromJson(json, 'clocked_in_at'),
-  outAt: _optionalMoment(json, 'clocked_out_at'),
+  outAt: optionalMomentFromJson(json, 'clocked_out_at'),
   minutes: json.optional<int>('minutes'),
 );
+
+MonthHours monthHoursFromJson(Map<String, dynamic> json) {
+  int read(String key) => json.optional<int>(key) ?? 0;
+  return MonthHours(
+    shifts: json.field<int>('shifts'),
+    plannedMinutes: json.field<int>('planned_minutes'),
+    workedMinutes: json.field<int>('worked_minutes'),
+    extraMinutes: read('extra_minutes'),
+    timesLate: read('times_late'),
+    lateMinutes: read('late_minutes'),
+    timesLeftEarly: read('times_left_early'),
+    earlyMinutes: read('early_minutes'),
+    missed: read('missed'),
+    toCheck: read('to_check'),
+  );
+}
 
 ShiftBranch shiftBranchFromJson(Map<String, dynamic> json) =>
     (id: json.field<int>('id'), name: json.optional<String>('name') ?? '');
@@ -158,7 +171,7 @@ ShiftPerson shiftPersonFromJson(Map<String, dynamic> json) {
 
 DateTime momentFromJson(Map<String, dynamic> json, String key) => DateTime.parse(json.field<String>(key)).toUtc();
 
-DateTime? _optionalMoment(Map<String, dynamic> json, String key) => switch (json.optional<String>(key)) {
+DateTime? optionalMomentFromJson(Map<String, dynamic> json, String key) => switch (json.optional<String>(key)) {
   final moment? => DateTime.parse(moment).toUtc(),
   null => null,
 };
@@ -181,7 +194,7 @@ final clockStatusProvider = FutureProvider.autoDispose<ClockStatus?>((ref) async
 
 typedef ShiftDays = ({LocalDate from, LocalDate? to});
 
-final myShiftsProvider = FutureProvider.autoDispose.family<List<MyShift>, ShiftDays>(
+final myShiftsProvider = FutureProvider.autoDispose.family<List<StaffShift>, ShiftDays>(
   (ref, days) => ref.read(shiftsRepositoryProvider).mine(from: days.from, to: days.to),
 );
 

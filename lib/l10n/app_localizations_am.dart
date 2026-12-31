@@ -4974,4 +4974,313 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get swapOpen => 'የፈረቃ ቅያሬውን ክፈት';
+
+  @override
+  String get rotaTitle => 'የፈረቃ ሰሌዳ';
+
+  @override
+  String get rotaOff => 'ከሰሌዳው ወጥቷል';
+
+  @override
+  String get rotaThisWeek => 'ይህ ሳምንት';
+
+  @override
+  String get rotaWeekBefore => 'ያለፈው ሳምንት';
+
+  @override
+  String get rotaWeekAfter => 'ቀጣይ ሳምንት';
+
+  @override
+  String get rotaWorking => 'የሚሰሩ';
+
+  @override
+  String get rotaNotWorking => 'የማይሰሩ';
+
+  @override
+  String get rotaNobodyWorks => 'በዚያ ቀን የሚሰራ ሰው የለም።';
+
+  @override
+  String get rotaNobody => 'በቅርንጫፎችዎ ያሉ ሰራተኞች ከሳምንቱ ፈረቃዎቻቸው ጋር እዚህ ይታያሉ።';
+
+  @override
+  String get rotaGone => 'ይህ ሰው ከእንግዲህ በቅርንጫፎችዎ ሰራተኛ አይደሉም።';
+
+  @override
+  String rotaInTheWeek(String time) {
+    return 'በሳምንቱ $time';
+  }
+
+  @override
+  String get rotaNoShift => 'ፈረቃ የለም';
+
+  @override
+  String get rotaSetWeek => 'ሳምንታዊ ፈረቃ ወስን';
+
+  @override
+  String rotaWeekOf(String name) {
+    return 'የ$name ሳምንታዊ ፈረቃ';
+  }
+
+  @override
+  String get rotaWeekBody =>
+      'ዘወትር የሚሰሩባቸው ሰዓቶች። ፈረቃዎች ከእነዚህ ለአራት ሳምንታት ይዘጋጃሉ፤ በእጅ የተቀየሩ ቀናት እንዳሉ ይቆያሉ።';
+
+  @override
+  String get rotaWeekdays => 'የሳምንቱ ቀናት';
+
+  @override
+  String rotaAWeek(String time) {
+    return 'በሳምንት $time';
+  }
+
+  @override
+  String get rotaWeekNone => 'ምንም ሰዓት ስለሌለ ፈረቃ የላቸውም።';
+
+  @override
+  String rotaWeekSaved(String name) {
+    return 'የ$name ሳምንታዊ ፈረቃ ተቀምጧል።';
+  }
+
+  @override
+  String get rotaNextMorning => 'እስከ ማግስቱ ጠዋት';
+
+  @override
+  String get rotaChangeDay => 'የዚህን ቀን ፈረቃ ቀይር';
+
+  @override
+  String rotaChangeDayOf(String name) {
+    return 'የ$name የአንድ ቀን ፈረቃ ቀይር';
+  }
+
+  @override
+  String rotaChangeDayBody(String day) {
+    return 'በ$day ብቻ የሚሰሩት። የማይሰሩ ከሆነ ሰዓቶቹን ያስወግዱ። መልእክት ይደርሳቸዋል።';
+  }
+
+  @override
+  String rotaStarted(String shifts) {
+    return 'አስቀድሞ ስለጀመረ እንዳለ ይቆያል፦ $shifts።';
+  }
+
+  @override
+  String get rotaDayNone => 'በዚያ ቀን አይሰሩም።';
+
+  @override
+  String rotaDaySaved(String day, String name) {
+    return 'የ$name የ$day ፈረቃ ተቀምጧል።';
+  }
+
+  @override
+  String get rotaNoteSeen => 'ከፈረቃቸው ጋር ያዩታል።';
+
+  @override
+  String get rotaTakeOff => 'ከሰሌዳው አውጣ';
+
+  @override
+  String get rotaTakeOffTitle => 'ይህ ፈረቃ ከሰሌዳው ይውጣ?';
+
+  @override
+  String get rotaTakeOffBody => 'መምጣት ያላስፈለጋቸው ከሆነ፦ እንዳልመጡ ወይም እንዳረፈዱ አይቆጠርም።';
+
+  @override
+  String get rotaTakenOff => 'ፈረቃው ከሰሌዳው ወጥቷል።';
+
+  @override
+  String get rotaPutBack => 'ወደ ሰሌዳው መልስ';
+
+  @override
+  String get rotaPutBackTitle => 'ይህ ፈረቃ ወደ ሰሌዳው ይመለስ?';
+
+  @override
+  String get rotaPutBackBody => 'እንደገና ይቆጠራል፤ ካልመጡም እንዳልመጡ ይቆጠራል።';
+
+  @override
+  String get rotaPutBackDone => 'ፈረቃው ወደ ሰሌዳው ተመልሷል።';
+
+  @override
+  String get rotaUndo => 'ለውጡን ቀልብስ';
+
+  @override
+  String get rotaUndoTitle => 'ለውጡ ይቀልበስ?';
+
+  @override
+  String get rotaUndoBody => 'ቀኑ እንደገና ሳምንታዊውን ፈረቃ ይከተላል፤ መልእክትም ይደርሳቸዋል።';
+
+  @override
+  String rotaUndoSwapped(String name) {
+    return 'ከ$name ጋር የተቀያየረ ነው፤ የእነሱ ፈረቃዎች እንዳሉ ይቆያሉ።';
+  }
+
+  @override
+  String get rotaUndone => 'ለውጡ ተቀልብሷል።';
+
+  @override
+  String rotaTimeOffBody(String name) {
+    return '$name የማይሰሩባቸው ቀናት። በእነዚህ ቀናት ያሉ ፈረቃዎች ከሰሌዳው ይወጣሉ፤ ያልመጡበት ፈረቃም እንደቀረ አይቆጠርም።';
+  }
+
+  @override
+  String get rotaTimeOffRemoveBody => 'በሳምንታዊ ፈረቃቸው መሰረት በእነዚህ ቀናት እንደገና ይሰራሉ።';
+
+  @override
+  String get rotaTrainer =>
+      'የአሰልጣኝ ፈረቃ የስራ ሰዓታቸውንና እረፍታቸውን ይከተላል፤ የሚወሰኑትም እዚያ ነው።';
+
+  @override
+  String get hoursNobody => 'በቅርንጫፎችዎ ያሉ ሰራተኞች በወሩ ከሰሩት ሰዓት ጋር እዚህ ይታያሉ።';
+
+  @override
+  String get hoursArchived => 'ከእንግዲህ ሰራተኛ አይደሉም';
+
+  @override
+  String hoursTimesToCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'መታየት ያለባቸው $count ሰዓቶች',
+      one: 'መታየት ያለበት 1 ሰዓት',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timesTitle => 'የሰራተኞች መግቢያና መውጫ';
+
+  @override
+  String get timesAll => 'ከተወገዱት በስተቀር ሁሉም';
+
+  @override
+  String get timesToCheck => 'መታየት ያለበት';
+
+  @override
+  String get timesStillIn => 'ገና አልወጡም';
+
+  @override
+  String get timesByHand => 'በእጅ የተመዘገበ';
+
+  @override
+  String get timesCorrected => 'ታርሟል';
+
+  @override
+  String get timesRemoved => 'ተወግዷል';
+
+  @override
+  String get timesExtra => 'ተጨማሪ፣ ከፈረቃ ውጪ';
+
+  @override
+  String timesForShift(String hours) {
+    return 'ለ$hours ፈረቃ';
+  }
+
+  @override
+  String get timesUnknown => 'አይታወቅም';
+
+  @override
+  String get timesNone =>
+      'የሚታይ ሰዓት የለም። ሰራተኞች በቅርንጫፉ ማሳያ ላይ ባለው ኮድ መግቢያቸውን ይመዘግባሉ።';
+
+  @override
+  String get timesRecord => 'ሰዓት መዝግብ';
+
+  @override
+  String get timesRecordBody =>
+      'መግቢያቸውን ራሳቸው መመዝገብ ላልቻሉ ሰራተኛ። በእርስዎ እንደተመዘገበ ከምክንያቱ ጋር ይታያል።';
+
+  @override
+  String timesRecordedDone(String name) {
+    return 'የ$name ሰዓት ተመዝግቧል።';
+  }
+
+  @override
+  String get timesCorrect => 'አርም';
+
+  @override
+  String timesCorrectTitle(String name) {
+    return 'የ$name ሰዓት አርም';
+  }
+
+  @override
+  String get timesCorrectBody => 'የቀድሞዎቹ ሰዓቶች ከስምዎና ከምክንያቱ ጋር ይቀመጣሉ።';
+
+  @override
+  String get timesCorrectedDone => 'ሰዓቱ ታርሟል።';
+
+  @override
+  String get timesRemove => 'አስወግድ';
+
+  @override
+  String get timesRemoveTitle => 'ይህ ሰዓት ይወገድ?';
+
+  @override
+  String get timesRemoveBody =>
+      'በስህተት ለተመዘገበ። የትም አይቆጠርም፤ «ተወግዷል» በሚለው ስር ይቆያል።';
+
+  @override
+  String get timesRemovedDone => 'ሰዓቱ ተወግዷል።';
+
+  @override
+  String get timesChanges => 'የተቀየረው';
+
+  @override
+  String timesChangeRecorded(String times) {
+    return '$times ተመዝግቧል።';
+  }
+
+  @override
+  String timesChangeRemoved(String times) {
+    return 'ተወግዷል፤ የነበረው $times ነው።';
+  }
+
+  @override
+  String timesChangeCorrected(String before, String after) {
+    return 'ከ«$before» ወደ «$after» ተቀይሯል።';
+  }
+
+  @override
+  String get timesPerson => 'ሰራተኛ';
+
+  @override
+  String get timesDay => 'የመጡበት ቀን';
+
+  @override
+  String get timesCame => 'የገቡበት ሰዓት';
+
+  @override
+  String get timesWent => 'የወጡበት ሰዓት';
+
+  @override
+  String get timesChoose => 'ሰዓቱን ይምረጡ';
+
+  @override
+  String get timesWentHelp =>
+      'ገና ካልወጡ ይተዉት። ከገቡበት ሰዓት የቀደመ ሰዓት የማግስቱን ጠዋት ያመለክታል።';
+
+  @override
+  String get timesReason => 'ምክንያት';
+
+  @override
+  String get timesReasonHint => 'መውጫቸውን መመዝገብ ረስተዋል';
+
+  @override
+  String get timesOpen => 'መቼ እንደገቡና እንደወጡ';
+
+  @override
+  String get timesStillInShort => 'ገና አልወጡም';
+
+  @override
+  String get timesNoneSuch => 'እንዲህ ያለ ሰዓት የለም።';
+
+  @override
+  String get timesReasonKept => 'ከሰዓቱ ጋር ይቀመጣል።';
+
+  @override
+  String get timesCheckShift =>
+      'መውጫቸውን መመዝገብ ስለረሱ ፈረቃቸው ባለቀበት ሰዓት ተዘግቷል። በሌላ ሰዓት ከወጡ ያርሙት።';
+
+  @override
+  String get timesCheckUnknown =>
+      'መውጫቸውን መመዝገብ ስለረሱ ያለ ሰዓት ተዘግቷል። የወጡበትን ሰዓት አስገብተው ያርሙት።';
+
+  @override
+  String get hoursNone => 'በዚህ ወር ፈረቃም የተሰራ ሰዓትም የላቸውም';
 }

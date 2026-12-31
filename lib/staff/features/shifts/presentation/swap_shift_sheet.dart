@@ -16,7 +16,7 @@ import 'request_text.dart';
 
 /// Asks a colleague to take the staff member's own [shift] or exchange it,
 /// or offers it to everyone. True once asked.
-Future<bool> showSwapShiftSheet(BuildContext context, MyShift shift) async =>
+Future<bool> showSwapShiftSheet(BuildContext context, StaffShift shift) async =>
     await showFormSheet<bool>(context, _SwapShiftSheet(shift: shift)) ?? false;
 
 enum _How { take, exchange, everyone }
@@ -24,7 +24,7 @@ enum _How { take, exchange, everyone }
 class _SwapShiftSheet extends ConsumerStatefulWidget {
   const _SwapShiftSheet({required this.shift});
 
-  final MyShift shift;
+  final StaffShift shift;
 
   @override
   ConsumerState<_SwapShiftSheet> createState() => _SwapShiftSheetState();

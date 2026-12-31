@@ -18,12 +18,13 @@ import '../../../app/staff_routes.dart';
 import '../../../core/paged_list.dart';
 import '../data/requests_repository.dart';
 import '../data/shifts_repository.dart';
-import '../domain/requests.dart';
 import '../domain/shifts.dart';
 import 'clock_sheet.dart';
 import 'request_text.dart';
 import 'requests_page.dart';
+import 'rota_widgets.dart';
 import 'shift_text.dart';
+import 'shift_tile.dart';
 import 'swap_shift_sheet.dart';
 
 enum _Showing { from, toCome, past }
@@ -61,21 +62,21 @@ class _MyShiftsPageState extends ConsumerState<MyShiftsPage> {
   }
 
   /// Those to show, by day, in the order to show them.
-  Map<LocalDate, List<MyShift>> _byDay(List<MyShift> shifts) {
+  Map<LocalDate, List<StaffShift>> _byDay(List<StaffShift> shifts) {
     final now = ref.read(clockProvider)();
     final shown = switch (_showing) {
       _Showing.from => shifts,
       _Showing.toCome => shifts.where((shift) => !shift.isOverAt(now)),
       _Showing.past => shifts.reversed.where((shift) => shift.isOverAt(now)),
     };
-    final byDay = <LocalDate, List<MyShift>>{};
+    final byDay = <LocalDate, List<StaffShift>>{};
     for (final shift in shown) {
       byDay.putIfAbsent(shift.day, () => []).add(shift);
     }
     return byDay;
   }
 
-  Future<void> _swap(MyShift shift) async {
+  Future<void> _swap(StaffShift shift) async {
     final asked = await showSwapShiftSheet(context, shift);
     if (!asked || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.requestAsked)));
@@ -160,14 +161,25 @@ class _MyShiftsPageState extends ConsumerState<MyShiftsPage> {
                     ),
                     for (final shift in shifts)
                       if (swaps?.items.where((swap) => swap.holds(shift)).firstOrNull case final swap)
-                        _ShiftTile(
+                        ShiftTile(
                           shift: shift,
-                          swap: swap,
-                          // Not before it is known whether it is in a swap.
-                          onSwap:
-                              rights.maySwap && swap == null && !swaps!.isLoading && shift.startsAt.isAfter(now)
-                              ? () => _swap(shift)
-                              : null,
+                          actions: [
+                            if (swap != null)
+                              TextButton.icon(
+                                key: Key('open-swap-${swap.id}'),
+                                onPressed: () => unawaited(context.push(StaffRoutes.swaps(swap.id))),
+                                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                                label: Text(swapWaitingText(l10n, swap)),
+                              )
+                            // Not before it is known whether it is in a swap.
+                            else if (rights.maySwap && !swaps!.isLoading && shift.startsAt.isAfter(now))
+                              TextButton.icon(
+                                key: Key('swap-${shift.id}'),
+                                onPressed: () => _swap(shift),
+                                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                                label: Text(l10n.swapThis),
+                              ),
+                          ],
                         ),
                   ],
                 ],
@@ -231,66 +243,22 @@ class _HoursCard extends ConsumerWidget {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final hours = ref.watch(myHoursProvider(month));
-    String times(int count, int minutes) => [l10n.hoursTimes(count), durationText(l10n, minutes)].join(' · ');
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l10n.hoursTitle, style: textTheme.titleMedium),
-          Row(
-            children: [
-              IconButton(
-                key: const Key('month-before'),
-                tooltip: l10n.hoursMonthBefore,
-                onPressed: onMonthBefore,
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
-              Expanded(
-                child: Text(
-                  DateFormat.yMMMM(ref.watch(languageCodeProvider)).format(month.toDateTime()),
-                  textAlign: TextAlign.center,
-                  style: textTheme.titleSmall,
-                ),
-              ),
-              IconButton(
-                key: const Key('month-after'),
-                tooltip: l10n.hoursMonthAfter,
-                onPressed: onMonthAfter,
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
-            ],
+          PeriodSwitcher(
+            name: 'month',
+            text: DateFormat.yMMMM(ref.watch(languageCodeProvider)).format(month.toDateTime()),
+            beforeTooltip: l10n.hoursMonthBefore,
+            afterTooltip: l10n.hoursMonthAfter,
+            onBefore: onMonthBefore,
+            onAfter: onMonthAfter,
           ),
           ...switch (hours) {
             AsyncData(:final value) => [
-              for (final (label, figure) in [
-                (l10n.hoursWorked, durationText(l10n, value.workedMinutes)),
-                (
-                  l10n.hoursPlanned,
-                  [
-                    l10n.hoursShifts(value.shifts),
-                    if (value.shifts > 0) durationText(l10n, value.plannedMinutes),
-                  ].join(' · '),
-                ),
-                if (value.extraMinutes > 0) (l10n.hoursExtra, durationText(l10n, value.extraMinutes)),
-                if (value.timesLate > 0) (l10n.hoursLate, times(value.timesLate, value.lateMinutes)),
-                if (value.timesLeftEarly > 0) (l10n.hoursLeftEarly, times(value.timesLeftEarly, value.earlyMinutes)),
-                if (value.missed > 0) (l10n.hoursMissed, l10n.hoursShifts(value.missed)),
-              ])
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(label, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-                      ),
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: Text(figure, textAlign: TextAlign.end, style: textTheme.titleSmall),
-                      ),
-                    ],
-                  ),
-                ),
+              HoursFigures(hours: value),
               if (value.toCheck > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -360,72 +328,6 @@ class _TimeOffCard extends ConsumerWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// When and where a shift is, how it went, and what there is to know of it,
-/// with the swap it waits in or the button to ask for one.
-class _ShiftTile extends ConsumerWidget {
-  const _ShiftTile({required this.shift, this.swap, this.onSwap});
-
-  final MyShift shift;
-  final ShiftSwap? swap;
-
-  /// Null when it can't be swapped, or already waits in a swap.
-  final VoidCallback? onSwap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    final dates = ref.watch(dateTextProvider);
-    final secondary = textTheme.bodySmall?.copyWith(color: AppColors.textSecondary);
-    return Padding(
-      key: Key('shift-${shift.id}'),
-      padding: const EdgeInsets.only(bottom: 8),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(shiftHoursText(dates, shift.startsAt, shift.endsAt), style: textTheme.titleMedium),
-            const SizedBox(height: 2),
-            Text('${shift.branch.name} · ${durationText(l10n, shift.minutes)}', style: textTheme.bodyMedium),
-            if (shiftStanding(l10n, shift) case (final words, final color)?)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(words, style: textTheme.titleSmall?.copyWith(color: color)),
-              ),
-            for (final line in [
-              if (shift.cameAt case final cameAt?)
-                [
-                  l10n.shiftCame(dates.time(cameAt)),
-                  if (shift.wentAt case final wentAt?) l10n.shiftWent(dates.time(wentAt)),
-                ].join(' · '),
-              if (shift.swappedWith case final name?) l10n.shiftSwapped(name) else if (shift.changed) l10n.shiftChanged,
-              if (shift.note case final note? when note.isNotEmpty) note,
-            ])
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(line, style: secondary),
-              ),
-            if (swap case final swap?)
-              TextButton.icon(
-                key: Key('open-swap-${swap.id}'),
-                onPressed: () => unawaited(context.push(StaffRoutes.swaps(swap.id))),
-                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                label: Text(swapWaitingText(l10n, swap)),
-              ),
-            if (onSwap != null)
-              TextButton.icon(
-                key: Key('swap-${shift.id}'),
-                onPressed: onSwap,
-                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                label: Text(l10n.swapThis),
-              ),
-          ],
-        ),
       ),
     );
   }

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
@@ -6,6 +9,8 @@ import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/date_text.dart';
+import '../../../../core/time/local_date.dart';
+import '../../../app/staff_routes.dart';
 import '../../../core/paged_list.dart';
 import '../../gym/data/branches_repository.dart';
 import '../../scan/presentation/check_in_result.dart';
@@ -92,8 +97,18 @@ class _StaffInNowPageState extends ConsumerState<StaffInNowPage> {
       padding: const EdgeInsets.only(top: 20, bottom: 4),
       child: Text(text, style: textTheme.titleMedium),
     );
-    Widget person(Key key, ShiftPerson person, ShiftBranch branch, String when, IconData icon, Color color) => ListTile(
+    Widget person(
+      Key key,
+      ShiftPerson person,
+      ShiftBranch branch,
+      String when,
+      IconData icon,
+      Color color, {
+      VoidCallback? onTap,
+    }) => ListTile(
       key: key,
+      onTap: onTap,
+      trailing: onTap == null ? null : const Icon(Icons.chevron_right_rounded),
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon, color: color),
       title: Text(person.name),
@@ -110,6 +125,10 @@ class _StaffInNowPageState extends ConsumerState<StaffInNowPage> {
             shiftHoursText(dates, each.startsAt, each.endsAt),
             Icons.running_with_errors_rounded,
             AppColors.danger,
+            // Whoever is told who is late sees the rota, to put it right.
+            onTap: () => unawaited(
+              context.push(StaffRoutes.personWeek(each.person.id, LocalDate.of(each.startsAt.toLocal()).toIso())),
+            ),
           ),
       ],
       heading(l10n.staffInHeading),

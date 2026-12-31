@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/design/tokens.dart';
 
-/// A day to choose in a form: tapping it opens a calendar. [onClear] puts
+/// A day to choose in a form, or with another [icon] a time: tapping it
+/// opens a calendar or a clock. [onClear] puts
 /// back what it said before a day was chosen.
 class DayField extends StatelessWidget {
   const DayField({
@@ -12,6 +13,7 @@ class DayField extends StatelessWidget {
     this.hasError = false,
     this.onClear,
     this.clearTooltip,
+    this.icon = Icons.calendar_today_rounded,
   });
 
   final String text;
@@ -19,6 +21,7 @@ class DayField extends StatelessWidget {
   final bool hasError;
   final VoidCallback? onClear;
   final String? clearTooltip;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -37,7 +40,7 @@ class DayField extends StatelessWidget {
             Expanded(child: Text(text, style: Theme.of(context).textTheme.titleSmall)),
             if (onClear != null)
               IconButton(tooltip: clearTooltip, onPressed: onClear, icon: const Icon(Icons.close_rounded, size: 18)),
-            const Icon(Icons.calendar_today_rounded, size: 18, color: AppColors.textSecondary),
+            Icon(icon, size: 18, color: AppColors.textSecondary),
           ],
         ),
       ),
