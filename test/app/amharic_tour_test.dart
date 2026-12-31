@@ -103,6 +103,8 @@ void main() {
       ('a member who changed plans', '0940404040'),
       ('a member who pays in parts', '0950505050'),
       ('a member who invited friends', '0960606060'),
+      ('a member of a gym with few features', '0970707070'),
+      ('a member of a gym with no sign-up page', '0980808080'),
     ]) {
       testWidgets('every screen fits in Amharic for $who at ${textScale}x text', (tester) async {
         final errors = LayoutErrors();
@@ -140,6 +142,25 @@ void main() {
         await visit(tester, errors, AppRoutes.buyTraining);
         final package = find.text('10 sessions');
         if (package.evaluate().isNotEmpty) await openSheet(tester, errors, 'buy training sheet', package.first);
+        // The code alone to share, without a link.
+        if (phone == '0980808080') {
+          await visit(tester, errors, AppRoutes.refer);
+          expect(find.text(am.referShareCode), findsOneWidget);
+        }
+        // Prices to pay at the front desk, and progress to look at.
+        if (phone == '0970707070') {
+          await visit(tester, errors, AppRoutes.progress);
+          errors.screen = 'a plan to pay at the desk';
+          router(tester).go(AppRoutes.payments);
+          await tester.pumpAndSettle();
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+          await tester.pumpAndSettle();
+          await tester.tap(find.descendant(of: find.byKey(const Key('plans')), matching: find.text('Monthly')).first);
+          await tester.pumpAndSettle();
+          expect(find.text(am.payAtDesk), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
         if (phone == '0960606060') {
           await visit(tester, errors, AppRoutes.refer);
           expect(find.byKey(const Key('codes-earned')), findsOneWidget);
