@@ -66,6 +66,8 @@ never use the fake.
 | Changed plans 3 days ago       | `0940 40 40 40` | `123456`      |
 | Pays in parts, one of them late | `0950 50 50 50` | `123456`      |
 | Invited 3 friends and earned a code | `0960 60 60 60` | `123456`      |
+| At a gym with few of the features | `0970 70 70 70` | `123456`      |
+| At a gym with no sign-up page  | `0980 80 80 80` | `123456`      |
 | Number with no gym             | `0900 00 00 00` | `123456`      |
 | Wrong or expired code          | any             | anything else |
 | Too many wrong codes           | any             | 5 wrong codes, then 429 |
@@ -244,6 +246,25 @@ Receipts name the way the member paid in their language; `brought_in`, money
 paid before the gym joined the platform and recorded when it imported its
 members, shows as **Paid before** (the fake's `0933 33 33 33`).
 
+### What a gym doesn't have
+
+A gym may do without parts of the platform, because its platform plan
+leaves them out or its owners switched them off (the gym platform's ADR
+0081 and 0082). `GET /me/gyms` lists as `features` which of `classes`,
+`training`, `progress`, `invoices`, `online_payments` and `offers` to show,
+and the app leaves out the rest: the sections on Home, Membership and
+Payments, promo codes, and their message choices. One stays listed while the
+member still has something in it. Without `online_payments` the prices show
+with "Please pay at the front desk." in place of the button.
+
+Where progress is only there to look at (`can_record` is false), there is no
+recording and no new goal. When the API answers `403 NOT_IN_PACKAGE` the app
+shows its message and asks for the features again. A gym that hasn't said
+what it has, as before the first refresh, shows everything.
+
+In the fake, `0970 70 70 70`'s gym has classes, with no pass on sale, and
+measurements to look at.
+
 ### Branches, past plans and language
 
 Profile, then **Branches and hours** lists the gym's branches
@@ -335,7 +356,8 @@ something for it (`on`). It opens a page with:
   membership.
 - the member's invite code, to say at the front desk, and **Share your
   link**, which opens the phone's share sheet with the gym's sign-up page.
-  Both can be copied.
+  Both can be copied. A gym without a sign-up page has no link (`link` is
+  null), so **Share your code** shares the code alone.
 - how many friends were invited, how many joined, and the codes earned. The
   API never says which friends.
 
@@ -484,7 +506,8 @@ branch's hours. The app checks the list's Ed25519 signature before using
 it and keeps it in secure storage; it downloads a new one when it opens a
 branch and every 15 minutes. When a scan can't reach the API, the desk
 decides it from the list exactly as the server would (the code, its time,
-the day key, a fresh step, the hours, the membership, the 5-minute rule)
+the day key, a fresh step, the hours, the membership, and how soon a member
+may be let in again: the branch's `check_in_again_minutes` in the list)
 and shows the usual green or red screen, marked **Decided offline**.
 Without a list it says it can't check. The decisions are kept on the phone
 and sent to `POST check-ins/offline` once online; Today marks offline
@@ -595,7 +618,9 @@ next week, at the branch.
 The clock at the top opens **Trainer hours**: the week a trainer works,
 which owners and managers set (`PUT trainers/{id}/hours`), and their time
 off ahead. Adding time off says first how many sessions it cancels. A
-trainer sees **My hours**, and adds their own time off.
+trainer sees **My hours**, and adds their own time off, except where the gym
+plans shifts: there an owner or manager adds it (the gym platform's ADR
+0085).
 
 Trainers see only their own training, without its money, and book, mark and
 answer its sessions; accountants look without changing anything. The API
@@ -791,8 +816,22 @@ nor Sell a plan or Renew, as the API allows them none.
 banner says it has left the platform, and its offline scans are dropped, as
 the API allows (ADR 0048).
 
-**Inside now** on Numbers is about how many members came in during the last
-90 minutes (ADR 0050), per branch for all branches. A **Turned away at the
+**What a gym doesn't have.** `GET settings` says for each part of the
+platform whether the gym's `package` has it (the gym platform's ADR 0081 and
+0082): `included`, `finishing` or `not_included`. What isn't included is left
+out of the menu, the member page, Numbers and the message choices. What is
+finishing shows what is there, without the buttons that sell, add or record
+something new: training sold is still booked, open invoices are still paid
+and leads still followed up. The app asks when it opens a gym, and again when
+the API refuses something with `403 NOT_IN_PACKAGE`, whose message it shows.
+Adding a member past what the plan allows shows the API's message too (`403
+PACKAGE_LIMIT`). In dev builds the menu's **Fewer features (demo)** switch
+tries it.
+
+**Inside now** on Numbers is about how many members came in lately (ADR
+0050): during the branch's own `inside_minutes`, from `GET
+branches/{id}/rules`, which the card says. For all branches it lists each,
+without the minutes, which may differ. A **Turned away at the
 door** message opens that member's page, and its topic is in the
 notification choices. On a member's page owners and managers get **Member's
 data**, the ZIP of everything the gym holds about them, to hand over.
@@ -962,7 +1001,8 @@ lib/
     shell/        tabs and navigation bar
   staff/        the front desk app, laid out the same way
     app/          app widget, router, tabs
-    core/         the desk's session: who is signed in, at which gym and branch
+    core/         the desk's session: who is signed in, at which gym and branch,
+                  and what the gym has of the platform
     features/     auth, gym (gym and branch), scan, desk (search), today
     fake_front_desk.dart
   l10n/         English and Amharic strings (ARB) and generated code

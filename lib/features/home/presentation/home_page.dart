@@ -12,6 +12,8 @@ import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/tenant/organization.dart';
+import '../../../core/tenant/selected_organization.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
 import '../../../core/time/local_date.dart';
@@ -124,7 +126,7 @@ class HomePage extends ConsumerWidget {
                     onNotNow: ref.read(pushOfferDismissedProvider.notifier).dismiss,
                   ),
                 // Measurements and goals; nothing until they load.
-                if (dashboard != null) const ProgressCard(),
+                if (dashboard != null && ref.watch(gymShowsProvider(GymFeature.progress))) const ProgressCard(),
                 const SizedBox(height: 28),
                 SectionHeader(
                   l10n.recentVisits,

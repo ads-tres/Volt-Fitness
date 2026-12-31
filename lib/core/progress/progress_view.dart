@@ -46,6 +46,7 @@ class ProgressView extends ConsumerWidget {
     final goals = ref.watch(source.goals).value ?? overview.goals;
     final measurements = ref.watch(source.measurements).value;
     final byStaff = source.memberName != null;
+    final mayRecord = overview.canRecord && source.mayRecord;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,7 +55,11 @@ class ProgressView extends ConsumerWidget {
           AppCard(
             padding: const EdgeInsets.all(20),
             child: Text(
-              byStaff ? l10n.deskProgressEmpty : l10n.progressCardEmpty,
+              !mayRecord
+                  ? l10n.progressNoMeasurements
+                  : byStaff
+                  ? l10n.deskProgressEmpty
+                  : l10n.progressCardEmpty,
               textAlign: TextAlign.center,
               style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
             ),
@@ -78,15 +83,17 @@ class ProgressView extends ConsumerWidget {
           const SizedBox(height: 10),
           Text(l10n.progressBmi(bmi.toStringAsFixed(1)), style: textTheme.bodyMedium),
         ],
-        const SizedBox(height: 18),
-        PrimaryButton(
-          label: l10n.progressRecord,
-          onPressed: () => unawaited(showRecordSheet(context, overview, source: source)),
-        ),
+        if (mayRecord) ...[
+          const SizedBox(height: 18),
+          PrimaryButton(
+            label: l10n.progressRecord,
+            onPressed: () => unawaited(showRecordSheet(context, overview, source: source)),
+          ),
+        ],
         const SizedBox(height: 28),
         SectionHeader(
           l10n.progressGoals,
-          action: goalMeasures(overview).isEmpty
+          action: !mayRecord || goalMeasures(overview).isEmpty
               ? null
               : TextButton(
                   onPressed: () => unawaited(showGoalSheet(context, overview, source: source)),
@@ -97,7 +104,9 @@ class ProgressView extends ConsumerWidget {
           AppCard(
             padding: const EdgeInsets.all(20),
             child: Text(
-              measured.isEmpty
+              !mayRecord
+                  ? l10n.deskProgressNoGoals
+                  : measured.isEmpty
                   ? l10n.progressGoalNeedsMeasurement
                   : byStaff
                   ? l10n.deskProgressNoGoals

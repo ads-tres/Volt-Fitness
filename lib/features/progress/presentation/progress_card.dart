@@ -20,7 +20,8 @@ class ProgressCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final overview = ref.watch(progressProvider).value;
-    if (overview == null) return const SizedBox.shrink();
+    // Nor where nothing may be recorded and nothing has been.
+    if (overview == null || (!overview.canRecord && overview.measured.isEmpty)) return const SizedBox.shrink();
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final brand = context.brand;

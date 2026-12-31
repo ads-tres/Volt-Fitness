@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
 import '../../../../core/time/clock.dart';
@@ -41,16 +42,21 @@ final class TrainersRepository {
   Future<List<DeskTrainer>> fromTheirWork(LocalDate today) async {
     final packs = await _api.get(_path('/training-packs'));
     final classes = <Map<String, dynamic>>[];
-    for (var page = 1, more = true; more; page++) {
-      final read = deskPageFromJson(
-        await _api.get(
-          _path('/group-classes'),
-          query: {'from': today.toIso(), 'to': today.addDays(6).toIso(), 'branch_id': _branchId, 'page': page},
-        ),
-        (json) => json,
-      );
-      classes.addAll(read.items);
-      more = read.hasMore;
+    try {
+      for (var page = 1, more = true; more; page++) {
+        final read = deskPageFromJson(
+          await _api.get(
+            _path('/group-classes'),
+            query: {'from': today.toIso(), 'to': today.addDays(6).toIso(), 'branch_id': _branchId, 'page': page},
+          ),
+          (json) => json,
+        );
+        classes.addAll(read.items);
+        more = read.hasMore;
+      }
+    } on ForbiddenFailure catch (failure) {
+      // A gym without classes has no trainers teaching them.
+      if (!isNotInPackage(failure)) rethrow;
     }
     return readResponse(() {
       final work = [...(packs! as Map<String, dynamic>).objects('data'), ...classes];

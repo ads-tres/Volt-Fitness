@@ -1,5 +1,19 @@
 import 'dart:ui' show Color;
 
+/// The parts of the app a gym may do without (the gym platform's ADR 0081).
+enum GymFeature {
+  classes('classes'),
+  training('training'),
+  progress('progress'),
+  invoices('invoices'),
+  onlinePayments('online_payments'),
+  offers('offers');
+
+  const GymFeature(this.apiName);
+
+  final String apiName;
+}
+
 /// A gym the member belongs to. The API calls it an organization.
 final class Organization {
   const Organization({
@@ -7,7 +21,7 @@ final class Organization {
     required this.name,
     required this.role,
     this.branding = const Branding(),
-    this.features = const {},
+    this.features,
     this.paused = false,
     this.closed = false,
   });
@@ -19,9 +33,13 @@ final class Organization {
   final String role;
   final Branding branding;
 
-  /// Modules the gym has switched on, such as `classes` or `online_payments`.
-  /// Hiding a feature is only UX; the API still authorizes every call.
-  final Set<String> features;
+  /// What to show at this gym, by [GymFeature.apiName]; null until the API
+  /// has said. One is listed while the member may still use what they have,
+  /// even when nothing new is sold. Hiding a feature is only UX; the API
+  /// still authorizes every call.
+  final Set<String>? features;
+
+  bool shows(GymFeature feature) => features?.contains(feature.apiName) ?? true;
 
   /// The platform paused the gym: its routes answer `403 GYM_PAUSED` until
   /// it is back (the API's ADR 0043).

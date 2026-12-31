@@ -258,20 +258,21 @@ class _SellTrainingSheetState extends ConsumerState<_SellTrainingSheet> {
           ),
         ],
       ),
-      SaleSection(
-        icon: Icons.sell_rounded,
-        title: l10n.sellPrice,
-        children: [
-          SalePriceFields(
-            entry: _price,
-            enabled: !_selling,
-            // Owners and managers, who also cancel.
-            mayDiscount: roles.mayCancel,
-            errors: _fieldErrors,
-            onChanged: () => setState(_clearErrors),
-          ),
-        ],
-      ),
+      if (SalePriceFields.show(ref, mayDiscount: roles.mayCancel))
+        SaleSection(
+          icon: Icons.sell_rounded,
+          title: l10n.sellPrice,
+          children: [
+            SalePriceFields(
+              entry: _price,
+              enabled: !_selling,
+              // Owners and managers, who also cancel.
+              mayDiscount: roles.mayCancel,
+              errors: _fieldErrors,
+              onChanged: () => setState(_clearErrors),
+            ),
+          ],
+        ),
       const SizedBox(height: 16),
       Text(
         _price.hasDiscount

@@ -43,6 +43,11 @@ void main() {
     expect((oneSided.isOffered, oneSided.youGet, oneSided.friendGets?.discount), (true, null, '10%'));
   });
 
+  test('a gym without a sign-up page has no link, and is still offered with the code', () {
+    final referrals = referralsFromJson(offer(extra: {'link': null}));
+    expect((referrals.link, referrals.isOffered, referrals.code), (null, true, '7K2QXM'));
+  });
+
   test('an answer it cannot read is a failure, not a crash', () async {
     final adapter = StubAdapter(
       (request) => jsonResponse(200, {

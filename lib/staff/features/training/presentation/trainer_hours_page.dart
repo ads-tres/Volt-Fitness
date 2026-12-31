@@ -9,6 +9,7 @@ import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
+import '../../../core/desk_settings.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../gym/data/branches_repository.dart';
@@ -31,7 +32,7 @@ String windowTime(DateText dates, String time) {
 
 /// When each trainer works and their time off ahead (ADR 0054): sessions are
 /// booked only then. Owners and managers set the hours; trainers see their
-/// own, and add time off themselves.
+/// own, and add time off themselves unless the gym plans shifts.
 class TrainerHoursPage extends ConsumerStatefulWidget {
   const TrainerHoursPage({super.key});
 
@@ -164,6 +165,9 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final roles = ref.watch(deskRolesProvider);
+    // Where shifts are planned, trainers ask for time off instead (ADR 0085).
+    final mustAsk = !roles.mayManageTrainers && ref.watch(deskPackageProvider).starts(DeskFeature.shifts);
+    final mayAddTimeOff = roles.mayAddTimeOff && !mustAsk;
     final week = ref.watch(trainerWeekProvider(trainer.id));
     final timeOff = ref.watch(trainerTimeOffProvider(trainer.id));
     Widget failed(Object error, VoidCallback onRetry) =>
@@ -201,7 +205,7 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
                     : '${dates.date(off.startsOn)} – ${dates.date(off.endsOn)}',
               ),
               subtitle: off.reason == null ? null : Text(off.reason!),
-              trailing: roles.mayAddTimeOff
+              trailing: mayAddTimeOff
                   ? IconButton(
                       key: Key('remove-time-off-${off.id}'),
                       tooltip: l10n.deskTimeOffRemove,
@@ -210,7 +214,16 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
                     )
                   : null,
             ),
-          if (roles.mayAddTimeOff)
+          if (roles.mayAddTimeOff && mustAsk)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                l10n.deskTimeOffAsk,
+                key: const Key('time-off-ask'),
+                style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
+          if (mayAddTimeOff)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: OutlinedButton.icon(

@@ -9,6 +9,7 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../core/desk_settings.dart';
 import '../data/staff_messages_repository.dart';
 import '../domain/staff_message.dart';
 
@@ -23,6 +24,16 @@ String staffTopicName(AppLocalizations l10n, StaffTopic topic) => switch (topic)
   StaffTopic.offers => l10n.deskTopicOffers,
   StaffTopic.cash => l10n.deskTopicCash,
   StaffTopic.leads => l10n.deskTopicLeads,
+};
+
+/// What the topic is about, when a gym may do without it.
+DeskFeature? _featureOf(StaffTopic topic) => switch (topic) {
+  StaffTopic.onlinePayments => DeskFeature.onlinePayments,
+  StaffTopic.training => DeskFeature.training,
+  StaffTopic.classes => DeskFeature.classes,
+  StaffTopic.offers => DeskFeature.offers,
+  StaffTopic.leads => DeskFeature.leads,
+  _ => null,
 };
 
 /// How the staff member hears about each topic at this gym: by push, SMS,
@@ -83,6 +94,7 @@ class _DeskNotificationSettingsPageState extends ConsumerState<DeskNotificationS
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final choices = _choices;
+    final package = ref.watch(deskPackageProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.deskNotificationSettings)),
       body: ListView(
@@ -96,7 +108,8 @@ class _DeskNotificationSettingsPageState extends ConsumerState<DeskNotificationS
               child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
             )
           else ...[
-            for (final topic in StaffTopic.values) ...[
+            for (final topic in StaffTopic.values)
+              if (_featureOf(topic) case final feature when feature == null || package.shows(feature)) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 child: Text(staffTopicName(l10n, topic), style: textTheme.titleSmall),

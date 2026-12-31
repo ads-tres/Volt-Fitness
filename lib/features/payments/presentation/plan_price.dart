@@ -9,6 +9,8 @@ import '../../../core/errors/failure.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/money/discount_text.dart';
+import '../../../core/tenant/organization.dart';
+import '../../../core/tenant/selected_organization.dart';
 import '../../../core/time/date_text.dart';
 import '../data/billing_repository.dart';
 import '../domain/billing.dart';
@@ -71,7 +73,8 @@ class PlanPrice extends ConsumerWidget {
 /// "Have a promo code?": a field to apply one to every plan, training
 /// package and class pass, then a chip with the code to remove it. The
 /// API's refusal shows under the field. Above it, the codes the gym gave
-/// this member that cover [kind], to apply with a tap (ADR 0061).
+/// this member that cover [kind], to apply with a tap (ADR 0061). Nothing at
+/// a gym without offers.
 class PromoCodeField extends ConsumerStatefulWidget {
   const PromoCodeField({super.key, required this.kind});
 
@@ -114,6 +117,7 @@ class _PromoCodeFieldState extends ConsumerState<PromoCodeField> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(gymShowsProvider(GymFeature.offers))) return const SizedBox.shrink();
     final l10n = context.l10n;
     final applied = ref.watch(promoCodeProvider);
     if (applied != null) {

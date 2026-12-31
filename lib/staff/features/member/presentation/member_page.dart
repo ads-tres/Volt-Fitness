@@ -22,6 +22,7 @@ import '../../../../core/time/local_date.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/desk_settings.dart';
 import '../../../core/paged_list.dart';
 import '../../class_passes/data/desk_class_passes_repository.dart';
 import '../../class_passes/presentation/class_pass_sheet.dart';
@@ -142,6 +143,7 @@ class _MemberPageState extends ConsumerState<MemberPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final profile = ref.watch(memberProfileProvider(_id));
+    final package = ref.watch(deskPackageProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(profile.value?.name ?? l10n.memberPageTitle),
@@ -165,11 +167,12 @@ class _MemberPageState extends ConsumerState<MemberPage> {
               const SizedBox(height: 16),
               _Actions(profile: value, checkingIn: _checkingIn, onCheckIn: _checkIn, onChanged: _reload),
               _Memberships(member: value, onChanged: _reload),
-              _Training(memberId: _id, onChanged: _reload),
-              if (ref.watch(deskRolesProvider).mayTrackProgress) _Progress(memberId: _id),
+              if (package.shows(DeskFeature.training)) _Training(memberId: _id, onChanged: _reload),
+              if (ref.watch(deskRolesProvider).mayTrackProgress && package.shows(DeskFeature.progress))
+                _Progress(memberId: _id),
               if (ref.watch(deskRolesProvider).maySeePayments) ...[
-                _ClassPasses(memberId: _id, onChanged: _reload),
-                _Invoices(memberId: _id, onChanged: _reload),
+                if (package.shows(DeskFeature.classes)) _ClassPasses(memberId: _id, onChanged: _reload),
+                if (package.shows(DeskFeature.invoices)) _Invoices(memberId: _id, onChanged: _reload),
                 _Payments(memberId: _id),
               ],
               _Visits(memberId: _id),
@@ -314,6 +317,7 @@ class _Actions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final roles = ref.watch(deskRolesProvider);
+    final package = ref.watch(deskPackageProvider);
     final member = (id: profile.id, name: profile.name, phone: profile.phone);
     final style = OutlinedButton.styleFrom(minimumSize: const Size(0, 40));
     return Wrap(
@@ -345,7 +349,7 @@ class _Actions extends ConsumerWidget {
             icon: const Icon(Icons.autorenew_rounded, size: 18),
             label: Text(l10n.deskSellPlan),
           ),
-        if (roles.maySell)
+        if (roles.maySell && package.starts(DeskFeature.training))
           OutlinedButton.icon(
             key: const Key('member-page-sell-training'),
             style: style,
@@ -353,7 +357,7 @@ class _Actions extends ConsumerWidget {
             icon: const Icon(Icons.fitness_center_rounded, size: 18),
             label: Text(l10n.deskSellTraining),
           ),
-        if (roles.maySell)
+        if (roles.maySell && package.starts(DeskFeature.classes))
           OutlinedButton.icon(
             key: const Key('member-page-sell-pass'),
             style: style,
@@ -361,7 +365,7 @@ class _Actions extends ConsumerWidget {
             icon: const Icon(Icons.confirmation_number_outlined, size: 18),
             label: Text(l10n.deskSellClassPass),
           ),
-        if (roles.maySell)
+        if (roles.maySell && package.starts(DeskFeature.shop))
           OutlinedButton.icon(
             key: const Key('member-page-sell-products'),
             style: style,
@@ -369,7 +373,7 @@ class _Actions extends ConsumerWidget {
             icon: const Icon(Icons.shopping_bag_outlined, size: 18),
             label: Text(l10n.shopSell),
           ),
-        if (roles.maySell)
+        if (roles.maySell && package.starts(DeskFeature.invoices))
           OutlinedButton.icon(
             key: const Key('member-page-invoice'),
             style: style,

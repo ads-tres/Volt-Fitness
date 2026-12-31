@@ -45,6 +45,33 @@ void main() {
     return null;
   }
 
+  test('at a gym without training, classes, invoices or online payments, the rest owed still loads', () async {
+    final adapter = StubAdapter(
+      (request) => request.path.endsWith('/memberships')
+          ? jsonResponse(200, {
+              'data': [
+                {
+                  'id': 7,
+                  'plan': {'id': 2, 'name': 'Monthly'},
+                  'starts_on': '2026-10-02',
+                  'ends_on': '2026-11-01',
+                  'balance_due': money(50000),
+                  'cancellation': null,
+                },
+              ],
+            })
+          : jsonResponse(403, {'message': "The gym's platform plan doesn't include this.", 'code': 'NOT_IN_PACKAGE'}),
+    );
+    expect((await (await desk(adapter: adapter)).owing(3)).single.name, 'Monthly');
+
+    final notAllowed = StubAdapter(
+      (request) => request.path.endsWith('/invoices')
+          ? jsonResponse(403, {'message': 'This action is unauthorized.'})
+          : jsonResponse(200, {'data': <Object?>[]}),
+    );
+    await expectLater((await desk(adapter: notAllowed)).owing(3), throwsA(isA<ForbiddenFailure>()));
+  });
+
   test('reads everything the member owes on, with any open link, overdue invoices first', () async {
     Map<String, Object?> membership(int id, String plan, int due, {Object? cancellation}) => {
       'id': id,

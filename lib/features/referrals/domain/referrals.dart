@@ -8,7 +8,7 @@ typedef ReferralGift = ({String discount, int days});
 final class Referrals {
   const Referrals({
     required this.isOn,
-    required this.link,
+    this.link,
     this.code,
     this.youGet,
     this.friendGets,
@@ -23,8 +23,9 @@ final class Referrals {
   /// Said at the front desk; the link carries it too.
   final String? code;
 
-  /// The gym's sign-up page with the code on it.
-  final String link;
+  /// The gym's sign-up page with the code on it; null at a gym without the
+  /// page, whose friends say the code at the desk.
+  final String? link;
 
   final ReferralGift? youGet;
   final ReferralGift? friendGets;

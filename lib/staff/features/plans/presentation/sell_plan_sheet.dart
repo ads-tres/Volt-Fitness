@@ -232,19 +232,20 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
               ),
             ],
           ),
-          SaleSection(
-            icon: Icons.sell_rounded,
-            title: l10n.sellPrice,
-            children: [
-              SalePriceFields(
-                entry: _price,
-                enabled: !_selling,
-                mayDiscount: _ownerOrManager,
-                errors: _fieldErrors,
-                onChanged: () => setState(_clearErrors),
-              ),
-            ],
-          ),
+          if (SalePriceFields.show(ref, mayDiscount: _ownerOrManager))
+            SaleSection(
+              icon: Icons.sell_rounded,
+              title: l10n.sellPrice,
+              children: [
+                SalePriceFields(
+                  entry: _price,
+                  enabled: !_selling,
+                  mayDiscount: _ownerOrManager,
+                  errors: _fieldErrors,
+                  onChanged: () => setState(_clearErrors),
+                ),
+              ],
+            ),
           const SizedBox(height: 16),
           Text(
             _price.hasDiscount

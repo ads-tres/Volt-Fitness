@@ -30,6 +30,7 @@ ProgressOverview progressFromJson(Map<String, dynamic> json) => ProgressOverview
   },
   bmi: _number(json['bmi']),
   goals: [for (final goal in json.objects('goals')) goalFromJson(goal)],
+  canRecord: json.optional<bool>('can_record') ?? true,
 );
 
 Goal goalFromJson(Map<String, dynamic> json) => Goal(

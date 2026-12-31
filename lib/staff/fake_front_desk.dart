@@ -62,6 +62,36 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// `403 GYM_PAUSED`, as when the platform pauses a gym (ADR 0043).
   bool paused = false;
 
+  /// Dev builds' "Fewer features" switch: Demo Gym as its owners might have
+  /// it, with [fewer] in place of everything (ADR 0081 and 0082).
+  bool fewerFeatures = false;
+
+  /// A gym that stopped using some of the platform. Classes and offers are
+  /// still in use, and staff ask for time off.
+  static const fewer = {
+    'training': 'finishing',
+    'progress': 'finishing',
+    'shifts': 'included',
+    'staff_pay': 'not_included',
+    'shop': 'not_included',
+    'invoices': 'finishing',
+    'online_payments': 'not_included',
+    'leads': 'finishing',
+    'insights': 'not_included',
+  };
+
+  /// What tests say of features instead, by the API's names.
+  Map<String, String> features = {};
+
+  /// The most members with a running plan the platform plan allows, reached
+  /// already; tests set it, and null is no limit.
+  int? mostMembers;
+
+  /// After how many minutes the door may let a member in again, and a member
+  /// let in counts as gone.
+  int checkInAgainMinutes = 5;
+  int insideMinutes = 90;
+
   /// Tests' "the gym left the platform": every gym route answers `403
   /// GYM_CLOSED` (ADR 0048).
   bool closed = false;
@@ -193,7 +223,14 @@ final class FakeFrontDesk implements HttpClientAdapter {
   ResponseBody _inGym(RequestOptions options, String phone, String gym, String path) {
     final gyms = [for (final staff in _me(phone)['staff']! as List<Object?>) ((staff! as Map)['organization']! as Map)['slug']];
     if (!gyms.contains(gym)) return _json(404, {'message': 'Not found.'});
+    if (_notInPackage(options.method, path) case final refusal?) return refusal;
     return switch ((options.method, path)) {
+      ('GET', final path) when RegExp(r'^/branches/\d+/rules$').hasMatch(path) => _json(200, {
+        'data': {
+          'own': {'check_in_again_minutes': null, 'inside_minutes': null},
+          'in_force': {'check_in_again_minutes': checkInAgainMinutes, 'inside_minutes': insideMinutes},
+        },
+      }),
       ('GET', '/branches') => _json(200, {'data': _branches(phone, gym)}),
       ('GET', '/plans') => _planList(phone, gym),
       ('GET', '/payments' || '/invoices' || '/payment-links') when phone == trainerPhone => _json(403, {
@@ -267,6 +304,14 @@ final class FakeFrontDesk implements HttpClientAdapter {
           'message_language': 'en',
           'refer_a_friend': {'on': _refersFriends, 'reward': reward, 'welcome': welcome},
           'pay_in_parts': {'most_parts': mostParts, 'most_days': mostDays},
+          'rules': {'check_in_again_minutes': checkInAgainMinutes, 'inside_minutes': insideMinutes},
+          'package': {
+            'plan': 'Everything',
+            'features': _features,
+            'limits': {
+              'members': {'most': mostMembers, 'now': 4},
+            },
+          },
         },
       }),
       ('POST', final path) when _agreementPath.hasMatch(path) => _agree(options, phone, _dueAt(_agreementPath.firstMatch(path)!)),
@@ -420,6 +465,51 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('PATCH', '/notification-preferences') => _choose(options, phone, gym),
       _ => _json(404, {'message': 'Not found.'}),
     };
+  }
+
+  // What the gym has of the platform
+
+  Map<String, String> get _features => {
+    for (final name in const [
+      'classes', 'training', 'progress', 'shop', 'invoices', 'online_payments', 'offers', 'leads', 'insights', //
+    ])
+      name: 'included',
+    'shifts': 'not_included',
+    'staff_pay': 'not_included',
+    if (fewerFeatures) ...fewer,
+    ...features,
+  };
+
+  /// What each path belongs to, and what of it starts something new.
+  static final _partOf = <(String, RegExp, RegExp)>[
+    ('classes', RegExp('^/(group-classes|class-)'), RegExp(r'^/class-passes$')),
+    ('training', RegExp('^/training-'), RegExp(r'^/training-packs$')),
+    ('progress', RegExp(r'^/members/\d+/(progress|measurements|goals)$'), RegExp('(measurements|goals)\$')),
+    ('shop', RegExp('^/(stock|shop-sales)'), RegExp(r'^/(shop-sales|stock/deliveries)$')),
+    ('invoices', RegExp('^/(invoices|charges)'), RegExp(r'^/invoices$')),
+    ('leads', RegExp('^/leads'), RegExp(r'^/leads$')),
+    ('insights', RegExp('^/insights/'), RegExp('^\$')),
+  ];
+
+  /// The API's refusal of a part the gym doesn't have, or of something new
+  /// in one it is only finishing.
+  ResponseBody? _notInPackage(String method, String path) {
+    bool isRefused(String feature, {required bool starts}) => switch (_features[feature]) {
+      'included' => false,
+      'finishing' => starts,
+      _ => true,
+    };
+    var part = _partOf.where((part) => part.$2.hasMatch(path)).firstOrNull;
+    var starts = method == 'POST' && (part?.$3.hasMatch(path) ?? false);
+    if (path.startsWith('/payment-links') || _linkPath.hasMatch(path)) {
+      part = ('online_payments', _linkPath, _linkPath);
+      starts = _linkPath.hasMatch(path);
+    }
+    if (part == null || !isRefused(part.$1, starts: starts)) return null;
+    return _json(403, {
+      'message': "The gym's platform plan doesn't include this: ${part.$1.replaceAll('_', ' ')}. An owner can ask for a bigger plan.",
+      'code': 'NOT_IN_PACKAGE',
+    });
   }
 
   /// Owners, managers and receptionists, who sell and book for members.
@@ -2378,7 +2468,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
   }
 
   /// Owners and managers manage everyone's time off, a trainer their own.
-  bool _managesTimeOff(String phone, int trainerId) => phone == staffPhone || trainerId == _staffId(phone);
+  /// Where shifts are planned, trainers ask for theirs instead (ADR 0085).
+  bool _managesTimeOff(String phone, int trainerId) =>
+      phone == staffPhone || (trainerId == _staffId(phone) && _features['shifts'] != 'included');
 
   ResponseBody _addTimeOff(RequestOptions options, String phone) {
     final body = options.data as Map<String, dynamic>;
@@ -3240,11 +3332,13 @@ final class FakeFrontDesk implements HttpClientAdapter {
       'valid_until': DateTime.fromMillisecondsSinceEpoch((firstUtcDay + 2) * 86400000, isUtc: true).toIso8601String(),
       'utc_days': utcDays,
       'dates': dates,
+      'check_in_again_minutes': checkInAgainMinutes,
       'branches': [
         for (final branch in branches)
           {
             'id': branch['id'],
             'name': branch['name'],
+            'check_in_again_minutes': checkInAgainMinutes,
             'hours': {
               for (final each in dates)
                 each: branch['id'] == 1 ? {'opens_at': '05:00', 'closes_at': '23:00'} : {'opens_at': '06:00', 'closes_at': '22:00'},
@@ -3862,7 +3956,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
         ],
         // About who came in during the last 90 minutes (ADR 0050).
         'inside_now': () {
-          final since = _now().subtract(const Duration(minutes: 90));
+          final since = _now().subtract(Duration(minutes: insideMinutes));
           final branches = [
             for (final branch in _branches(phone, 'demo-gym'))
               if (branchId == null || branch['id'] == branchId)
@@ -4151,6 +4245,13 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// contact, a birthday in the past. Accountants may not.
   ResponseBody _addMember(RequestOptions options, String phone, String gym) {
     if (!_isAtTheDesk(phone)) return _json(403, {'message': 'This action is unauthorized.'});
+    if (mostMembers case final most?) {
+      return _json(403, {
+        'message':
+            "The gym's platform plan allows $most members with a running membership. No more can be added. An owner can ask for a bigger plan.",
+        'code': 'PACKAGE_LIMIT',
+      });
+    }
     final body = options.data is Map<String, dynamic> ? options.data as Map<String, dynamic> : const <String, dynamic>{};
     final check = _checkMember(body, phone, gym);
     if (check.errors.isNotEmpty) return _json(422, {'message': check.errors.values.first.first, 'errors': check.errors});

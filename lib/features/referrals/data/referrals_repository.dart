@@ -16,7 +16,7 @@ Referrals referralsFromJson(Map<String, dynamic> json) {
   return Referrals(
     isOn: json.field<bool>('on'),
     code: json.optional<String>('code'),
-    link: json.field<String>('link'),
+    link: json.optional<String>('link'),
     youGet: gift('you_get'),
     friendGets: gift('friend_gets'),
     invited: friends?.optional<int>('sent') ?? 0,

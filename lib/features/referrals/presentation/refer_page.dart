@@ -103,9 +103,16 @@ class _Offer extends ConsumerWidget {
     final languageCode = ref.watch(languageCodeProvider);
     final gym = context.brand.name;
 
-    Future<void> share() => ref.read(fileSharerProvider).shareText(switch (referrals.friendGets) {
-      final gift? => l10n.referShareTextOff(gym, discountText(gift.discount, languageCode), referrals.link, code),
-      null => l10n.referShareText(gym, referrals.link, code),
+    final off = switch (referrals.friendGets) {
+      final gift? => discountText(gift.discount, languageCode),
+      null => null,
+    };
+
+    Future<void> share() => ref.read(fileSharerProvider).shareText(switch ((referrals.link, off)) {
+      (final link?, final off?) => l10n.referShareTextOff(gym, off, link, code),
+      (final link?, null) => l10n.referShareText(gym, link, code),
+      (null, final off?) => l10n.referShareCodeTextOff(gym, off, code),
+      (null, null) => l10n.referShareCodeText(gym, code),
     });
 
     return Column(
@@ -162,22 +169,27 @@ class _Offer extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(l10n.referHow, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+              Text(
+                referrals.link == null ? l10n.referHowCode : l10n.referHow,
+                style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+              ),
               const SizedBox(height: 18),
               FilledButton.icon(
                 key: const Key('share-link'),
                 onPressed: () => unawaited(share()),
                 icon: const Icon(Icons.ios_share_rounded, size: 20),
-                label: Text(l10n.referShare, textAlign: TextAlign.center),
+                label: Text(referrals.link == null ? l10n.referShareCode : l10n.referShare, textAlign: TextAlign.center),
               ),
-              const SizedBox(height: 4),
-              TextButton.icon(
-                key: const Key('copy-link'),
-                onPressed: () => _copy(context, referrals.link),
-                icon: const Icon(Icons.link_rounded, size: 20),
-                label: Text(l10n.referCopyLink),
-                style: TextButton.styleFrom(foregroundColor: AppColors.ink),
-              ),
+              if (referrals.link case final link?) ...[
+                const SizedBox(height: 4),
+                TextButton.icon(
+                  key: const Key('copy-link'),
+                  onPressed: () => _copy(context, link),
+                  icon: const Icon(Icons.link_rounded, size: 20),
+                  label: Text(l10n.referCopyLink),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.ink),
+                ),
+              ],
             ],
           ),
         ),

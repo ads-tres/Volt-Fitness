@@ -835,7 +835,7 @@ class AppLocalizationsAm extends AppLocalizations {
       'የጥቅሉ ጉብኝቶች በሙሉ ተጠቅመዋል ወይም ለተያዙ የቡድን ስልጠናዎች ተይዘዋል';
 
   @override
-  String get deskReasonAlreadyCheckedIn => 'ከ5 ደቂቃ በፊት ገብቷል';
+  String get deskReasonAlreadyCheckedIn => 'ከጥቂት ጊዜ በፊት ገብቷል';
 
   @override
   String get deskReasonOther => 'አልገባም';
@@ -2018,7 +2018,9 @@ class AppLocalizationsAm extends AppLocalizations {
   String get numbersInsideNow => 'አሁን ውስጥ ያሉ';
 
   @override
-  String get numbersInsideNowHint => 'ባለፉት 90 ደቂቃዎች የገቡ';
+  String numbersInsideNowHint(int minutes) {
+    return 'ባለፉት $minutes ደቂቃዎች የገቡ';
+  }
 
   @override
   String numbersAbout(int count) {
@@ -4234,4 +4236,32 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get deskProgressGoalByMember => 'በአባሉ የተቀመጠ';
+
+  @override
+  String get payAtDesk => 'እባክዎ በመስተንግዶ ይክፈሉ።';
+
+  @override
+  String referShareCodeText(String gym, String code) {
+    return 'በ$gym ስፖርት እሰራለሁ። እርስዎም ይቀላቀሉ፤ ይህን የግብዣ ኮዴን በመስተንግዶ ይናገሩ፦ $code';
+  }
+
+  @override
+  String referShareCodeTextOff(String gym, String discount, String code) {
+    return 'በ$gym ስፖርት እሰራለሁ። እርስዎም ይቀላቀሉና በአባልነት ላይ $discount ቅናሽ ያግኙ፤ ይህን የግብዣ ኮዴን በመስተንግዶ ይናገሩ፦ $code';
+  }
+
+  @override
+  String get referHowCode => 'ጓደኛዎ ሲመዘገብ ይህን ኮድ በመስተንግዶ እንዲናገር ያድርጉ።';
+
+  @override
+  String get referShareCode => 'ኮድዎን ያጋሩ';
+
+  @override
+  String get numbersInsideNowLately => 'ከጥቂት ጊዜ በፊት የገቡ';
+
+  @override
+  String get deskTimeOffAsk => 'ጂሙ ፈረቃ ስለሚጠቀም እረፍት ከባለቤቱ ወይም ከስራ አስኪያጁ ይጠይቁ።';
+
+  @override
+  String get deskFewerFeaturesDemo => 'ጥቂት ክፍሎች ብቻ (ሙከራ)';
 }

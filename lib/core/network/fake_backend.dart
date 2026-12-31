@@ -78,6 +78,22 @@ final class FakeBackend implements HttpClientAdapter {
   /// for their first plan in full, which earned them [friendCode].
   static const referralsPhone = '+251960606060';
 
+  /// At Bole Iron Gym as it would be without much of the platform (ADR
+  /// 0081): no training, invoices, offers or paying in the app, and
+  /// measurements to look at but not add to. Classes are as ever, but no class
+  /// pass is sold any more.
+  static const fewFeaturesPhone = '+251970707070';
+  static const _fewFeatures = ['classes', 'progress'];
+
+  /// Tests' "the gym stops using some of it" while the app is open.
+  bool losesFeatures = false;
+
+  bool _hasFewFeatures(String phone) => losesFeatures || phone == fewFeaturesPhone;
+
+  /// At Bole Iron Gym as it would be without its sign-up page: friends are
+  /// invited with the code alone.
+  static const noJoinPagePhone = '+251980808080';
+
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
   /// is one the member has used; any other code doesn't exist.
   static const promoCode = 'NEWYEAR';
@@ -321,7 +337,9 @@ final class FakeBackend implements HttpClientAdapter {
       ),
       ('GET', '/progress') => _inGym(
         request,
-        (phone, gym) => _json(200, {'data': _progressFor(phone, gym).overview()}),
+        (phone, gym) => _json(200, {
+          'data': {..._progressFor(phone, gym).overview(), 'can_record': !_hasFewFeatures(phone)},
+        }),
       ),
       ('GET', '/measurements') => _inGym(
         request,
@@ -443,6 +461,7 @@ final class FakeBackend implements HttpClientAdapter {
         'member': {'id': 7, 'full_name': 'Abebe Kebede', 'photo_url': _photos[phone], 'home_branch': null},
         'membership': null,
         'balance_due': _money(0),
+        'features': _hasFewFeatures(phone) ? _fewFeatures : gym['features'],
       },
   ];
 
@@ -805,13 +824,13 @@ final class FakeBackend implements HttpClientAdapter {
   /// Refer a friend: 300 ETB off for a friend who joins Bole Iron Gym, and
   /// 10% off for the friend. Kazanchis gives nothing for it.
   Map<String, Object?> _referrals(String phone, String gym) {
-    final on = gym == _boleIronGym['id'];
+    final on = gym == _boleIronGym['id'] && !_hasFewFeatures(phone);
     final code = _inviteCode(phone);
     final (sent, joined, rewarded) = on && phone == referralsPhone ? (3, 2, 1) : (0, 0, 0);
     return {
       'on': on,
       'code': code,
-      'link': 'https://gym.example.com/join/$gym?ref=$code',
+      'link': phone == noJoinPagePhone ? null : 'https://gym.example.com/join/$gym?ref=$code',
       'you_get': on ? {'discount': '300', 'days': 90} : null,
       'friend_gets': on ? {'discount': '10%', 'days': 30} : null,
       'friends': {'sent': sent, 'joined': joined, 'rewarded': rewarded},
@@ -1069,6 +1088,7 @@ final class FakeBackend implements HttpClientAdapter {
         return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'promo_code': [reason]});
       }
     }
+    if (_hasFewFeatures(phone)) return _json(200, {'can_buy': false, 'data': <Object>[]});
     if (gym != _boleIronGym['id']) return _json(200, {'can_buy': true, 'data': <Object>[]});
     return _json(200, {
       'can_buy': true,
@@ -1307,7 +1327,7 @@ final class FakeBackend implements HttpClientAdapter {
   /// middle one by Dawit, who set a weight goal; their own waist goal,
   /// reached, and a body fat goal whose day has passed. Empty for anyone else.
   FakeProgress _progressFor(String phone, String gym) => _progress.putIfAbsent(_key(phone, gym), () {
-    if (phone != trainingPhone || gym != _boleIronGym['id']) return FakeProgress(_now);
+    if ((phone != trainingPhone && phone != fewFeaturesPhone) || gym != _boleIronGym['id']) return FakeProgress(_now);
     final today = DateTime(_today.year, _today.month, _today.day);
     DateTime day(int offset) => today.add(Duration(days: offset));
     return FakeProgress(
@@ -1401,9 +1421,10 @@ final class FakeBackend implements HttpClientAdapter {
     return DateTime(now.year, now.month, now.day, now.hour, now.minute);
   }
 
-  /// [classesPhone]'s timetable at Bole Iron Gym; empty for anyone else.
+  /// [classesPhone]'s timetable at Bole Iron Gym, and [fewFeaturesPhone]'s;
+  /// empty for anyone else.
   _Timetable _timetableFor(String phone, String gym) => _timetables.putIfAbsent(_key(phone, gym), () {
-    if (phone != classesPhone || gym != _boleIronGym['id']) return _Timetable([], []);
+    if ((phone != classesPhone && phone != fewFeaturesPhone) || gym != _boleIronGym['id']) return _Timetable([], []);
     final today = DateTime(_today.year, _today.month, _today.day);
     DateTime day(int offset) => today.add(Duration(days: offset));
     const yoga = {'id': 1, 'name': 'Yoga', 'description': 'Stretch and breathe, for every level. Bring a mat.'};
@@ -1598,6 +1619,7 @@ final class FakeBackend implements HttpClientAdapter {
         return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'promo_code': [reason]});
       }
     }
+    if (_hasFewFeatures(phone)) return _json(200, {'can_buy': false, 'data': <Object>[]});
     if (gym != _boleIronGym['id']) return _json(200, {'can_buy': true, 'data': <Object>[]});
     return _json(200, {
       'can_buy': true,
@@ -2613,9 +2635,15 @@ final class FakeBackend implements HttpClientAdapter {
       if (phone == closedGymPhone) {
         return _error(403, 'GYM_CLOSED', 'Bole Iron has left the platform.', request);
       }
+      if (_hasFewFeatures(phone) && request.method == 'POST' && _startsWhatIsGone.hasMatch(request.path)) {
+        return _error(403, 'NOT_IN_PACKAGE', "This gym doesn't offer this in the app. Please ask at the gym.", request);
+      }
       return respond(phone, gym);
     },
   );
+
+  /// Buying training, passes or a plan, paying, recording and setting goals.
+  static final _startsWhatIsGone = RegExp(r'(/purchase|/payment-link|^/measurements|^/goals)$');
 
   DateTime get _today {
     final now = _now();
@@ -2707,7 +2735,7 @@ final class FakeBackend implements HttpClientAdapter {
       'accent_color': '#F5A524',
       'contact_phone': '+251 11 000 0001',
     },
-    'features': ['classes'],
+    'features': ['classes', 'training', 'progress', 'invoices', 'online_payments', 'offers'],
   };
 
   static const _kazanchisFitClub = {
@@ -2720,7 +2748,7 @@ final class FakeBackend implements HttpClientAdapter {
       'accent_color': null,
       'contact_phone': '+251 11 000 0002',
     },
-    'features': <String>[],
+    'features': ['classes', 'training', 'progress', 'invoices', 'online_payments', 'offers'],
   };
 
   @override
@@ -2730,6 +2758,7 @@ final class FakeBackend implements HttpClientAdapter {
 final class _Request {
   _Request(RequestOptions options)
     : headers = options.headers,
+      method = options.method,
       gym = _gymPath.firstMatch(options.path)?.group(1),
       path = switch (_gymPath.firstMatch(options.path)) {
         final match? => match.group(2) ?? '/',
@@ -2745,6 +2774,7 @@ final class _Request {
   static final _gymPath = RegExp(r'^/me/gyms/([^/]+)(/.*)?$');
 
   final Map<String, dynamic> headers;
+  final String method;
   final Map<String, dynamic> body;
   final Map<String, String> query;
 

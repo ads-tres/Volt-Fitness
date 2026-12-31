@@ -58,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Scanned offline · Server: Let in less than 5 minutes ago, review in the panel'),
+      find.text('Scanned offline · Server: Let in a short while ago, review in the panel'),
       findsOneWidget,
     );
   });

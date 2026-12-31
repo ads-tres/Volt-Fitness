@@ -19,6 +19,7 @@ import '../../../../core/time/local_date.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../core/cancel_with_reason.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/desk_settings.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../data/agreements_repository.dart';
 import '../data/desk_payments_repository.dart';
@@ -415,11 +416,13 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
         const SizedBox(height: 8),
         if (due.openLinkId != null)
           Text(l10n.payLinkOpen, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-        TextButton.icon(
-          onPressed: _busy ? null : _textLink,
-          icon: const Icon(Icons.sms_rounded),
-          label: Text(due.openLinkId == null ? l10n.payTextLink : l10n.payTextAgain),
-        ),
+        // A link already sent can be texted again while online payments finish.
+        if (due.openLinkId != null || ref.watch(deskPackageProvider).starts(DeskFeature.onlinePayments))
+          TextButton.icon(
+            onPressed: _busy ? null : _textLink,
+            icon: const Icon(Icons.sms_rounded),
+            label: Text(due.openLinkId == null ? l10n.payTextLink : l10n.payTextAgain),
+          ),
       ];
     }
 

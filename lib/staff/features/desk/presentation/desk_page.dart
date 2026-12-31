@@ -13,6 +13,7 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/desk_settings.dart';
 import '../../leads/presentation/lead_form_sheet.dart';
 import '../../memberships/presentation/membership_sheet.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
@@ -207,7 +208,7 @@ class _DeskPageState extends ConsumerState<DeskPage> {
                     onPressed: _addMember,
                     child: Text(l10n.deskNoMembersFoundAdd),
                   ),
-                if (roles.mayWorkWithLeads)
+                if (roles.mayWorkWithLeads && ref.watch(deskPackageProvider).starts(DeskFeature.leads))
                   TextButton(
                     key: const Key('add-lead-from-search'),
                     style: _rowAction,

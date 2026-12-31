@@ -11,6 +11,8 @@ import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/locale_controller.dart';
+import '../../../core/tenant/organization.dart';
+import '../../../core/tenant/selected_organization.dart';
 import '../../../core/time/date_text.dart';
 import '../data/billing_repository.dart';
 import '../domain/billing.dart';
@@ -149,12 +151,14 @@ class _Details extends ConsumerWidget {
             label: l10n.payAmount(invoice.balanceDue.format(languageCode)),
             memberInvoiceId: invoice.id,
           ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.invoicePayHint,
-            textAlign: TextAlign.center,
-            style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
-          ),
+          if (ref.watch(gymShowsProvider(GymFeature.onlinePayments))) ...[
+            const SizedBox(height: 12),
+            Text(
+              l10n.invoicePayHint,
+              textAlign: TextAlign.center,
+              style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
+            ),
+          ],
         ],
       ],
     );

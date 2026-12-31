@@ -856,7 +856,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every visit of the pack is used or held for booked classes';
 
   @override
-  String get deskReasonAlreadyCheckedIn => 'Let in less than 5 minutes ago';
+  String get deskReasonAlreadyCheckedIn => 'Let in a short while ago';
 
   @override
   String get deskReasonOther => 'Not let in';
@@ -2054,7 +2054,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get numbersInsideNow => 'Inside now';
 
   @override
-  String get numbersInsideNowHint => 'let in during the last 90 minutes';
+  String numbersInsideNowHint(int minutes) {
+    return 'let in during the last $minutes minutes';
+  }
 
   @override
   String numbersAbout(int count) {
@@ -4295,4 +4297,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskProgressGoalByMember => 'Set by the member';
+
+  @override
+  String get payAtDesk => 'Please pay at the front desk.';
+
+  @override
+  String referShareCodeText(String gym, String code) {
+    return 'I train at $gym. Come and join me, and give my code at the front desk: $code';
+  }
+
+  @override
+  String referShareCodeTextOff(String gym, String discount, String code) {
+    return 'I train at $gym. Join too and get $discount off a membership: give my code at the front desk: $code';
+  }
+
+  @override
+  String get referHowCode =>
+      'Have your friend give this code at the front desk when they join.';
+
+  @override
+  String get referShareCode => 'Share your code';
+
+  @override
+  String get numbersInsideNowLately => 'let in a short while ago';
+
+  @override
+  String get deskTimeOffAsk =>
+      'This gym plans shifts, so ask an owner or manager for time off.';
+
+  @override
+  String get deskFewerFeaturesDemo => 'Fewer features (demo)';
 }

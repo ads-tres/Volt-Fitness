@@ -647,6 +647,27 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('a gym with fewer features fits in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      final fake = FakeFrontDesk(latency: Duration.zero, now: () => testNow)..fewerFeatures = true;
+      await startDesk(tester, language: 'am', textScale: textScale, backend: fake);
+      await signIn(tester, phone: '0911 00 00 04');
+      if (find.text('Main Branch').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Main Branch').first);
+        await tester.pumpAndSettle();
+      }
+      errors.screen = 'the menu';
+      await tester.tap(find.byTooltip(am.deskMenu));
+      await tester.pumpAndSettle();
+      expect(find.text(am.deskFewerFeaturesDemo), findsOneWidget);
+      await closeTop(tester);
+      await visit(tester, errors, StaffRoutes.trainerHours);
+      expect(find.text(am.deskTimeOffAsk), findsOneWidget);
+      await visit(tester, errors, StaffRoutes.memberProgress(4));
+      await visit(tester, errors, StaffRoutes.numbers);
+      errors.expectNoOverflow();
+    });
+
     testWidgets('search, the member page and every member sheet fit in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       await startDesk(tester, language: 'am', textScale: textScale);

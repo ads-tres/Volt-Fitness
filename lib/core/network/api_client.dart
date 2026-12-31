@@ -14,6 +14,7 @@ import 'api_headers.dart';
 import 'error_mapper.dart';
 import 'fake_backend.dart';
 import 'interceptors.dart';
+import 'package_refusals.dart';
 
 /// The app's only way to call the API. Paths are relative to `/api/v1`.
 /// Every method returns the decoded JSON body or throws a [Failure].
@@ -85,6 +86,9 @@ final dioProvider = Provider<Dio>((ref) {
       languageCode: () => ref.read(languageCodeProvider),
     ),
     AuthInterceptor(tokenStore: ref.watch(tokenStoreProvider), onUnauthorized: () => ref.read(onUnauthorizedProvider)()),
+    PackageRefusalInterceptor(
+      onRefused: ({required isChange}) => ref.read(packageRefusalsProvider.notifier).add(isChange: isChange),
+    ),
     ServerClockInterceptor(ref.watch(serverClockProvider)),
     if (env.logsNetwork) NetworkLogInterceptor(),
   ]);

@@ -144,3 +144,14 @@ final numbersProvider = FutureProvider.autoDispose.family<DeskNumbers, NumbersQu
       .watch(numbersRepositoryProvider)
       .load(from: today.addDays(1 - query.period.days), to: today, branchId: branchId);
 });
+
+/// After how many minutes the desk's branch counts a member let in as gone:
+/// its own number, or the gym's (`GET branches/{id}/rules`, ADR 0087).
+final insideMinutesProvider = FutureProvider.autoDispose<int?>((ref) async {
+  final session = ref.watch(deskSessionProvider);
+  if (session is! DeskSignedIn || session.branch == null) return null;
+  final data = dataObject(
+    await ref.watch(apiClientProvider).get(deskPath(session, '/branches/${session.branch!.id}/rules')),
+  );
+  return readResponse(() => data.optional<Map<String, dynamic>>('in_force')?.optional<int>('inside_minutes'));
+});
