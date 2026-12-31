@@ -717,9 +717,45 @@ member app.
   for a shift going on.
 
 A message that someone changed their shifts opens My shifts from that day.
-One that somebody is late, for owners and managers, opens Staff in now, as
-the desk has no rota. **Shifts** is in the notification choices. The rota,
-everyone's hours and setting up the screens stay in the staff panel.
+One that somebody is late, for owners and managers, opens Staff in now, where
+a tap on them opens their week on the rota. **Shifts** is in the notification
+choices. Setting up the screens stays in the staff panel.
+
+**The rota and hours worked.** Owners, managers and accountants also have
+**Rota** and **Hours worked** in the menu (the gym platform's ADR 0079).
+Accountants only look:
+
+- **Rota** shows a week at a time who works on each day, who has time off and
+  who isn't working, at one branch or all of theirs (`GET rota`). Shifts are
+  made four weeks ahead.
+- **A person's week** is a tap away, and changed there. **Set week** sets the
+  hours they usually work, the weekdays that are alike together (`PUT
+  staff/{id}/week`). A single day can differ (`PUT staff/{id}/shifts`), and
+  the change be undone (`POST shifts/{id}/undo`). Hours that end earlier than
+  they start run into the next morning. **Add time off** takes their shifts on
+  those days away, and removing it brings them back (`POST
+  staff/{id}/time-off`, `DELETE staff-time-off/{id}`).
+- **What has passed:** a shift they weren't needed for is taken off the rota,
+  so it no longer counts as missed or late (`POST shifts/{id}/take-off`), and
+  one they worked without clocking in gets a time by hand.
+- **Trainers'** shifts follow their Trainer hours and time off, so their week
+  has a button to those instead.
+- **Hours worked** adds up a month for each person: worked, shifts, extra
+  time, times late and left early, shifts missed, and how many times are to be
+  checked (`GET staff-hours`).
+- **When staff came and went** lists every time, the latest first (`GET
+  clock-ins`): all, to check, still in, by hand or removed, for one person,
+  branch or month. Owners and managers correct one, remove one made by
+  mistake, or record one for somebody who couldn't clock in (`PATCH
+  clock-ins/{id}`, `POST clock-ins/{id}/remove`, `POST clock-ins`), always
+  with a reason. What it was before stays with it, and who changed it.
+
+Managers change the staff they manage and themselves, but nothing of their own
+that has passed. The API doesn't say whom they manage, so the desk takes it
+from the days of leave, which it gives a manager for just those (`GET
+leave`). At a gym finishing with shifts, what has passed can still be
+corrected, but nothing is planned or recorded. A file of the hours, and after
+how many minutes someone counts as late, stay in the staff panel.
 
 **Time off and swaps.** At those gyms the menu also has **Time off and
 swaps** (the gym platform's ADR 0085), and My shifts says how much annual
@@ -1003,7 +1039,10 @@ Every screen of Demo Gym shows the clock-in code `4821`. The receptionist
 works 08:00 to 16:00 but Sundays and hasn't clocked in today; they were late
 yesterday, and the owner changed the day after tomorrow. Dawit's shifts
 follow their hours, and Sara is in at Bole Branch. The owner and the
-accountant have no shifts. With **Fewer features (demo)** on, the gym has
+accountant have no shifts. On the rota, the receptionist missed a shift 6
+days ago. Among the times, one of theirs from 8 days ago is to be checked, as
+is one of Sara's from 3 days ago that nobody knows the end of; one was
+corrected and another recorded by hand, and one of Dawit's was removed. With **Fewer features (demo)** on, the gym has
 none, and Dawit adds their own time off. Liya works 16:00 to 22:00 on
 Mondays, Wednesdays and Fridays and 08:00 to 16:00 on Sundays.
 
