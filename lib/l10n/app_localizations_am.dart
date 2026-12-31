@@ -4260,7 +4260,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get numbersInsideNowLately => 'ከጥቂት ጊዜ በፊት የገቡ';
 
   @override
-  String get deskTimeOffAsk => 'ጂሙ ፈረቃ ስለሚጠቀም እረፍት ከባለቤቱ ወይም ከስራ አስኪያጁ ይጠይቁ።';
+  String get deskTimeOffAsk => 'ጂሙ ፈረቃ ስለሚጠቀም እረፍትዎን ባለቤት ወይም ስራ አስኪያጅ ያጸድቀዋል።';
 
   @override
   String get deskFewerFeaturesDemo => 'ጥቂት ክፍሎች ብቻ (ሙከራ)';
@@ -4575,4 +4575,403 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get deskTopicShifts => 'ፈረቃዎች';
+
+  @override
+  String get requestsTitle => 'እረፍትና የፈረቃ ቅያሬ';
+
+  @override
+  String get requestsTimeOff => 'እረፍት';
+
+  @override
+  String get requestsSwaps => 'የፈረቃ ቅያሬዎች';
+
+  @override
+  String get requestsOpen => 'ጥያቄዎችን አሳይ';
+
+  @override
+  String get requestAsk => 'ጠይቅ';
+
+  @override
+  String get requestAsked => 'ተጠይቋል። ምላሽ ሲሰጥ ይነገርዎታል።';
+
+  @override
+  String get requestWaiting => 'ምላሽ በመጠባበቅ ላይ';
+
+  @override
+  String get requestApproved => 'የጸደቀ';
+
+  @override
+  String get requestRefused => 'ያልተፈቀደ';
+
+  @override
+  String get requestTakenBack => 'የተመለሰ';
+
+  @override
+  String get requestAnsweredBy => 'ምላሽ የሰጠው';
+
+  @override
+  String get requestTheirAnswer => 'ምላሻቸው';
+
+  @override
+  String get requestApprove => 'አጽድቅ';
+
+  @override
+  String get requestRefuse => 'ውድቅ አድርግ';
+
+  @override
+  String get requestTakeBack => 'መልስ';
+
+  @override
+  String get requestApproveTitle => 'ይጽደቅ?';
+
+  @override
+  String get requestRefuseTitle => 'ውድቅ ይደረግ?';
+
+  @override
+  String get requestTakeBackTitle => 'ይመለስ?';
+
+  @override
+  String get requestRefuseBody => 'ፈረቃዎቻቸው እንዳሉ ይቆያሉ፤ ይነገራቸዋልም።';
+
+  @override
+  String get requestWhy => 'ለምን (ከፈለጉ)';
+
+  @override
+  String get requestWhySeen => 'እነሱ ያዩታል።';
+
+  @override
+  String get requestApprovedDone => 'ጸድቋል። ይነገራቸዋል።';
+
+  @override
+  String get requestRefusedDone => 'አልተፈቀደም። ይነገራቸዋል።';
+
+  @override
+  String get requestTakenBackDone => 'ተመልሷል።';
+
+  @override
+  String get timeOffAsk => 'እረፍት ጠይቅ';
+
+  @override
+  String get timeOffAskBody =>
+      'ባለቤት ወይም ስራ አስኪያጅ ምላሽ ይሰጣል። እስኪጸድቅ ድረስ ፈረቃዎችዎ እንዳሉ ይቆያሉ።';
+
+  @override
+  String get timeOffKind => 'አይነት';
+
+  @override
+  String get timeOffKindHelp =>
+      'ዓመታዊ ፈቃድ ከዓመቱ የፈቃድ ቀናትዎ ላይ ይቀነሳል። የሚቆጠሩት ሊሰሩባቸው የነበሩ ቀናት ብቻ ናቸው።';
+
+  @override
+  String get timeOffReasonSeen => 'ባለቤቶችና ስራ አስኪያጆች ብቻ ያዩታል።';
+
+  @override
+  String get leaveAnnual => 'ዓመታዊ ፈቃድ';
+
+  @override
+  String get leaveSick => 'የህመም ፈቃድ';
+
+  @override
+  String get leaveUnpaid => 'ያለ ክፍያ ፈቃድ';
+
+  @override
+  String get leaveOther => 'ሌላ';
+
+  @override
+  String leaveMineLeft(String day, int left, int allowed) {
+    return 'እስከ $day የቀረዎት ዓመታዊ ፈቃድ፦ ከ$allowed ቀን ውስጥ $left።';
+  }
+
+  @override
+  String get timeOffNone => 'የተጠየቀ እረፍት የለም።';
+
+  @override
+  String get timeOffNoneToAnswer =>
+      'የተጠየቀ እረፍት የለም። የሚያስተዳድሯቸው ሰራተኞች የጠየቁት እዚህ ይታያል።';
+
+  @override
+  String get timeOffAskedBy => 'የጠየቀው';
+
+  @override
+  String get timeOffDaysAsked => 'ቀናት';
+
+  @override
+  String get timeOffReason => 'ምክንያት';
+
+  @override
+  String get timeOffMeans => 'ምን ማለት እንደሆነ';
+
+  @override
+  String timeOffTakes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count የስራ ቀን ይወስዳል።',
+      one: '1 የስራ ቀን ይወስዳል።',
+      zero: 'የስራ ቀን የለበትም።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffShifts(String time) {
+    return 'ፈረቃዎች፦ $time።';
+  }
+
+  @override
+  String timeOffLeftAfter(int left, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'ከዚህ በኋላ እስከ $day $left ቀን ዓመታዊ ፈቃድ ይቀራል።',
+      one: 'ከዚህ በኋላ እስከ $day 1 ቀን ዓመታዊ ፈቃድ ይቀራል።',
+      zero: 'ከዚህ በኋላ እስከ $day የሚቀር ዓመታዊ ፈቃድ የለም።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffOver(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'እስከ $day ካለው ዓመታዊ ፈቃድ በ$count ቀን ይበልጣል።',
+      one: 'እስከ $day ካለው ዓመታዊ ፈቃድ በ1 ቀን ይበልጣል።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'በእነዚህ ቀናት ያሉ $count የግል ስልጠና ክፍለ ጊዜዎች ይሰረዛሉ፤ ለአባላቱም ይነገራል።',
+      one: 'በእነዚህ ቀናት ያለ 1 የግል ስልጠና ክፍለ ጊዜ ይሰረዛል፤ ለአባሉም ይነገራል።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffClasses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'በእነዚህ ቀናት ያሉ $count የቡድን ስልጠናዎች ሌላ አሰልጣኝ ያስፈልጋቸዋል።',
+      one: 'በእነዚህ ቀናት ያለ 1 የቡድን ስልጠና ሌላ አሰልጣኝ ያስፈልገዋል።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get timeOffNobodyOff => 'በቅርንጫፎቻቸው በዚያን ጊዜ ሌላ እረፍት ላይ ያለ የለም።';
+
+  @override
+  String timeOffAlsoOff(String names) {
+    return 'በዚያን ጊዜ እረፍት ላይ ያሉ ሌሎች፦ $names።';
+  }
+
+  @override
+  String get timeOffApproveBody => 'በእነዚያ ቀናት እረፍት ላይ ይሆናሉ፤ ይነገራቸዋልም።';
+
+  @override
+  String get timeOffTakeBackBody => 'ከእንግዲህ ማንም ምላሽ አይሰጥበትም። እንደገና መጠየቅ ይችላሉ።';
+
+  @override
+  String get timeOffOpen => 'ጥያቄውን ክፈት';
+
+  @override
+  String get leaveTitle => 'የፈቃድ ቀናት';
+
+  @override
+  String leaveYear(String from, String to) {
+    return 'የፈቃድ ዓመት ከ$from እስከ $to።';
+  }
+
+  @override
+  String get leaveYearBefore => 'ያለፈው የፈቃድ ዓመት';
+
+  @override
+  String get leaveYearAfter => 'ቀጣዩ የፈቃድ ዓመት';
+
+  @override
+  String get leaveNobody => 'የሚያስተዳድሯቸው ሰራተኞች ከፈቃድ ቀናቸው ጋር እዚህ ይታያሉ።';
+
+  @override
+  String leaveLeft(int left, int allowed) {
+    return 'የቀረ ዓመታዊ ፈቃድ፦ ከ$allowed ቀን ውስጥ $left';
+  }
+
+  @override
+  String leaveTaken(String kinds) {
+    return 'የተወሰደ፦ $kinds';
+  }
+
+  @override
+  String leaveEveryYear(int count) {
+    return 'በየዓመቱ $count';
+  }
+
+  @override
+  String leaveExtra(int count) {
+    return '$count ተጨማሪ';
+  }
+
+  @override
+  String get leaveSet => 'ቀናት ወስን';
+
+  @override
+  String leaveSetTitle(String name) {
+    return 'የ$name ዓመታዊ ፈቃድ';
+  }
+
+  @override
+  String get leaveDaysAYear => 'በየዓመቱ የሚሰጥ ቀናት';
+
+  @override
+  String get leaveDaysAYearHelp => 'የጂሙ ሰራተኞች ሁሉ ያላቸውን ለመስጠት ባዶ ይተዉት።';
+
+  @override
+  String get leaveExtraDays => 'በዚህ የፈቃድ ዓመት ተጨማሪ ቀናት';
+
+  @override
+  String get leaveExtraDaysHelp =>
+      'ለምሳሌ ባለፈው ዓመት ያልተጠቀሙባቸው ቀናት። ቀናት በራሳቸው ወደ ቀጣዩ ዓመት አይተላለፉም።';
+
+  @override
+  String get swapThis => 'ተቀያየር';
+
+  @override
+  String get swapTitle => 'ይህን ፈረቃ ተቀያየር';
+
+  @override
+  String swapBody(String shift) {
+    return '$shift። ባልደረባዎ እስኪስማሙና ባለቤት ወይም ስራ አስኪያጅ እስኪያጸድቅ ድረስ የእርስዎ ሆኖ ይቆያል።';
+  }
+
+  @override
+  String get swapHow => 'እንዴት';
+
+  @override
+  String get swapTake => 'ባልደረባ ይውሰደው';
+
+  @override
+  String get swapExchange => 'ከእነሱ ፈረቃ ጋር ተቀያየር';
+
+  @override
+  String get swapOffer => 'ለሁሉም አቅርብ';
+
+  @override
+  String get swapOfferHelp => 'መጀመሪያ የተስማማው ያገኘዋል።';
+
+  @override
+  String get swapColleague => 'ባልደረባ';
+
+  @override
+  String get swapColleagueHelp =>
+      'በዚህ ቅርንጫፍ ተመሳሳይ የስራ ድርሻ ያላቸውና በዚያ ጊዜ እረፍት ላይ ያልሆኑ ወይም የማይሰሩ።';
+
+  @override
+  String get swapForTheirs => 'በእነሱ ፈረቃ ምትክ';
+
+  @override
+  String get swapForTheirsHelp => 'ሁለታችሁም ልትሰሯቸው የምትችሏቸው ፈረቃዎች ብቻ።';
+
+  @override
+  String get swapNobody =>
+      'ይህን ፈረቃ ሊወስድ የሚችል ባልደረባ የለም፦ እረፍት ላይ ናቸው ወይም በዚያ ሰዓት ይሰራሉ።';
+
+  @override
+  String get swapNoColleagues => 'በዚህ ቅርንጫፍ የእርስዎ የስራ ድርሻ ያለው ሌላ ሰራተኛ የለም።';
+
+  @override
+  String get swapAsked => 'የባልደረባ ምላሽ በመጠባበቅ ላይ';
+
+  @override
+  String get swapAccepted => 'ማጽደቅ በመጠበቅ ላይ';
+
+  @override
+  String get swapDeclined => 'ተቀባይነት አላገኘም';
+
+  @override
+  String get swapLapsed => 'አብቅቷል፦ ፈረቃው ጀምሯል ወይም ተቀይሯል';
+
+  @override
+  String get swapShift => 'ፈረቃ';
+
+  @override
+  String get swapInReturn => 'በምትኩ';
+
+  @override
+  String get swapEveryone => 'ሁሉም';
+
+  @override
+  String get swapAgree => 'ተስማማ';
+
+  @override
+  String get swapTakeIt => 'ውሰደው';
+
+  @override
+  String get swapDecline => 'ውድቅ አድርግ';
+
+  @override
+  String get swapAgreeTitle => 'በፈረቃ ቅያሬው ይስማማሉ?';
+
+  @override
+  String get swapTakeTitle => 'ይህን ፈረቃ ይወስዳሉ?';
+
+  @override
+  String get swapDeclineTitle => 'የፈረቃ ቅያሬው ውድቅ ይደረግ?';
+
+  @override
+  String get swapAgreeBody => 'ቀጥሎ ባለቤት ወይም ስራ አስኪያጅ ያጸድቀዋል። እስከዚያ ምንም አይቀየርም።';
+
+  @override
+  String get swapDeclineBody => 'ፈረቃዎችዎ እንዳሉ ይቆያሉ፤ ለባልደረባዎም ይነገራል።';
+
+  @override
+  String get swapTakeBackBody => 'ፈረቃው የእርስዎ ሆኖ ይቆያል። እንደገና መጠየቅ ይችላሉ።';
+
+  @override
+  String get swapApproveBody => 'የፈረቃ ሰሌዳው ይቀየራል፤ ለሁለቱም ይነገራል።';
+
+  @override
+  String swapWorks(String name, String shift, String other) {
+    return 'በ$other ምትክ $name $shift ይሰራሉ።';
+  }
+
+  @override
+  String get swapAgreedDone => 'ተስማምተዋል። አሁን ማጽደቅ ይጠብቃል።';
+
+  @override
+  String get swapDeclinedDone => 'አልተስማሙም።';
+
+  @override
+  String get swapWaitsApproval => 'የፈረቃ ቅያሬው ማጽደቅ ይጠብቃል';
+
+  @override
+  String swapWaitsFor(String name) {
+    return 'የፈረቃ ቅያሬው የ$nameን ምላሽ ይጠብቃል';
+  }
+
+  @override
+  String get swapWaitsForYou => 'የፈረቃ ቅያሬው የእርስዎን ምላሽ ይጠብቃል';
+
+  @override
+  String get swapOffered => 'ለሁሉም የቀረበ';
+
+  @override
+  String get swapsNone =>
+      'የፈረቃ ቅያሬ የለም። በ«የእኔ ፈረቃዎች» ካለ ፈረቃዎ ይጠይቁ። ባልደረቦች የጠየቁዎትም እዚህ ይታያል።';
+
+  @override
+  String get swapsNoneToApprove =>
+      'የፈረቃ ቅያሬ የለም። ሰራተኞችዎ የተስማሙባቸው እንዲያጸድቋቸው እዚህ ይታያሉ።';
+
+  @override
+  String get swapGone =>
+      'ይህ የፈረቃ ቅያሬ ከእንግዲህ ለእርስዎ ክፍት አይደለም። ሌላ ሰው ወስዶት ወይም ተመልሶ ሊሆን ይችላል።';
+
+  @override
+  String get swapOpen => 'የፈረቃ ቅያሬውን ክፈት';
 }

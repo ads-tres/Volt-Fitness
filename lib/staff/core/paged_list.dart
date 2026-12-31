@@ -10,13 +10,16 @@ import '../../core/network/json.dart';
 /// One page of a list, and whether there is another.
 typedef DeskPage<T> = ({List<T> items, bool hasMore});
 
-/// Reads a page as the staff API pages its lists: `data`, and `links.next`
-/// while there is another.
+/// Reads a page as the staff API pages its lists: `data`, and while there is
+/// another, `links.next`, or a `meta.last_page` further on.
 DeskPage<T> deskPageFromJson<T>(Object? response, T Function(Map<String, dynamic>) read) => readResponse(() {
   final json = response! as Map<String, dynamic>;
+  final meta = json.optional<Map<String, dynamic>>('meta');
   return (
     items: [for (final item in json.objects('data')) read(item)],
-    hasMore: json.optional<Map<String, dynamic>>('links')?.optional<String>('next') != null,
+    hasMore:
+        json.optional<Map<String, dynamic>>('links')?.optional<String>('next') != null ||
+        (meta?.optional<int>('current_page') ?? 1) < (meta?.optional<int>('last_page') ?? 1),
   );
 });
 

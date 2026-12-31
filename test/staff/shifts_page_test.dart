@@ -61,6 +61,9 @@ void main() {
 
   Future<void> choose(WidgetTester tester, String item) async {
     await openMenu(tester);
+    // The menu is longer than the screen with everything on it.
+    await tester.ensureVisible(find.text(item));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(item));
     await tester.pumpAndSettle();
   }

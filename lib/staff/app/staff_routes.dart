@@ -18,6 +18,8 @@ abstract final class StaffRoutes {
   static const leads = '/leads';
   static const myShifts = '/my-shifts';
   static const staffInNow = '/staff-in-now';
+  static const requests = '/requests';
+  static const leave = '/leave';
   static const shop = '/shop';
   static const notificationSettings = '/notification-settings';
 
@@ -35,6 +37,13 @@ abstract final class StaffRoutes {
 
   /// Their own shifts from a day on: `/my-shifts?from={YYYY-MM-DD}`.
   static String myShiftsFrom(String day) => '/my-shifts?from=$day';
+
+  /// Time off someone asked for: `/requests/time-off/{id}`.
+  static String timeOffRequest(int id) => '/requests/time-off/$id';
+
+  /// The swaps of shifts, the one a message is about first:
+  /// `/requests?swap={id}`.
+  static String swaps([int? id]) => '/requests?swap=${id ?? ''}';
 
   /// One sale at the desk shop: `/shop/sales/{id}`.
   static String shopSale(int id) => '/shop/sales/$id';

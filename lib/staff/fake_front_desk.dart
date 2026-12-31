@@ -38,7 +38,10 @@ import '../core/network/fake_progress.dart';
 /// Rahel's first plan is paid in full; Meron's invite code is MRN7K2.
 /// The receptionist works 08:00 to 16:00 but Sundays, and hasn't clocked in
 /// yet today; Dawit's shifts follow their hours. Every screen shows
-/// [clockInCode], and five wrong codes mean waiting ten minutes.
+/// [clockInCode], and five wrong codes mean waiting ten minutes. Liya, the
+/// evening receptionist ([eveningPhone]), asks them to exchange a shift and
+/// offers another to everyone; one the two agreed on waits for the owner, and
+/// so does time off Dawit asked for.
 /// Dawit measures Meron, now 81.5 kg on the way from 84 to a goal of 78;
 /// the owner measured them once too, and Meron at home.
 ///
@@ -52,6 +55,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   static const twoGymsPhone = '+251911000002';
   static const accountantPhone = '+251911000003';
   static const trainerPhone = '+251911000004';
+  static const eveningPhone = '+251911000006';
   static const password = 'password';
 
   static const _tokenPrefix = 'fake-desk-token:';
@@ -223,7 +227,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
   ResponseBody _signIn(Map<String, dynamic> body) {
     final phone = body['phone'];
-    if (!const [staffPhone, twoGymsPhone, accountantPhone, trainerPhone].contains(phone) || body['password'] != password) {
+    if (!const [staffPhone, twoGymsPhone, accountantPhone, trainerPhone, eveningPhone].contains(phone) || body['password'] != password) {
       return _json(422, {
         'message': 'These credentials do not match our records.',
         'errors': {
@@ -241,12 +245,14 @@ final class FakeFrontDesk implements HttpClientAdapter {
       staffPhone => 1,
       twoGymsPhone => 2,
       trainerPhone => 4,
+      eveningPhone => 6,
       _ => 3,
     },
     'name': switch (phone) {
       staffPhone => 'Demo Owner',
       twoGymsPhone => 'Demo Receptionist',
       trainerPhone => 'Dawit Tesfaye',
+      eveningPhone => 'Liya Mekonnen',
       _ => 'Demo Accountant',
     },
     'email': null,
@@ -260,7 +266,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
         'organization': {'slug': 'demo-gym', 'name': 'Demo Gym', 'paused': paused || closed, 'closed': closed},
         'role': switch (phone) {
           staffPhone => 'owner',
-          twoGymsPhone => 'receptionist',
+          twoGymsPhone || eveningPhone => 'receptionist',
           trainerPhone => 'trainer',
           _ => 'accountant',
         },
@@ -529,6 +535,34 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('POST', '/clock-in') => _clockIn(options, phone, gym),
       ('POST', '/clock-out') => _clockOut(options, phone),
       ('GET', '/staff-in-now') => _staffInNow(phone, gym),
+      ('GET', '/leave-requests') => _leaveRequestList(options, phone, gym),
+      ('POST', '/leave-requests') => _askForLeave(options, phone),
+      ('GET', final path) when RegExp(r'^/leave-requests/\d+$').hasMatch(path) => _onLeaveRequest(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (request) => _json(200, {'data': _leaveRequestInFull(request, phone)}),
+      ),
+      ('POST', final path) when RegExp(r'^/leave-requests/\d+/(withdraw|approve|refuse)$').hasMatch(path) => _onLeaveRequest(
+        phone,
+        gym,
+        int.parse(path.split('/')[2]),
+        (request) => _answerLeave(options, phone, request, path.split('/')[3]),
+      ),
+      ('GET', '/leave/mine') => _json(200, {
+        ..._leaveYear(_dayIn(options)),
+        'data': _leaveOf(_staffId(phone), _dayIn(options).year),
+      }),
+      ('GET', '/leave') => _everyonesLeave(options, phone),
+      ('PUT', final path) when RegExp(r'^/staff/\d+/leave$').hasMatch(path) => _setLeave(options, phone, int.parse(path.split('/')[2])),
+      ('GET', final path) when RegExp(r'^/shifts/\d+/colleagues$').hasMatch(path) => _swapColleagues(
+        phone,
+        int.parse(path.split('/')[2]),
+      ),
+      ('GET', '/shift-swaps') => _swapList(options, phone, gym),
+      ('POST', '/shift-swaps') => _askToSwap(options, phone),
+      ('POST', final path) when RegExp(r'^/shift-swaps/\d+/(accept|decline|withdraw|approve|refuse)$').hasMatch(path) =>
+        _answerSwap(options, phone, gym, int.parse(path.split('/')[2]), path.split('/')[3]),
       ('GET', '/notifications') => _inbox(phone, gym),
       ('POST', '/notifications/read-all') => _readAll(phone, gym),
       ('POST', final path) when RegExp(r'^/notifications/[^/]+/read$').hasMatch(path) => _read(phone, gym, path.split('/')[2]),
@@ -560,7 +594,11 @@ final class FakeFrontDesk implements HttpClientAdapter {
     ('invoices', RegExp('^/(invoices|charges)'), RegExp(r'^/invoices$')),
     ('leads', RegExp('^/leads'), RegExp(r'^/leads$')),
     ('insights', RegExp('^/insights/'), RegExp('^\$')),
-    ('shifts', RegExp(r'^/(my-shifts|clock-in|clock-out|staff-in-now|staff-hours/mine)$'), RegExp(r'^/clock-in$')),
+    (
+      'shifts',
+      RegExp(r'^/(my-shifts|clock-in|clock-out|staff-in-now|staff-hours/mine|leave|leave-requests|shift-swaps|shifts/|staff/\d+/leave$)'),
+      RegExp(r'^/(clock-in|leave-requests|shift-swaps|shifts/\d+/colleagues|staff/\d+/leave)$'),
+    ),
   ];
 
   /// The API's refusal of a part the gym doesn't have, or of something new
@@ -572,7 +610,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
       _ => true,
     };
     var part = _partOf.where((part) => part.$2.hasMatch(path)).firstOrNull;
-    var starts = method == 'POST' && (part?.$3.hasMatch(path) ?? false);
+    // Who a shift could be swapped with is only asked to start a swap.
+    var starts =
+        (method == 'POST' || method == 'PUT' || path.endsWith('/colleagues')) && (part?.$3.hasMatch(path) ?? false);
     if (path.startsWith('/payment-links') || _linkPath.hasMatch(path)) {
       part = ('online_payments', _linkPath, _linkPath);
       starts = _linkPath.hasMatch(path);
@@ -585,7 +625,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
   }
 
   /// Owners, managers and receptionists, who sell and book for members.
-  static bool _isAtTheDesk(String phone) => phone == staffPhone || phone == twoGymsPhone;
+  static bool _isAtTheDesk(String phone) => phone == staffPhone || _isReceptionist(phone);
+
+  static bool _isReceptionist(String phone) => phone == twoGymsPhone || phone == eveningPhone;
 
   // Photos
 
@@ -2085,7 +2127,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
     5: [],
   };
 
+  /// Everyone's; only trainers' are listed with their hours.
   late final _timeOff = <_FakeTimeOff>[
+    (id: 69, trainerId: 2, startsOn: _inDays(-20), endsOn: _inDays(-19), reason: 'Travelling'),
+    (id: 70, trainerId: 6, startsOn: _inDays(3), endsOn: _inDays(4), reason: null),
     (id: 71, trainerId: 4, startsOn: _inDays(20), endsOn: _inDays(22), reason: 'Family visit'),
   ];
 
@@ -2134,6 +2179,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       staff(3, 'Demo Accountant', 'accountant'),
       staff(_dawit.id, _dawit.name, 'trainer'),
       staff(_sara.id, _sara.name, 'trainer', everywhere: true),
+      staff(6, 'Liya Mekonnen', 'receptionist'),
     ]);
   }
 
@@ -2554,7 +2600,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _json(200, {
       'data': [
         for (final off in _timeOff.toList()..sort((a, b) => a.startsOn.compareTo(b.startsOn)))
-          if (!off.endsOn.isBefore(_todayDate) &&
+          if (_trainerHours.containsKey(off.trainerId) &&
+              !off.endsOn.isBefore(_todayDate) &&
               (trainerId == null || off.trainerId == trainerId) &&
               (phone != trainerPhone || off.trainerId == _staffId(phone)))
             _timeOffJson(off),
@@ -2578,15 +2625,21 @@ final class FakeFrontDesk implements HttpClientAdapter {
     if (startsOn.isBefore(_todayDate)) return _refuse('starts_on', 'Time off can start today at the earliest.');
     final off = (id: 71 + _timeOffIds++, trainerId: trainerId, startsOn: startsOn, endsOn: endsOn, reason: body['reason'] as String?);
     _timeOff.add(off);
+    return _json(201, {
+      'data': {..._timeOffJson(off), 'cancelled_sessions': _cancelSessionsOff(trainerId)},
+    });
+  }
+
+  /// Cancels what a trainer has booked or was asked for on their days off,
+  /// and says how many.
+  int _cancelSessionsOff(int trainerId) {
     final cancelled = _sessions
         .where((session) => session.holds && session.training.trainer.id == trainerId && _isOff(trainerId, session.startsAt))
         .toList();
     for (final session in cancelled) {
       session.status = 'cancelled';
     }
-    return _json(201, {
-      'data': {..._timeOffJson(off), 'cancelled_sessions': cancelled.length},
-    });
+    return cancelled.length;
   }
 
   var _timeOffIds = 1;
@@ -2611,19 +2664,39 @@ final class FakeFrontDesk implements HttpClientAdapter {
   static int _shiftId(int staffId, DateTime day, int index) =>
       staffId * 1000000 + DateTime.utc(day.year, day.month, day.day).difference(DateTime.utc(2026)).inDays * 10 + index;
 
-  /// The shifts of one of the staff on the days from [from] to [to]. The
-  /// receptionist works 08:00 to 16:00 but Sundays; the owner changed the day
-  /// after tomorrow, and they swapped the one in five days. Trainers' follow
-  /// their hours and time off. Nobody else has any.
+  /// Shifts someone else works since a swap, by id.
+  final _handedOver = <int, _FakeShift>{};
+
+  /// The shifts of one of the staff on the days from [from] to [to], soonest
+  /// first: those of their week, but for the ones they gave away, and the
+  /// ones they took.
   List<_FakeShift> _shiftsOf(int staffId, DateTime from, DateTime to) => [
+    for (final shift in _weekOf(staffId, from, to))
+      if (!_handedOver.containsKey(shift.id)) shift,
+    for (final shift in _handedOver.values)
+      if (shift.staffId == staffId && !shift.day.isBefore(from) && !shift.day.isAfter(to))
+        if (!_isOff(staffId, shift.day)) shift,
+  ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+
+  /// The receptionist works 08:00 to 16:00 but Sundays; the owner changed the
+  /// day after tomorrow, and they swapped the one in five days with Liya, who
+  /// works three evenings and Sundays. Trainers' follow their hours. Nobody
+  /// works on their time off, and nobody else has any shifts.
+  List<_FakeShift> _weekOf(int staffId, DateTime from, DateTime to) => [
     for (var day = from; !day.isAfter(to); day = DateTime(day.year, day.month, day.day + 1))
       ...switch (staffId) {
+        _ when _isOff(staffId, day) => const <_FakeShift>[],
+        6 when day == _inDays(5) => [_shift(6, day, 0, '08:00', '16:00', swappedWith: 'Demo Receptionist')],
+        6 when day.weekday == DateTime.sunday => [_shift(6, day, 0, '08:00', '16:00')],
+        6 when const {DateTime.monday, DateTime.wednesday, DateTime.friday}.contains(day.weekday) => [
+          _shift(6, day, 0, '16:00', '22:00'),
+        ],
         2 when day == _inDays(2) => [
           _shift(2, day, 0, '12:00', '20:00', changed: true, note: 'Covering the evening'),
         ],
         2 when day == _inDays(5) => [_shift(2, day, 0, '13:00', '21:00', swappedWith: 'Liya Mekonnen')],
         2 when day.weekday != DateTime.sunday => [_shift(2, day, 0, '08:00', '16:00')],
-        4 || 5 when !_isOff(staffId, day) => [
+        4 || 5 => [
           for (final (index, window)
               in _trainerHours[staffId]!.where((window) => window.weekday == day.weekday).indexed)
             _shift(staffId, day, index, window.startsAt, window.endsAt, branchId: window.branchId),
@@ -2657,15 +2730,15 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// When staff came and went, the last two months: on time but for the
   /// receptionist now and then, who was late yesterday, left early 4 days ago,
   /// missed a shift 6 days ago and forgot to clock out 8 days ago. Dawit is in
-  /// for the shift going on, the receptionist isn't yet, and Sara came to
-  /// Bole Branch two hours ago, for no shift.
+  /// for the shift going on, as Liya is in the evening, the receptionist isn't
+  /// yet, and Sara came to Bole Branch two hours ago, for no shift.
   late final _clockIns = <_FakeClockIn>[
-    for (final staffId in const [2, 4])
+    for (final staffId in const [2, 4, 6])
       for (final shift in _shiftsOf(staffId, _inDays(-62), _todayDate))
         if (shift.startsAt.isBefore(_now()))
           ...switch ((_todayDate.difference(shift.day).inHours / 24).round() % 11) {
             _ when shift.endsAt.isAfter(_now()) => [
-              if (staffId == 4) _FakeClockIn(staffId, 1, shift.startsAt.subtract(const Duration(minutes: 4))),
+              if (staffId != 2) _FakeClockIn(staffId, 1, shift.startsAt.subtract(const Duration(minutes: 4))),
             ],
             1 when staffId == 2 => [
               _FakeClockIn(staffId, 1, shift.startsAt.add(const Duration(minutes: 22)), shift.endsAt),
@@ -2909,31 +2982,25 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// Who is in; who is late too, for those who see the rota.
   ResponseBody _staffInNow(String phone, String gym) {
     final branchIds = {for (final branch in _branches(phone, gym)) branch['id']};
-    Map<String, Object?> person(int id) => switch (id) {
-      1 => {'id': 1, 'name': 'Demo Owner', 'role': 'owner'},
-      2 => {'id': 2, 'name': 'Demo Receptionist', 'role': 'receptionist'},
-      3 => {'id': 3, 'name': 'Demo Accountant', 'role': 'accountant'},
-      _ => {'id': id, 'name': id == _dawit.id ? _dawit.name : _sara.name, 'role': 'trainer'},
-    };
     final open = _clockIns.where((clockIn) => clockIn.outAt == null && branchIds.contains(clockIn.branchId)).toList()
       ..sort((a, b) => a.inAt.compareTo(b.inAt));
     return _json(200, {
       'data': [
         for (final clockIn in open)
           {
-            'staff': person(clockIn.staffId),
+            'staff': _person(clockIn.staffId),
             'branch': _branchName(clockIn.branchId),
             'clocked_in_at': _withOffset(clockIn.inAt),
           },
       ],
       'late': phone == staffPhone || phone == accountantPhone
           ? [
-              for (final staffId in const [2, 4, 5])
+              for (final staffId in const [2, 4, 5, 6])
                 for (final shift in _shiftsOf(staffId, _todayDate, _todayDate))
                   if (branchIds.contains(shift.branchId) && _standing(shift).state == 'late')
                     {
                       'shift_id': shift.id,
-                      'staff': person(staffId),
+                      'staff': _person(staffId),
                       'branch': _branchName(shift.branchId),
                       'starts_at': _withOffset(shift.startsAt),
                       'ends_at': _withOffset(shift.endsAt),
@@ -2942,6 +3009,553 @@ final class FakeFrontDesk implements HttpClientAdapter {
           : null,
     });
   }
+
+  // Time off, days of leave and swapping shifts (ADR 0085)
+
+  static const _names = {
+    1: 'Demo Owner',
+    2: 'Demo Receptionist',
+    3: 'Demo Accountant',
+    4: 'Dawit Tesfaye',
+    5: 'Sara Alemu',
+    6: 'Liya Mekonnen',
+  };
+
+  static String _roleOf(int staffId) => switch (staffId) {
+    1 => 'owner',
+    3 => 'accountant',
+    4 || 5 => 'trainer',
+    _ => 'receptionist',
+  };
+
+  static Map<String, Object?> _person(int id) => {'id': id, 'name': _names[id], 'role': _roleOf(id)};
+  static Map<String, Object?> _colleague(int id) => {'id': id, 'name': _names[id]};
+
+  /// What everyone at the gym has a year. The leave year starts on 1 January.
+  static const annualDays = 16;
+
+  /// Sara's own number, and two extra days for Dawit this year.
+  final _ownDays = <int, int>{5: 20};
+  late final _extraDays = <(int, int), int>{(4, _todayDate.year): 2};
+
+  /// Days taken by staff id, leave year and kind. The accountant took one
+  /// more than they have, and Dawit has one left.
+  late final _leaveTaken = <(int, int), Map<String, int>>{
+    (2, _todayDate.year): {'annual': 5, 'sick': 1},
+    (3, _todayDate.year): {'annual': 17},
+    (4, _todayDate.year): {'annual': 17, 'unpaid': 2},
+    (5, _todayDate.year): {'annual': 4},
+    (6, _todayDate.year): {'annual': 3, 'sick': 2},
+  };
+
+  DateTime _dayIn(RequestOptions options) =>
+      DateTime.tryParse('${options.queryParameters['day'] ?? (options.data is Map ? (options.data as Map)['day'] : null) ?? ''}') ??
+      _todayDate;
+
+  static Map<String, Object?> _leaveYear(DateTime day) => {
+    'starts_on': '${day.year}-01-01',
+    'ends_on': '${day.year}-12-31',
+  };
+
+  Map<String, int?> _leaveOf(int staffId, int year) {
+    final taken = _leaveTaken[(staffId, year)] ?? const {};
+    final extra = _extraDays[(staffId, year)] ?? 0;
+    final allowed = (_ownDays[staffId] ?? annualDays) + extra;
+    return {
+      'allowed': allowed,
+      'days_a_year': _ownDays[staffId],
+      'extra_days': extra,
+      'annual': taken['annual'] ?? 0,
+      'left': allowed - (taken['annual'] ?? 0),
+      for (final kind in const ['sick', 'unpaid', 'other']) kind: taken[kind] ?? 0,
+    };
+  }
+
+  ResponseBody _everyonesLeave(RequestOptions options, String phone) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final day = _dayIn(options);
+    final people = _names.keys.toList()..sort((a, b) => _names[a]!.compareTo(_names[b]!));
+    return _json(200, {
+      ..._leaveYear(day),
+      'data': [
+        for (final id in people) {'staff': _person(id), ..._leaveOf(id, day.year)},
+      ],
+    });
+  }
+
+  ResponseBody _setLeave(RequestOptions options, String phone, int staffId) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    if (!_names.containsKey(staffId)) return _json(404, {'message': 'Not found.'});
+    final body = options.data as Map<String, dynamic>;
+    final own = body['days_a_year'] as int?;
+    final extra = body['extra_days'] as int;
+    if (own != null && own > 60) return _refuse('days_a_year', 'The days a year field must be between 0 and 60.');
+    if (extra > 60) return _refuse('extra_days', 'The extra days field must be between 0 and 60.');
+    final day = _dayIn(options);
+    own == null ? _ownDays.remove(staffId) : _ownDays[staffId] = own;
+    _extraDays[(staffId, day.year)] = extra;
+    return _json(200, {..._leaveYear(day), 'data': _leaveOf(staffId, day.year)});
+  }
+
+  /// Dawit's waits for the owner; the others are answered.
+  late final _leaveRequests = <_FakeLeaveRequest>[
+    _FakeLeaveRequest(id: 1, staffId: 2, kind: 'annual', startsOn: _inDays(-20), endsOn: _inDays(-19), reason: 'Travelling')
+      ..status = 'approved'
+      ..answeredBy = 1,
+    _FakeLeaveRequest(id: 2, staffId: 2, kind: 'other', startsOn: _inDays(-9), endsOn: _inDays(-9))
+      ..status = 'refused'
+      ..answeredBy = 1
+      ..answerNote = 'Liya is away that day too.',
+    _FakeLeaveRequest(id: 3, staffId: 6, kind: 'annual', startsOn: _inDays(3), endsOn: _inDays(4))
+      ..status = 'approved'
+      ..answeredBy = 1,
+    _FakeLeaveRequest(id: 4, staffId: 4, kind: 'annual', startsOn: _inDays(2), endsOn: _inDays(3), reason: "My sister's wedding"),
+  ];
+
+  /// The days one of the staff would work and the minutes on them. Without a
+  /// week set, that is every day but Sunday.
+  Map<DateTime, int> _workedDays(int staffId, DateTime from, DateTime to) {
+    final hasWeek = staffId == 2 || staffId == 6 || (_trainerHours[staffId]?.isNotEmpty ?? false);
+    final days = <DateTime, int>{};
+    if (!hasWeek) {
+      for (var day = from; !day.isAfter(to); day = DateTime(day.year, day.month, day.day + 1)) {
+        if (day.weekday != DateTime.sunday) days[day] = 0;
+      }
+    }
+    for (final shift in _shiftsOf(staffId, from, to)) {
+      days.update(shift.day, (minutes) => minutes + _minutesOf(shift), ifAbsent: () => _minutesOf(shift));
+    }
+    return days;
+  }
+
+  static int _minutesOf(_FakeShift shift) => shift.endsAt.difference(shift.startsAt).inMinutes;
+
+  static const _answered = 'This was answered or taken back already.';
+
+  Map<String, Object?> _leaveRequestJson(_FakeLeaveRequest request, String phone) => {
+    'id': request.id,
+    'staff': _colleague(request.staffId),
+    'kind': request.kind,
+    'starts_on': _iso(request.startsOn),
+    'ends_on': _iso(request.endsOn),
+    'reason': request.reason,
+    'status': request.status,
+    'answered_by': _names[request.answeredBy],
+    'answered_at': request.answeredBy == null ? null : _withOffset(_now()),
+    'answer_note': request.answerNote,
+    'can_answer': request.status == 'waiting' && phone == staffPhone && request.staffId != 1,
+    'can_withdraw': request.status == 'waiting' && request.staffId == _staffId(phone),
+  };
+
+  Map<String, Object?> _leaveRequestInFull(_FakeLeaveRequest request, String phone) {
+    final staffId = request.staffId;
+    final days = _workedDays(staffId, request.startsOn, request.endsOn);
+    bool isDuring(DateTime at) => !at.isBefore(request.startsOn) && at.isBefore(request.endsOn.add(const Duration(days: 1)));
+    bool isAway(_FakeTimeOff off) => !off.startsOn.isAfter(request.endsOn) && !off.endsOn.isBefore(request.startsOn);
+    return {
+      ..._leaveRequestJson(request, phone),
+      'days': days.length,
+      'minutes': days.values.fold<int>(0, (total, minutes) => total + minutes),
+      'left_after': [
+        if (request.kind == 'annual')
+          for (final year in {for (final day in days.keys) day.year})
+            {
+              'ends_on': '$year-12-31',
+              'left': _leaveOf(staffId, year)['left']! - days.keys.where((day) => day.year == year).length,
+            },
+      ],
+      'sessions': _sessions
+          .where((session) => session.holds && session.training.trainer.id == staffId && isDuring(session.startsAt))
+          .length,
+      'classes': _classes
+          .where((each) => each.cancelReason == null && each.trainer?.id == staffId && isDuring(each.startsAt))
+          .length,
+      'others_off': phone == staffPhone
+          ? ({
+              for (final off in _timeOff)
+                if (off.trainerId != staffId && isAway(off)) _names[off.trainerId],
+            }.toList()..sort((a, b) => a!.compareTo(b!)))
+          : null,
+    };
+  }
+
+  /// Their own and, for the owner, everyone's: the ones waiting first, then
+  /// the newest.
+  ResponseBody _leaveRequestList(RequestOptions options, String phone, String gym) {
+    final status = options.queryParameters['status'];
+    final shown = [
+      for (final request in _leaveRequests.reversed)
+        if (gym == 'demo-gym' && (phone == staffPhone || request.staffId == _staffId(phone)))
+          if (status == null || request.status == status) request,
+    ];
+    return _pagesOf50(options, [
+      for (final waits in const [true, false])
+        for (final request in shown)
+          if ((request.status == 'waiting') == waits) _leaveRequestJson(request, phone),
+    ]);
+  }
+
+  /// A page of [all] as the API pages requests and swaps: with no links.
+  ResponseBody _pagesOf50(RequestOptions options, List<Map<String, Object?>> all) {
+    final page = int.tryParse('${options.queryParameters['page'] ?? ''}') ?? 1;
+    return _json(200, {
+      'data': all.skip((page - 1) * 50).take(50).toList(),
+      'meta': {'current_page': page, 'last_page': all.isEmpty ? 1 : (all.length / 50).ceil(), 'total': all.length},
+    });
+  }
+
+  ResponseBody _askForLeave(RequestOptions options, String phone) {
+    if (phone == staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final body = options.data as Map<String, dynamic>;
+    final startsOn = DateTime.parse('${body['starts_on']}');
+    final endsOn = DateTime.parse('${body['ends_on']}');
+    final staffId = _staffId(phone);
+    if (!const {'annual', 'sick', 'unpaid', 'other'}.contains(body['kind'])) return _refuse('kind', 'The selected kind is invalid.');
+    if (endsOn.isBefore(startsOn)) return _refuse('ends_on', "The last day can't be before the first.");
+    if (_roleOf(staffId) == 'trainer' && startsOn.isBefore(_todayDate)) {
+      return _refuse('starts_on', 'Time off can start today at the earliest.');
+    }
+    if (startsOn.isBefore(_inDays(-31))) return _refuse('starts_on', 'Time off can be recorded up to 31 days back.');
+    final asksAlready = _leaveRequests.any(
+      (other) =>
+          other.staffId == staffId &&
+          other.status == 'waiting' &&
+          !other.startsOn.isAfter(endsOn) &&
+          !other.endsOn.isBefore(startsOn),
+    );
+    if (asksAlready) {
+      return _refuse('starts_on', 'You asked for time off on some of these days already. Take that back first.');
+    }
+    final request = _FakeLeaveRequest(
+      id: _leaveRequests.length + 1,
+      staffId: staffId,
+      kind: '${body['kind']}',
+      startsOn: startsOn,
+      endsOn: endsOn,
+      reason: body['reason'] as String?,
+    );
+    _leaveRequests.add(request);
+    return _json(201, {'data': _leaveRequestJson(request, phone)});
+  }
+
+  ResponseBody _onLeaveRequest(
+    String phone,
+    String gym,
+    int id,
+    ResponseBody Function(_FakeLeaveRequest request) respond,
+  ) {
+    final request = _leaveRequests
+        .where((request) => request.id == id && (phone == staffPhone || request.staffId == _staffId(phone)))
+        .firstOrNull;
+    return request == null || gym != 'demo-gym' ? _json(404, {'message': 'Not found.'}) : respond(request);
+  }
+
+  /// Approved, the days become their time off: their shifts go, and a
+  /// trainer's sessions are cancelled.
+  ResponseBody _answerLeave(RequestOptions options, String phone, _FakeLeaveRequest request, String answer) {
+    final isTheirs = request.staffId == _staffId(phone);
+    if (answer == 'withdraw' ? !isTheirs : phone != staffPhone) {
+      return _json(403, {'message': 'This action is unauthorized.'});
+    }
+    if (request.status != 'waiting') return _refuse('request', _answered);
+    final staffId = request.staffId;
+    if (answer == 'approve') {
+      if (_roleOf(staffId) == 'trainer' && request.startsOn.isBefore(_todayDate)) {
+        return _refuse('starts_on', 'Time off can start today at the earliest.');
+      }
+      for (final day in _workedDays(staffId, request.startsOn, request.endsOn).keys) {
+        _leaveTaken
+            .putIfAbsent((staffId, day.year), () => {})
+            .update(request.kind, (days) => days + 1, ifAbsent: () => 1);
+      }
+      _timeOff.add((
+        id: 71 + _timeOffIds++,
+        trainerId: staffId,
+        startsOn: request.startsOn,
+        endsOn: request.endsOn,
+        reason: request.reason,
+      ));
+      _cancelSessionsOff(staffId);
+    }
+    request.status = switch (answer) {
+      'approve' => 'approved',
+      'refuse' => 'refused',
+      _ => 'withdrawn',
+    };
+    if (!isTheirs) request.answeredBy = _staffId(phone);
+    if (answer == 'refuse') request.answerNote = (options.data as Map?)?['note'] as String?;
+    return _json(200, {'data': _leaveRequestJson(request, phone)});
+  }
+
+  /// The exchange of the shifts in five days is approved. One the
+  /// receptionist and Liya agreed on waits for the owner; Liya asks for
+  /// another exchange, and offers an evening to everyone.
+  late final _swaps = () {
+    final used = <int>{};
+    _FakeShift? next(int staffId, int takerId, DateTime from) {
+      final shift = _shiftsOf(staffId, from, _inDays(27))
+          .where((shift) => !used.contains(shift.id) && _refusalToTake(shift, takerId, null) == null)
+          .firstOrNull;
+      if (shift != null) used.add(shift.id);
+      return shift;
+    }
+
+    final agreed = next(2, 6, _inDays(10));
+    final asked = next(6, 2, _inDays(6));
+    final back = asked == null ? null : next(2, 6, DateTime(asked.day.year, asked.day.month, asked.day.day + 1));
+    final offered = next(6, 2, _inDays(12));
+    return <_FakeSwap>[
+      _FakeSwap(
+          id: 1,
+          staffId: 2,
+          colleagueId: 6,
+          shift: _shift(2, _inDays(5), 0, '08:00', '16:00'),
+          back: _shift(6, _inDays(5), 0, '13:00', '21:00'),
+        )
+        ..status = 'approved'
+        ..wasAccepted = true
+        ..answeredBy = 1,
+      if (agreed != null)
+        _FakeSwap(id: 2, staffId: 2, colleagueId: 6, shift: agreed, note: 'My cousin graduates that day.')
+          ..status = 'accepted'
+          ..wasAccepted = true,
+      if (asked != null) _FakeSwap(id: 3, staffId: 6, colleagueId: 2, shift: asked, back: back, note: 'I have an exam that evening.'),
+      if (offered != null) _FakeSwap(id: 4, staffId: 6, shift: offered),
+    ];
+  }();
+
+  bool _overlaps(_FakeShift one, _FakeShift other) =>
+      one.id != other.id && one.startsAt.isBefore(other.endsAt) && other.startsAt.isBefore(one.endsAt);
+
+  /// Why someone can't work [shift] on top of their own, but for the one they
+  /// would give away.
+  String? _refusalToTake(_FakeShift shift, int takerId, _FakeShift? givenAway) {
+    if (_isOff(takerId, shift.day)) return '${_names[takerId]} has time off that day.';
+    final around = _shiftsOf(takerId, shift.day.subtract(const Duration(days: 1)), shift.day.add(const Duration(days: 1)));
+    return around.any((theirs) => theirs.id != givenAway?.id && _overlaps(theirs, shift))
+        ? '${_names[takerId]} already works at that time.'
+        : null;
+  }
+
+  /// The shift as the rota has it now, or null once it started, moved to
+  /// someone else or went.
+  _FakeShift? _toCome(_FakeShift shift) => _shiftsOf(
+    shift.staffId,
+    shift.day,
+    shift.day,
+  ).where((now) => now.id == shift.id && now.startsAt.isAfter(_now())).firstOrNull;
+
+  String _swapStatus(_FakeSwap swap) =>
+      swap.isOpen && (_toCome(swap.shift) == null || (swap.back != null && _toCome(swap.back!) == null))
+      ? 'lapsed'
+      : swap.status;
+
+  static const _swapShiftGone = "One of these shifts has started, moved or gone, so it can't be swapped.";
+
+  /// The API's refusal of the two swapping as the rota is now.
+  ResponseBody? _refusalToSwap(_FakeShift shift, int colleagueId, _FakeShift? back) {
+    if (_toCome(shift) == null || (back != null && _toCome(back) == null)) return _refuse('shift_id', _swapShiftGone);
+    if (colleagueId == shift.staffId || _roleOf(colleagueId) != _roleOf(shift.staffId)) {
+      return _refuse('colleague_staff_id', 'Shifts are swapped between colleagues with the same role.');
+    }
+    final refusal =
+        _refusalToTake(shift, colleagueId, back) ?? (back == null ? null : _refusalToTake(back, shift.staffId, shift));
+    return refusal == null ? null : _refuse('colleague_staff_id', refusal);
+  }
+
+  Iterable<int> _colleaguesOf(int staffId) =>
+      _names.keys.where((id) => id != staffId && _roleOf(id) == _roleOf(staffId) && _roleOf(id) != 'trainer');
+
+  Map<String, Object?> _swapShiftJson(_FakeShift shift) => {
+    'day': _iso(shift.day),
+    'starts_at': _withOffset(shift.startsAt),
+    'ends_at': _withOffset(shift.endsAt),
+    'branch': _branchName(shift.branchId),
+  };
+
+  _FakeShift? _ownShift(String phone, Object? id) => _shiftsOf(
+    _staffId(phone),
+    _todayDate,
+    _inDays(27),
+  ).where((shift) => shift.id == id).firstOrNull;
+
+  /// The colleague's shifts to come that [shift] could be exchanged for.
+  List<_FakeShift> _exchangesFor(_FakeShift shift, int colleagueId) => [
+    for (final back in _shiftsOf(colleagueId, _todayDate, _inDays(27)))
+      if (back.startsAt.isAfter(_now()))
+        if (_refusalToTake(shift, colleagueId, back) == null && _refusalToTake(back, shift.staffId, shift) == null) back,
+  ];
+
+  ResponseBody _swapColleagues(String phone, int shiftId) {
+    final shift = _ownShift(phone, shiftId);
+    if (shift == null) return _json(404, {'message': 'Not found.'});
+    if (phone == trainerPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    return _json(200, {
+      'data': [
+        for (final id in _colleaguesOf(shift.staffId))
+          {
+            ..._colleague(id),
+            'can_take': _refusalToTake(shift, id, null) == null && _toCome(shift) != null,
+            'exchanges': [
+              if (_toCome(shift) != null)
+                for (final back in _exchangesFor(shift, id)) {'id': back.id, ..._swapShiftJson(back)},
+            ],
+          },
+      ],
+    });
+  }
+
+  /// Whether the swap is offered to them, and they could take it.
+  bool _isOfferedTo(_FakeSwap swap, int staffId) =>
+      swap.colleagueId == null &&
+      swap.staffId != staffId &&
+      _swapStatus(swap) == 'asked' &&
+      _roleOf(swap.staffId) == _roleOf(staffId) &&
+      _refusalToTake(swap.shift, staffId, null) == null;
+
+  Map<String, Object?> _swapJson(_FakeSwap swap, String phone) {
+    final me = _staffId(phone);
+    final status = _swapStatus(swap);
+    final isOpen = status == 'asked' || status == 'accepted';
+    return {
+      'id': swap.id,
+      'status': status,
+      'staff': _colleague(swap.staffId),
+      'is_for_everyone': swap.isForEveryone,
+      'colleague': swap.colleagueId == null ? null : _colleague(swap.colleagueId!),
+      'shift': _swapShiftJson(swap.shift),
+      'in_return': swap.back == null ? null : _swapShiftJson(swap.back!),
+      'note': swap.note,
+      'answered_by': _names[swap.answeredBy],
+      'answered_at': swap.answeredBy == null ? null : _withOffset(_now()),
+      'answer_note': swap.answerNote,
+      'can_accept': status == 'asked' && _mayAccept(swap, me),
+      'can_decline': isOpen && swap.colleagueId == me,
+      'can_withdraw': isOpen && swap.staffId == me,
+      'can_approve': status == 'accepted' && phone == staffPhone,
+    };
+  }
+
+  /// Someone else at the gym takes a shift offered to everyone; for tests.
+  void takeSwapFor(int id, int staffId) => _swaps.firstWhere((swap) => swap.id == id)
+    ..colleagueId = staffId
+    ..status = 'accepted';
+
+  bool _mayAccept(_FakeSwap swap, int staffId) => swap.colleagueId != null
+      ? swap.colleagueId == staffId
+      : swap.isForEveryone && swap.staffId != staffId && _roleOf(swap.staffId) == _roleOf(staffId);
+
+  /// Those they asked for, are asked or could take and, for the owner, those
+  /// two agreed on; the newest first.
+  ResponseBody _swapList(RequestOptions options, String phone, String gym) {
+    final me = _staffId(phone);
+    return _pagesOf50(options, [
+      for (final swap in _swaps.reversed)
+        if (gym == 'demo-gym')
+          if (swap.staffId == me ||
+              swap.colleagueId == me ||
+              _isOfferedTo(swap, me) ||
+              (phone == staffPhone && swap.wasAccepted))
+            _swapJson(swap, phone),
+    ]);
+  }
+
+  ResponseBody _askToSwap(RequestOptions options, String phone) {
+    final body = options.data as Map<String, dynamic>;
+    final shift = _ownShift(phone, body['shift_id']);
+    if (shift == null) return _json(404, {'message': 'Not found.'});
+    if (phone == staffPhone || phone == trainerPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final isForEveryone = body['for_everyone'] == true;
+    final colleagueId = body['colleague_staff_id'];
+    if (!isForEveryone && !_names.containsKey(colleagueId)) return _json(404, {'message': 'Not found.'});
+    final back = body['back_shift_id'] == null
+        ? null
+        : _shiftsOf(colleagueId as int, _todayDate, _inDays(27))
+              .where((shift) => shift.id == body['back_shift_id'])
+              .firstOrNull;
+    if (body['back_shift_id'] != null && back == null) return _refuse('shift_id', _swapShiftGone);
+    if (_toCome(shift) == null) return _refuse('shift_id', _swapShiftGone);
+    final isTaken = _swaps.any(
+      (swap) =>
+          const {'asked', 'accepted'}.contains(_swapStatus(swap)) &&
+          {swap.shift.id, swap.back?.id}.any((id) => id != null && (id == shift.id || id == back?.id)),
+    );
+    if (!isForEveryone) {
+      if (_refusalToSwap(shift, colleagueId as int, back) case final refusal?) return refusal;
+    }
+    if (isTaken) {
+      return _refuse(
+        'shift_id',
+        'One of these shifts is in another swap already. That one is answered or taken back first.',
+      );
+    }
+    if (isForEveryone && !_colleaguesOf(shift.staffId).any((id) => _refusalToTake(shift, id, null) == null)) {
+      return _refuse('shift_id', 'No colleague could take this shift: they are off or work then.');
+    }
+    final swap = _FakeSwap(
+      id: _swaps.length + 1,
+      staffId: shift.staffId,
+      colleagueId: isForEveryone ? null : colleagueId as int,
+      shift: shift,
+      back: back,
+      note: body['note'] as String?,
+    );
+    _swaps.add(swap);
+    return _json(201, {'data': _swapJson(swap, phone)});
+  }
+
+  ResponseBody _answerSwap(RequestOptions options, String phone, String gym, int id, String answer) {
+    final swap = _swaps.where((swap) => swap.id == id).firstOrNull;
+    if (swap == null || gym != 'demo-gym') return _json(404, {'message': 'Not found.'});
+    final me = _staffId(phone);
+    final isAllowed = switch (answer) {
+      'accept' => _mayAccept(swap, me),
+      'decline' => swap.colleagueId == me,
+      'withdraw' => swap.staffId == me,
+      _ => phone == staffPhone,
+    };
+    if (!isAllowed) return _json(403, {'message': 'This action is unauthorized.'});
+    final from = switch (answer) {
+      'accept' => const {'asked'},
+      'approve' || 'refuse' => const {'accepted'},
+      _ => const {'asked', 'accepted'},
+    };
+    if (!from.contains(swap.status)) return _refuse('request', _answered);
+    if (answer == 'accept' || answer == 'approve') {
+      final colleagueId = swap.colleagueId ?? me;
+      if (_refusalToSwap(swap.shift, colleagueId, swap.back) case final refusal?) return refusal;
+      if (answer == 'accept') {
+        swap
+          ..colleagueId = me
+          ..wasAccepted = true;
+      } else {
+        _giveShift(swap.shift, colleagueId);
+        if (swap.back case final back?) _giveShift(back, swap.staffId);
+      }
+    }
+    swap.status = switch (answer) {
+      'accept' => 'accepted',
+      'decline' => 'declined',
+      'withdraw' => 'withdrawn',
+      'approve' => 'approved',
+      _ => 'refused',
+    };
+    if (answer == 'approve' || answer == 'refuse') swap.answeredBy = me;
+    if (answer == 'refuse') swap.answerNote = (options.data as Map?)?['note'] as String?;
+    return _json(200, {'data': _swapJson(swap, phone)});
+  }
+
+  void _giveShift(_FakeShift shift, int toStaffId) => _handedOver[shift.id] = (
+    id: shift.id,
+    staffId: toStaffId,
+    branchId: shift.branchId,
+    day: shift.day,
+    startsAt: shift.startsAt,
+    endsAt: shift.endsAt,
+    changed: true,
+    swappedWith: _names[shift.staffId],
+    note: null,
+  );
 
   // The desk shop
 
@@ -3887,7 +4501,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
   /// Receptionists see what they paid from their own drawer.
   bool _seesExpense(String phone, String gym, _FakeExpense expense) =>
-      gym == 'demo-gym' && (phone != twoGymsPhone || (expense.phone == phone && expense.fromDrawer));
+      gym == 'demo-gym' && (!_isReceptionist(phone) || (expense.phone == phone && expense.fromDrawer));
 
   ResponseBody _expenseList(RequestOptions options, String phone, String gym) {
     if (phone == trainerPhone) return _json(403, {'message': 'This action is unauthorized.'});
@@ -3931,7 +4545,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     final reason = '${_fields(options)['reason'] ?? ''}'.trim();
     if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
     if (expense.voidReason != null) return _refuse('expense', 'This expense is already voided.');
-    if (phone == twoGymsPhone && expense.counted) {
+    if (_isReceptionist(phone) && expense.counted) {
       return _refuse('expense', 'This expense is in a closed cash count. Ask an owner or manager to void it.');
     }
     expense.voidReason = reason;
@@ -3962,7 +4576,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
 
   /// Owners and accountants see every one, receptionists those they gave.
   bool _seesHandover(String phone, String gym, _FakeHandover handover) =>
-      gym == 'demo-gym' && (phone != twoGymsPhone || handover.fromPhone == phone || handover.toPhone == phone);
+      gym == 'demo-gym' && (!_isReceptionist(phone) || handover.fromPhone == phone || handover.toPhone == phone);
 
   ResponseBody _handoverList(RequestOptions options, String phone, String gym) {
     if (phone == trainerPhone) return _json(403, {'message': 'This action is unauthorized.'});
@@ -4460,6 +5074,19 @@ final class FakeFrontDesk implements HttpClientAdapter {
         message('9b1d4c6e-0000-4000-8000-000000000010', 'staff_late', 'Demo Receptionist is late',
             "Demo Receptionist hasn't clocked in at Main Branch. The shift started at 08:00.",
             {'shift_id': '${_shiftId(2, _todayDate, 0)}'}, 190),
+      if (gym == 'demo-gym' && phone == staffPhone) ...[
+        message('9b1d4c6e-0000-4000-8000-000000000012', 'staff_time_off_asked', 'Time off asked for',
+            'Dawit Tesfaye asks for time off from ${_longDate(_inDays(2))} to ${_longDate(_inDays(3))}.', {'leave_request_id': '4'}, 195),
+        if (_swaps.where((swap) => swap.id == 2).firstOrNull case final swap?)
+          message('9b1d4c6e-0000-4000-8000-000000000013', 'staff_swap_to_approve', 'A swap to approve',
+              'Demo Receptionist and Liya Mekonnen agreed to swap ${_longDate(swap.shift.day)}, 08:00–16:00 at Main Branch. It waits for your approval.',
+              {'shift_swap_id': '2'}, 198),
+      ],
+      if (gym == 'demo-gym' && phone == twoGymsPhone)
+        if (_swaps.where((swap) => swap.id == 3).firstOrNull case final swap?)
+          message('9b1d4c6e-0000-4000-8000-000000000014', 'staff_exchange_asked', 'Exchange shifts?',
+              'Liya Mekonnen asks to exchange shifts: you work ${_longDate(swap.shift.day)}, 16:00–22:00 at Main Branch, and they work ${_longDate(swap.back?.day ?? swap.shift.day)}, 08:00–16:00 at Main Branch.',
+              {'shift_swap_id': '3'}, 199),
       if (gym == 'demo-gym' && phone == twoGymsPhone)
         message('9b1d4c6e-0000-4000-8000-000000000011', 'staff_day_changed', 'Your shift changed',
             'Demo Owner changed your day on ${_longDate(_inDays(2))}. You work 12:00 to 20:00 at Main Branch.',
@@ -5045,6 +5672,55 @@ typedef _FakeShift = ({
   String? note,
 });
 typedef _FakeStanding = ({String state, DateTime? cameAt, DateTime? wentAt, int late, int early});
+
+/// Time off one of the staff asked for.
+final class _FakeLeaveRequest {
+  _FakeLeaveRequest({
+    required this.id,
+    required this.staffId,
+    required this.kind,
+    required this.startsOn,
+    required this.endsOn,
+    this.reason,
+  });
+
+  final int id;
+  final int staffId;
+  final String kind;
+  final DateTime startsOn;
+  final DateTime endsOn;
+  final String? reason;
+  String status = 'waiting';
+
+  /// A staff id.
+  int? answeredBy;
+  String? answerNote;
+}
+
+/// A shift someone asks a colleague to take, or to exchange for [back], or
+/// offers to everyone while there is no [colleagueId].
+final class _FakeSwap {
+  _FakeSwap({required this.id, required this.staffId, required this.shift, this.colleagueId, this.back, this.note})
+    : isForEveryone = colleagueId == null;
+
+  final int id;
+  final int staffId;
+  final _FakeShift shift;
+  final _FakeShift? back;
+  final String? note;
+  final bool isForEveryone;
+  int? colleagueId;
+  String status = 'asked';
+
+  /// Two agreed on it, so whoever approves sees it.
+  bool wasAccepted = false;
+
+  /// A staff id.
+  int? answeredBy;
+  String? answerNote;
+
+  bool get isOpen => status == 'asked' || status == 'accepted';
+}
 
 /// When one of the staff came and went; still in while [outAt] is null.
 final class _FakeClockIn {

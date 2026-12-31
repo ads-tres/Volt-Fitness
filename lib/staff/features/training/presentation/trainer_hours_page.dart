@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,10 +12,12 @@ import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
+import '../../../app/staff_routes.dart';
 import '../../../core/desk_settings.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../gym/data/branches_repository.dart';
+import '../../shifts/presentation/requests_page.dart';
 import '../data/desk_training_repository.dart';
 import '../data/trainers_repository.dart';
 import '../domain/desk_training.dart';
@@ -32,7 +37,8 @@ String windowTime(DateText dates, String time) {
 
 /// When each trainer works and their time off ahead (ADR 0054): sessions are
 /// booked only then. Owners and managers set the hours; trainers see their
-/// own, and add time off themselves unless the gym plans shifts.
+/// own, and add time off themselves, or ask for it where the gym plans
+/// shifts.
 class TrainerHoursPage extends ConsumerStatefulWidget {
   const TrainerHoursPage({super.key});
 
@@ -214,15 +220,28 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
                     )
                   : null,
             ),
-          if (roles.mayAddTimeOff && mustAsk)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                l10n.deskTimeOffAsk,
-                key: const Key('time-off-ask'),
-                style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-              ),
+          if (roles.mayAddTimeOff && mustAsk) ...[
+            const SizedBox(height: 8),
+            Text(l10n.deskTimeOffAsk, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('ask-time-off'),
+                  onPressed: () => askForTimeOff(context),
+                  icon: const Icon(Icons.beach_access_rounded, size: 18),
+                  label: Text(l10n.timeOffAsk),
+                ),
+                TextButton(
+                  key: const Key('open-requests'),
+                  onPressed: () => unawaited(context.push(StaffRoutes.requests)),
+                  child: Text(l10n.requestsOpen),
+                ),
+              ],
             ),
+          ],
           if (mayAddTimeOff)
             Padding(
               padding: const EdgeInsets.only(top: 8),

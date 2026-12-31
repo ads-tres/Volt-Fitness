@@ -6997,7 +6997,7 @@ abstract class AppLocalizations {
   /// No description provided for @deskTimeOffAsk.
   ///
   /// In en, this message translates to:
-  /// **'This gym plans shifts, so ask an owner or manager for time off.'**
+  /// **'This gym plans shifts, so an owner or manager approves your time off.'**
   String get deskTimeOffAsk;
 
   /// No description provided for @deskFewerFeaturesDemo.
@@ -7461,6 +7461,654 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shifts'**
   String get deskTopicShifts;
+
+  /// No description provided for @requestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time off and swaps'**
+  String get requestsTitle;
+
+  /// No description provided for @requestsTimeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Time off'**
+  String get requestsTimeOff;
+
+  /// No description provided for @requestsSwaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Swaps'**
+  String get requestsSwaps;
+
+  /// No description provided for @requestsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'See requests'**
+  String get requestsOpen;
+
+  /// No description provided for @requestAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get requestAsk;
+
+  /// No description provided for @requestAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked. You are told when it is answered.'**
+  String get requestAsked;
+
+  /// No description provided for @requestWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get requestWaiting;
+
+  /// No description provided for @requestApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get requestApproved;
+
+  /// No description provided for @requestRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused'**
+  String get requestRefused;
+
+  /// No description provided for @requestTakenBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken back'**
+  String get requestTakenBack;
+
+  /// No description provided for @requestAnsweredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered by'**
+  String get requestAnsweredBy;
+
+  /// No description provided for @requestTheirAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Their answer'**
+  String get requestTheirAnswer;
+
+  /// No description provided for @requestApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get requestApprove;
+
+  /// No description provided for @requestRefuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse'**
+  String get requestRefuse;
+
+  /// No description provided for @requestTakeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back'**
+  String get requestTakeBack;
+
+  /// No description provided for @requestApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve this?'**
+  String get requestApproveTitle;
+
+  /// No description provided for @requestRefuseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse this?'**
+  String get requestRefuseTitle;
+
+  /// No description provided for @requestTakeBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take this back?'**
+  String get requestTakeBackTitle;
+
+  /// No description provided for @requestRefuseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Their shifts stay as they are, and they are told.'**
+  String get requestRefuseBody;
+
+  /// No description provided for @requestWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why (if you like)'**
+  String get requestWhy;
+
+  /// No description provided for @requestWhySeen.
+  ///
+  /// In en, this message translates to:
+  /// **'They see it.'**
+  String get requestWhySeen;
+
+  /// No description provided for @requestApprovedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved. They are told.'**
+  String get requestApprovedDone;
+
+  /// No description provided for @requestRefusedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused. They are told.'**
+  String get requestRefusedDone;
+
+  /// No description provided for @requestTakenBackDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken back.'**
+  String get requestTakenBackDone;
+
+  /// No description provided for @timeOffAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for time off'**
+  String get timeOffAsk;
+
+  /// No description provided for @timeOffAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An owner or manager answers. Your shifts stay as they are until it is approved.'**
+  String get timeOffAskBody;
+
+  /// No description provided for @timeOffKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get timeOffKind;
+
+  /// No description provided for @timeOffKindHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual leave comes out of your days for the year. Only days you would have worked count.'**
+  String get timeOffKindHelp;
+
+  /// No description provided for @timeOffReasonSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Only owners and managers see it.'**
+  String get timeOffReasonSeen;
+
+  /// No description provided for @leaveAnnual.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual leave'**
+  String get leaveAnnual;
+
+  /// No description provided for @leaveSick.
+  ///
+  /// In en, this message translates to:
+  /// **'Sick leave'**
+  String get leaveSick;
+
+  /// No description provided for @leaveUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid leave'**
+  String get leaveUnpaid;
+
+  /// No description provided for @leaveOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get leaveOther;
+
+  /// No description provided for @leaveMineLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual leave left until {day}: {left} of {allowed} days.'**
+  String leaveMineLeft(String day, int left, int allowed);
+
+  /// No description provided for @timeOffNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No time off asked for.'**
+  String get timeOffNone;
+
+  /// No description provided for @timeOffNoneToAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No time off asked for. What the staff you manage ask for shows here.'**
+  String get timeOffNoneToAnswer;
+
+  /// No description provided for @timeOffAskedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked by'**
+  String get timeOffAskedBy;
+
+  /// No description provided for @timeOffDaysAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get timeOffDaysAsked;
+
+  /// No description provided for @timeOffReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get timeOffReason;
+
+  /// No description provided for @timeOffMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'What it means'**
+  String get timeOffMeans;
+
+  /// No description provided for @timeOffTakes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No working days are in it.} =1{It takes 1 working day.} other{It takes {count} working days.}}'**
+  String timeOffTakes(int count);
+
+  /// No description provided for @timeOffShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts: {time}.'**
+  String timeOffShifts(String time);
+
+  /// No description provided for @timeOffLeftAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{left, plural, =0{No annual days left after it until {day}.} =1{1 annual day left after it until {day}.} other{{left} annual days left after it until {day}.}}'**
+  String timeOffLeftAfter(int left, String day);
+
+  /// No description provided for @timeOffOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 annual day more than there is until {day}.} other{{count} annual days more than there are until {day}.}}'**
+  String timeOffOver(int count, String day);
+
+  /// No description provided for @timeOffSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 training session on those days is cancelled, and the member told.} other{{count} training sessions on those days are cancelled, and the members told.}}'**
+  String timeOffSessions(int count);
+
+  /// No description provided for @timeOffClasses.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 class on those days needs another trainer.} other{{count} classes on those days need another trainer.}}'**
+  String timeOffClasses(int count);
+
+  /// No description provided for @timeOffNobodyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody else at their branches is off then.'**
+  String get timeOffNobodyOff;
+
+  /// No description provided for @timeOffAlsoOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Also off then: {names}.'**
+  String timeOffAlsoOff(String names);
+
+  /// No description provided for @timeOffApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They are off on those days, and they are told.'**
+  String get timeOffApproveBody;
+
+  /// No description provided for @timeOffTakeBackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody answers it any more. You can ask again.'**
+  String get timeOffTakeBackBody;
+
+  /// No description provided for @timeOffOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the request'**
+  String get timeOffOpen;
+
+  /// No description provided for @leaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Days of leave'**
+  String get leaveTitle;
+
+  /// No description provided for @leaveYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave year from {from} to {to}.'**
+  String leaveYear(String from, String to);
+
+  /// No description provided for @leaveYearBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'The leave year before'**
+  String get leaveYearBefore;
+
+  /// No description provided for @leaveYearAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'The leave year after'**
+  String get leaveYearAfter;
+
+  /// No description provided for @leaveNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff you manage show here, with their days of leave.'**
+  String get leaveNobody;
+
+  /// No description provided for @leaveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual leave left: {left} of {allowed} days'**
+  String leaveLeft(int left, int allowed);
+
+  /// No description provided for @leaveTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken: {kinds}'**
+  String leaveTaken(String kinds);
+
+  /// No description provided for @leaveEveryYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} every year'**
+  String leaveEveryYear(int count);
+
+  /// No description provided for @leaveExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} extra'**
+  String leaveExtra(int count);
+
+  /// No description provided for @leaveSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set days'**
+  String get leaveSet;
+
+  /// No description provided for @leaveSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual leave of {name}'**
+  String leaveSetTitle(String name);
+
+  /// No description provided for @leaveDaysAYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Days every year'**
+  String get leaveDaysAYear;
+
+  /// No description provided for @leaveDaysAYearHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty to give them what everyone at the gym has.'**
+  String get leaveDaysAYearHelp;
+
+  /// No description provided for @leaveExtraDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra days in this leave year'**
+  String get leaveExtraDays;
+
+  /// No description provided for @leaveExtraDaysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as days they didn\'t use the year before. They don\'t carry over by themselves.'**
+  String get leaveExtraDaysHelp;
+
+  /// No description provided for @swapThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap'**
+  String get swapThis;
+
+  /// No description provided for @swapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap this shift'**
+  String get swapTitle;
+
+  /// No description provided for @swapBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{shift}. It stays yours until your colleague agrees and an owner or manager approves.'**
+  String swapBody(String shift);
+
+  /// No description provided for @swapHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How'**
+  String get swapHow;
+
+  /// No description provided for @swapTake.
+  ///
+  /// In en, this message translates to:
+  /// **'A colleague takes it'**
+  String get swapTake;
+
+  /// No description provided for @swapExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange it for one of theirs'**
+  String get swapExchange;
+
+  /// No description provided for @swapOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer it to everyone'**
+  String get swapOffer;
+
+  /// No description provided for @swapOfferHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The first to agree gets it.'**
+  String get swapOfferHelp;
+
+  /// No description provided for @swapColleague.
+  ///
+  /// In en, this message translates to:
+  /// **'Colleague'**
+  String get swapColleague;
+
+  /// No description provided for @swapColleagueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Those with the same role at this branch who aren\'t off or working then.'**
+  String get swapColleagueHelp;
+
+  /// No description provided for @swapForTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'For their shift'**
+  String get swapForTheirs;
+
+  /// No description provided for @swapForTheirsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only shifts you both could work.'**
+  String get swapForTheirsHelp;
+
+  /// No description provided for @swapNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'No colleague could take this shift: they are off or work then.'**
+  String get swapNobody;
+
+  /// No description provided for @swapNoColleagues.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody else with your role works at this branch.'**
+  String get swapNoColleagues;
+
+  /// No description provided for @swapAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a colleague'**
+  String get swapAsked;
+
+  /// No description provided for @swapAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval'**
+  String get swapAccepted;
+
+  /// No description provided for @swapDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get swapDeclined;
+
+  /// No description provided for @swapLapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended: the shift started or changed'**
+  String get swapLapsed;
+
+  /// No description provided for @swapShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get swapShift;
+
+  /// No description provided for @swapInReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'In return'**
+  String get swapInReturn;
+
+  /// No description provided for @swapEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get swapEveryone;
+
+  /// No description provided for @swapAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree'**
+  String get swapAgree;
+
+  /// No description provided for @swapTakeIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it'**
+  String get swapTakeIt;
+
+  /// No description provided for @swapDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get swapDecline;
+
+  /// No description provided for @swapAgreeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree to this swap?'**
+  String get swapAgreeTitle;
+
+  /// No description provided for @swapTakeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take this shift?'**
+  String get swapTakeTitle;
+
+  /// No description provided for @swapDeclineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline this swap?'**
+  String get swapDeclineTitle;
+
+  /// No description provided for @swapAgreeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An owner or manager approves it next. Until then nothing changes.'**
+  String get swapAgreeBody;
+
+  /// No description provided for @swapDeclineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shifts stay as they are, and your colleague is told.'**
+  String get swapDeclineBody;
+
+  /// No description provided for @swapTakeBackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The shift stays yours. You can ask again.'**
+  String get swapTakeBackBody;
+
+  /// No description provided for @swapApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The rota changes, and both are told.'**
+  String get swapApproveBody;
+
+  /// No description provided for @swapWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} works {shift} instead of {other}.'**
+  String swapWorks(String name, String shift, String other);
+
+  /// No description provided for @swapAgreedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed. It waits for approval now.'**
+  String get swapAgreedDone;
+
+  /// No description provided for @swapDeclinedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined.'**
+  String get swapDeclinedDone;
+
+  /// No description provided for @swapWaitsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap waits for approval'**
+  String get swapWaitsApproval;
+
+  /// No description provided for @swapWaitsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap waits for {name}'**
+  String swapWaitsFor(String name);
+
+  /// No description provided for @swapWaitsForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap waits for your answer'**
+  String get swapWaitsForYou;
+
+  /// No description provided for @swapOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Offered to everyone'**
+  String get swapOffered;
+
+  /// No description provided for @swapsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No swaps. Ask from one of your shifts on My shifts. What colleagues ask you shows here too.'**
+  String get swapsNone;
+
+  /// No description provided for @swapsNoneToApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'No swaps. Those your staff agree on show here, to approve.'**
+  String get swapsNoneToApprove;
+
+  /// No description provided for @swapGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This swap isn\'t open to you any more. Someone else may have taken it, or it was taken back.'**
+  String get swapGone;
+
+  /// No description provided for @swapOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the swap'**
+  String get swapOpen;
 }
 
 class _AppLocalizationsDelegate

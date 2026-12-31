@@ -393,9 +393,9 @@ void main() {
       Future<List<String>> names(int? branchId) async => [
         for (final staff in await leads.whoMayFollowUp(branchId)) staff.name,
       ];
-      expect(await names(1), ['Demo Owner', 'Demo Receptionist']);
+      expect(await names(1), ['Demo Owner', 'Demo Receptionist', 'Liya Mekonnen']);
       expect(await names(2), ['Demo Owner']);
-      expect(await names(null), ['Demo Owner', 'Demo Receptionist']);
+      expect(await names(null), ['Demo Owner', 'Demo Receptionist', 'Liya Mekonnen']);
     });
 
     test('Numbers counts leads for those who work with them', () async {

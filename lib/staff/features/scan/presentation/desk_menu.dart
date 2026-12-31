@@ -15,6 +15,7 @@ import '../../../core/desk_settings.dart';
 import '../../../fake_front_desk.dart';
 import '../../auth/data/desk_auth_repository.dart';
 import '../../desk/data/new_member_repository.dart';
+import '../../shifts/data/requests_repository.dart';
 import '../../today/data/today_check_ins.dart';
 
 /// The branch this desk is at, and the menu to change it or sign out.
@@ -60,6 +61,8 @@ class DeskMenu extends ConsumerWidget {
             unawaited(context.push(StaffRoutes.cash));
           case 'my-shifts':
             unawaited(context.push(StaffRoutes.myShifts));
+          case 'requests':
+            unawaited(context.push(StaffRoutes.requests));
           case 'staff-in-now':
             unawaited(context.push(StaffRoutes.staffInNow));
           case 'notifications':
@@ -90,6 +93,10 @@ class DeskMenu extends ConsumerWidget {
         if (ref.read(deskRolesProvider).mayCloseCash) PopupMenuItem(value: 'cash', child: Text(l10n.cashMenu)),
         if (package.shows(DeskFeature.shifts)) ...[
           PopupMenuItem(value: 'my-shifts', child: Text(l10n.shiftsMine)),
+          PopupMenuItem(
+            value: 'requests',
+            child: Text(ref.read(requestRightsProvider).seesSwaps ? l10n.requestsTitle : l10n.requestsTimeOff),
+          ),
           PopupMenuItem(value: 'staff-in-now', child: Text(l10n.shiftsStaffIn)),
         ],
         // Dev builds only: try the door list without turning the Wi-Fi off.

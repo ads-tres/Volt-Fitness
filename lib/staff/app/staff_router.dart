@@ -24,8 +24,11 @@ import '../features/numbers/presentation/numbers_page.dart';
 import '../features/desk/presentation/desk_page.dart';
 import '../features/progress/presentation/member_progress_page.dart';
 import '../features/scan/presentation/scan_page.dart';
+import '../features/shifts/presentation/leave_page.dart';
 import '../features/shifts/presentation/my_shifts_page.dart';
+import '../features/shifts/presentation/requests_page.dart';
 import '../features/shifts/presentation/staff_in_now_page.dart';
+import '../features/shifts/presentation/time_off_request_page.dart';
 import '../features/shop/presentation/sale_page.dart';
 import '../features/shop/presentation/shop_page.dart';
 import '../features/today/presentation/today_page.dart';
@@ -101,6 +104,18 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: StaffRoutes.staffInNow, builder: (context, state) => const StaffInNowPage()),
+      GoRoute(
+        path: StaffRoutes.requests,
+        builder: (context, state) => RequestsPage(
+          showsSwaps: state.uri.queryParameters.containsKey('swap'),
+          swapId: int.tryParse(state.uri.queryParameters['swap'] ?? ''),
+        ),
+      ),
+      GoRoute(
+        path: '/requests/time-off/:id',
+        builder: (context, state) => TimeOffRequestPage(requestId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(path: StaffRoutes.leave, builder: (context, state) => const LeavePage()),
       GoRoute(path: StaffRoutes.leads, builder: (context, state) => const LeadsPage()),
       GoRoute(
         path: '/leads/:id',
