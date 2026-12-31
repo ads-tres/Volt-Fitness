@@ -16,6 +16,7 @@ enum DeskFeature {
   onlinePayments('online_payments'),
   offers('offers'),
   leads('leads'),
+  staffPay('staff_pay'),
   insights('insights');
 
   const DeskFeature(this.apiName);
@@ -55,9 +56,12 @@ final class DeskPackage {
   final Map<DeskFeature, FeatureState> _states;
 
   /// Until the API says, a gym has everything but shifts, which change what
-  /// trainers may do themselves.
+  /// trainers may do themselves, and staff pay, which an API from before
+  /// either has no word for.
   FeatureState stateOf(DeskFeature feature) =>
-      _states[feature] ?? (feature == DeskFeature.shifts ? FeatureState.notIncluded : FeatureState.included);
+      _states[feature] ?? (_onlyOnceTold.contains(feature) ? FeatureState.notIncluded : FeatureState.included);
+
+  static const _onlyOnceTold = {DeskFeature.shifts, DeskFeature.staffPay};
 
   /// Whether there is anything of it to see.
   bool shows(DeskFeature feature) => stateOf(feature) != FeatureState.notIncluded;

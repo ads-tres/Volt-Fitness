@@ -62,6 +62,7 @@ CashExpense cashExpenseFromJson(Map<String, dynamic> json) => CashExpense(
   recordedBy: _person(json.optional('recorded_by'))?.name,
   voided: json.optional<bool>('voided') ?? false,
   voidReason: _text(json, 'void_reason'),
+  isStaffPay: json.optional<Map<String, dynamic>>('staff_pay') != null,
 );
 
 /// Cash that leaves the staff member's drawer before its count: paid out

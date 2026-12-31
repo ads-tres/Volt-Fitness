@@ -22,6 +22,9 @@ abstract final class StaffRoutes {
   static const leave = '/leave';
   static const rota = '/rota';
   static const staffHours = '/staff-hours';
+  static const myPay = '/my-pay';
+  static const staffPay = '/staff-pay';
+  static const payAccounts = '/pay-accounts';
   static const shop = '/shop';
   static const notificationSettings = '/notification-settings';
 
@@ -58,6 +61,15 @@ abstract final class StaffRoutes {
       'status': ?status,
     },
   ).toString();
+
+  /// One month they were paid for: `/my-pay/{id}`.
+  static String payslip(int id) => '/my-pay/$id';
+
+  /// Everyone's pay for a month: `/staff-pay?month={YYYY-MM}`.
+  static String staffPayIn(String month) => '/staff-pay?month=$month';
+
+  /// One person's: `/staff-pay/{staff id}?month={YYYY-MM}`.
+  static String personPay(int staffId, String month) => '/staff-pay/$staffId?month=$month';
 
   /// A trainer's hours: `/trainer-hours?trainer={staff id}`.
   static String hoursOfTrainer(int staffId) => '/trainer-hours?trainer=$staffId';

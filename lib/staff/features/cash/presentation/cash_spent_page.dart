@@ -91,7 +91,7 @@ class CashSpentPage extends ConsumerWidget {
                           icon: const Icon(Icons.receipt_long_rounded, size: 18),
                           label: Text(l10n.cashViewReceipt),
                         ),
-                      if (!expense.voided)
+                      if (!expense.voided && !expense.isStaffPay)
                         TextButton.icon(
                           key: Key('void-${expense.id}'),
                           style: TextButton.styleFrom(foregroundColor: AppColors.danger),

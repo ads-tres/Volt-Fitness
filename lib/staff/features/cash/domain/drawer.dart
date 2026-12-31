@@ -83,6 +83,7 @@ final class CashExpense {
     this.recordedBy,
     this.voidReason,
     this.voided = false,
+    this.isStaffPay = false,
   });
 
   final int id;
@@ -105,6 +106,10 @@ final class CashExpense {
   final String? recordedBy;
   final bool voided;
   final String? voidReason;
+
+  /// Recorded by marking someone's pay as paid (the gym platform's ADR
+  /// 0080), so it is only undone there.
+  final bool isStaffPay;
 }
 
 /// Who cash can be handed to, and whether that is everyone who takes it.

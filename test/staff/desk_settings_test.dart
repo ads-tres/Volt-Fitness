@@ -46,9 +46,12 @@ void main() {
     expect(of(DeskFeature.invoices), (true, true), reason: 'not said');
   });
 
-  test('until the API says, a gym has everything but shifts', () {
+  test('until the API says, a gym has everything but shifts and staff pay', () {
     for (final package in [const DeskPackage(), DeskPackage.fromJson(null)]) {
-      expect(DeskFeature.values.where((feature) => !package.starts(feature)), [DeskFeature.shifts]);
+      expect(DeskFeature.values.where((feature) => !package.starts(feature)), [
+        DeskFeature.shifts,
+        DeskFeature.staffPay,
+      ]);
     }
   });
 

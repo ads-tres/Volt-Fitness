@@ -15,6 +15,7 @@ import '../../../core/desk_settings.dart';
 import '../../../fake_front_desk.dart';
 import '../../auth/data/desk_auth_repository.dart';
 import '../../desk/data/new_member_repository.dart';
+import '../../pay/data/pay_repository.dart';
 import '../../shifts/data/requests_repository.dart';
 import '../../today/data/today_check_ins.dart';
 
@@ -69,6 +70,10 @@ class DeskMenu extends ConsumerWidget {
             unawaited(context.push(StaffRoutes.rota));
           case 'staff-hours':
             unawaited(context.push(StaffRoutes.staffHours));
+          case 'my-pay':
+            unawaited(context.push(StaffRoutes.myPay));
+          case 'staff-pay':
+            unawaited(context.push(StaffRoutes.staffPay));
           case 'notifications':
             unawaited(context.push(StaffRoutes.notificationSettings));
           case 'sign-out':
@@ -107,6 +112,9 @@ class DeskMenu extends ConsumerWidget {
             PopupMenuItem(value: 'staff-hours', child: Text(l10n.hoursTitle)),
           ],
         ],
+        if (ref.read(payRightsProvider).seesOwn) PopupMenuItem(value: 'my-pay', child: Text(l10n.myPayTitle)),
+        if (ref.read(payRightsProvider).seesEveryones)
+          PopupMenuItem(value: 'staff-pay', child: Text(l10n.staffPayTitle)),
         // Dev builds only: try the door list without turning the Wi-Fi off.
         if (ref.read(fakeBackendProvider) case final FakeFrontDesk fake when ref.read(envProvider).usesFakeBackend)
           CheckedPopupMenuItem(value: 'no-internet', checked: fake.noInternet, child: Text(l10n.deskNoInternetDemo)),

@@ -22,6 +22,8 @@ String hours(int from, int to) => '${at(from)} – ${at(to)}';
 Future<void> openDeskAt(WidgetTester tester, {String phone = '0911 00 00 01', HttpClientAdapter? backend}) async {
   await startDesk(tester, backend: backend);
   await signInAtDesk(tester, phone: phone);
+  // Who works at two gyms chooses one first.
+  if (find.text('Bole Fitness').evaluate().isNotEmpty) await tap(tester, find.text('Demo Gym'));
   if (key('messages').evaluate().isEmpty) await tap(tester, find.text('Main Branch'));
 }
 

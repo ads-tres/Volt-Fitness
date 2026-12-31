@@ -42,6 +42,11 @@ import '../core/network/fake_progress.dart';
 /// evening receptionist ([eveningPhone]), asks them to exchange a shift and
 /// offers another to everyone; one the two agreed on waits for the owner, and
 /// so does time off Dawit asked for.
+/// Pay for last month waits for the owner: Dawit's with a suggestion nobody
+/// decided on, the receptionist's with an advance taken back; Liya's is
+/// approved and the accountant's paid. The month before is paid, and this one
+/// is being prepared. Liya entered another bank account, for the owner to
+/// confirm, and one of Dawit's was refused.
 /// Dawit measures Meron, now 81.5 kg on the way from 84 to a goal of 78;
 /// the owner measured them once too, and Meron at home.
 ///
@@ -581,6 +586,18 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ('POST', '/shift-swaps') => _askToSwap(options, phone),
       ('POST', final path) when RegExp(r'^/shift-swaps/\d+/(accept|decline|withdraw|approve|refuse)$').hasMatch(path) =>
         _answerSwap(options, phone, gym, int.parse(path.split('/')[2]), path.split('/')[3]),
+      ('GET', '/my-pay') => _myPay(phone, gym),
+      ('GET', '/my-pay/account') => _json(200, {'data': _accountsJson(phone, gym), 'banks': _bankList}),
+      ('PUT', '/my-pay/account') => _enterAccount(options, phone, gym),
+      ('DELETE', '/my-pay/account') => _removeAccount(phone, gym),
+      ('GET', '/pay-accounts') => _accountsToConfirm(phone),
+      ('POST', final path) when RegExp(r'^/pay-accounts/\d+/(confirm|refuse)$').hasMatch(path) =>
+        _answerAccount(options, phone, int.parse(path.split('/')[2]), confirms: path.endsWith('/confirm')),
+      ('GET', '/staff-pay') => _monthOfPay(options, phone, gym),
+      ('GET', final path) when RegExp(r'^/staff-pay/\d+$').hasMatch(path) =>
+        _onPay(options, phone, int.parse(path.split('/')[2]), null),
+      ('POST', final path) when RegExp(r'^/staff-pay/\d+/(approve|mark-paid)$').hasMatch(path) =>
+        _onPay(options, phone, int.parse(path.split('/')[2]), path.split('/')[3]),
       ('GET', '/notifications') => _inbox(phone, gym),
       ('POST', '/notifications/read-all') => _readAll(phone, gym),
       ('POST', final path) when RegExp(r'^/notifications/[^/]+/read$').hasMatch(path) => _read(phone, gym, path.split('/')[2]),
@@ -595,10 +612,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
   Map<String, String> get _features => {
     for (final name in const [
       'classes', 'training', 'progress', 'shifts', 'shop', 'invoices', 'online_payments', 'offers', 'leads', //
-      'insights',
+      'staff_pay', 'insights',
     ])
       name: 'included',
-    'staff_pay': 'not_included',
     if (fewerFeatures) ...fewer,
     ...features,
   };
@@ -612,6 +628,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
     ('invoices', RegExp('^/(invoices|charges)'), RegExp(r'^/invoices$')),
     ('leads', RegExp('^/leads'), RegExp(r'^/leads$')),
     ('insights', RegExp('^/insights/'), RegExp('^\$')),
+    // A gym only finishing with it may still approve and pay; a new bank
+    // account is refused by itself.
+    ('staff_pay', RegExp('^/(my-pay|staff-pay|pay-accounts)'), RegExp('^\$')),
     (
       'shifts',
       RegExp(
@@ -3724,6 +3743,416 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _json(200, {'data': _swapJson(swap, phone)});
   }
 
+  // Staff pay and the bank accounts it goes to (ADR 0080 and 0086)
+
+  /// The first day of the month [back] months ago.
+  DateTime _payMonth(int back) => DateTime(_todayDate.year, _todayDate.month - back);
+  static String _monthName(DateTime month) => '${_months[month.month - 1]} ${month.year}';
+
+  /// The advance the receptionist was given, taken back over two months.
+  static const _advances = {2: 200000};
+
+  /// What is left of someone's advances after the months approved so far.
+  int _advanceLeft(int staffId) =>
+      (_advances[staffId] ?? 0) +
+      _pays
+          .where((pay) => pay.staffId == staffId && pay.isApproved)
+          .expand((pay) => pay.lines)
+          .where((line) => line.kind == 'advance')
+          .fold(0, (sum, line) => sum + line.minor);
+
+  /// Everyone paid here but the owner and Sara, whose pay isn't set, three
+  /// months back to this one.
+  late final _pays = () {
+    final pays = <_FakePay>[];
+    void add(int back, int staffId, int rateMinor, String status, List<_FakePayLine> others, {
+      List<_FakeSuggestion> suggestions = const [],
+      int toCheck = 0,
+      String? method,
+      String? reference,
+    }) {
+      final month = _payMonth(back);
+      final days = DateTime(month.year, month.month + 1, 0).day;
+      pays.add(
+        _FakePay(
+          id: pays.length + 1,
+          staffId: staffId,
+          month: month,
+          rateMinor: rateMinor,
+          status: status,
+          lines: [_payLine('salary', rateMinor, details: {'days': days, 'of_days': days}), ...others],
+          suggestions: suggestions,
+          toCheck: toCheck,
+          paidOn: status == 'paid' ? DateTime(month.year, month.month + 1) : null,
+          method: method,
+          reference: reference,
+        )
+          ..approvedAt = status == 'paid' || status == 'approved' ? _at(-1, 16) : null
+          ..paidBy = status == 'paid' ? 1 : null,
+      );
+    }
+
+    final transport = _payLine('allowance', 60000, note: 'Transport', details: {'days': 30, 'of_days': 30, 'untaxed_minor': 60000, 'repeating_amount_id': 1});
+    final uniform = _payLine('repeating_deduction', -20000, note: 'Uniform', details: {'repeating_amount_id': 2});
+    final byLaw = [
+      _payLine('income_tax', -140000, details: {'on_minor': 900000}),
+      _payLine('pension', -63000, details: {'on_minor': 900000, 'percent': 7, 'gym_minor': 99000, 'gym_percent': 11}),
+    ];
+    // Paid, the month before last.
+    add(2, 2, 800000, 'paid', [transport, uniform], method: 'telebirr', reference: 'CJ12ABC34D');
+    add(2, 3, 900000, 'paid', byLaw, method: 'bank_transfer', reference: 'FT26244QWE');
+    add(2, 4, 500000, 'paid', [_payLine('sessions', 120000, details: {'sessions': 6})], method: 'cash');
+    add(2, 6, 700000, 'paid', const [], method: 'bank_transfer', reference: 'FT26244RTY');
+    // Last month.
+    add(1, 2, 800000, 'waiting', [
+      transport,
+      _payLine('late', -10000, note: 'Agreed on the phone', details: {'times': 3, 'minutes': 45, 'rota_minutes': 12480}),
+      uniform,
+      _payLine('advance', -100000, details: {'left_minor': 200000}),
+    ], suggestions: [
+      (kind: 'late', minor: -12000, decided: -10000, details: {'times': 3, 'minutes': 45}),
+      (kind: 'advance', minor: -100000, decided: -100000, details: {'left_minor': 200000}),
+    ]);
+    add(1, 3, 900000, 'paid', byLaw, method: 'bank_transfer', reference: 'FT26274ASD');
+    add(1, 4, 500000, 'waiting', [_payLine('sessions', 160000, details: {'sessions': 8})], suggestions: [
+      (kind: 'missed', minor: -25000, decided: null, details: {'shifts': 1, 'minutes': 480}),
+      (kind: 'late', minor: -5000, decided: 0, details: {'times': 1, 'minutes': 20}),
+    ]);
+    add(1, 6, 700000, 'approved', [
+      _payLine('carried', 20000, details: {'month': _iso(_payMonth(2)), 'sessions': 0, 'missed_minutes': -480}),
+    ]);
+    // This one.
+    add(0, 2, 800000, 'preparing', [transport, uniform], suggestions: [
+      (kind: 'advance', minor: -100000, decided: null, details: {'left_minor': 200000}),
+    ]);
+    add(0, 3, 900000, 'preparing', byLaw);
+    add(0, 4, 500000, 'preparing', [_payLine('sessions', 0, details: {'sessions': 0})], toCheck: 1);
+    add(0, 6, 700000, 'preparing', [_payLine('deduction', -250000, note: 'Broken mirror')]);
+    return pays;
+  }();
+
+  static _FakePayLine _payLine(String kind, int minor, {String? note, Map<String, Object?> details = const {}}) =>
+      (kind: kind, minor: minor, note: note, details: details);
+
+  _FakePay? _payOf(int staffId, DateTime month) =>
+      _pays.where((pay) => pay.staffId == staffId && pay.month == month).firstOrNull;
+
+  /// An accountant sees the pay of those whose branches are all theirs.
+  static bool _seesPayOf(String phone, int staffId) =>
+      phone == staffPhone || (phone == accountantPhone && !_worksAt(staffId, 2));
+
+  Map<String, Object?> _paySums(Iterable<_FakePay> pays) => {
+    'earned': _money(pays.fold(0, (sum, pay) => sum + pay.earned)),
+    'taken_off': _money(pays.fold(0, (sum, pay) => sum + pay.takenOff)),
+    'net': _money(pays.fold(0, (sum, pay) => sum + pay.net)),
+  };
+
+  Map<String, Object?> _payInShort(_FakePay pay) => {
+    'staff': {..._person(pay.staffId), 'archived': false},
+    'status': pay.status,
+    'basis': 'monthly',
+    'rate': _money(pay.rateMinor),
+    ..._paySums([pay]),
+    'to_decide': pay.isApproved ? 0 : pay.suggestions.where((each) => each.decided == null).length,
+    'clock_outs_to_check': pay.toCheck,
+    'needs_agreement_in_writing': pay.needsAgreement,
+    'salary_expenses': null,
+  };
+
+  List<Map<String, Object?>> _payLines(_FakePay pay) => [
+    for (final line in pay.lines)
+      {'kind': line.kind, 'amount': _money(line.minor), 'note': line.note, 'details': line.details},
+  ];
+
+  Map<String, Object?> _payInFull(_FakePay pay) => {
+    ..._payInShort(pay),
+    'lines': _payLines(pay),
+    'suggestions': [
+      if (!pay.isApproved)
+        for (final each in pay.suggestions)
+          {
+            'kind': each.kind,
+            'amount': _money(each.minor),
+            'decided': each.decided == null ? null : _money(each.decided!),
+            'changed_since_decided': false,
+            'details': each.details,
+          },
+    ],
+    'agreed_in_writing': pay.agreed,
+    'sent_at': pay.status == 'preparing' ? null : _withOffset(_at(-1, 15)),
+    'sent_by': pay.status == 'preparing' ? null : _colleague(3),
+    'approved_at': _withOffsetOr(pay.approvedAt),
+    'approved_by': pay.approvedAt == null ? null : _colleague(1),
+    'paid_on': pay.paidOn == null ? null : _iso(pay.paidOn!),
+    'method': pay.method,
+    'reference': pay.reference,
+    'paid_by': pay.paidBy == null ? null : _colleague(pay.paidBy!),
+  };
+
+  ResponseBody _myPay(String phone, String gym) {
+    final staffId = _staffId(phone);
+    final isDemo = gym == 'demo-gym';
+    return _json(200, {
+      'advance_left': _money(isDemo ? _advanceLeft(staffId) : 0),
+      'data': [
+        if (isDemo)
+          for (final pay in _pays.reversed)
+            if (pay.staffId == staffId && pay.status == 'paid')
+              {
+                'id': pay.id,
+                'month': _iso(pay.month).substring(0, 7),
+                'basis': 'monthly',
+                'rate': _money(pay.rateMinor),
+                ..._paySums([pay]),
+                'paid_on': _iso(pay.paidOn!),
+                'method': pay.net > 0 ? pay.method : null,
+                'reference': pay.reference,
+                'lines': _payLines(pay),
+              },
+      ],
+    });
+  }
+
+  ResponseBody _monthOfPay(RequestOptions options, String phone, String gym) {
+    if (phone != staffPhone && phone != accountantPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final month = _monthIn(options);
+    if (month.isAfter(_payMonth(0))) return _refuse('month', "This month hasn't started yet.");
+    final people = [
+      for (final id in _staffAt(_branchesAsked(options, phone, gym)))
+        if (_seesPayOf(phone, id)) id,
+    ];
+    final status = options.queryParameters['status'];
+    final pays = [
+      for (final id in people)
+        if (_payOf(id, month) case final pay? when status == null || pay.status == status) pay,
+    ];
+    int sum(String kind, [String? detail]) => pays
+        .expand((pay) => pay.lines)
+        .where((line) => line.kind == kind)
+        .fold(0, (total, line) => total + (detail == null ? -line.minor : (line.details[detail] as int? ?? 0)));
+    return _json(200, {
+      'month': _iso(month).substring(0, 7),
+      'totals': {
+        ..._paySums(pays),
+        'income_tax': _money(sum('income_tax')),
+        'pension': _money(sum('pension')),
+        'gym_pension': _money(sum('pension', 'gym_minor')),
+      },
+      'data': [for (final pay in pays) _payInShort(pay)],
+      'not_set': [
+        for (final id in people)
+          if (_payOf(id, month) == null) _person(id),
+      ],
+    });
+  }
+
+  /// One person's month, after approving it or marking it paid when [change]
+  /// says so.
+  ResponseBody _onPay(RequestOptions options, String phone, int staffId, String? change) {
+    if (!_names.containsKey(staffId)) return _json(404, {'message': 'Not found.'});
+    if (!_seesPayOf(phone, staffId) || (change == 'approve' && phone != staffPhone)) {
+      return _json(403, {'message': 'This action is unauthorized.'});
+    }
+    final body = _fields(options);
+    final asked = DateTime.tryParse('${body['month'] ?? ''}-01');
+    if (change != null && asked == null) return _refuse('month', 'The month field is required.');
+    final month = asked == null ? _monthIn(options) : DateTime(asked.year, asked.month);
+    if (month.isAfter(_payMonth(0))) return _refuse('month', "This month hasn't started yet.");
+    final pay = _payOf(staffId, month);
+    if (pay == null) return _json(404, {'message': 'Not found.'});
+    final refusal = switch (change) {
+      'approve' => _approvePay(body, pay),
+      'mark-paid' => _markPaid(body, pay, phone),
+      _ => null,
+    };
+    return refusal ?? _json(200, {'month': _iso(month).substring(0, 7), 'data': _payInFull(pay)});
+  }
+
+  ResponseBody? _approvePay(Map<String, Object?> body, _FakePay pay) {
+    final net = _minorOf(body['net']);
+    if (net == null) return _refuse('net', 'The net field is required.');
+    if (pay.isApproved) return _refuse('month', "This pay is approved, so it can't change. An owner can send it back.");
+    if (pay.net < 0) {
+      return _refuse('net', 'More is taken off than the pay comes to. Leave some of it for next month.');
+    }
+    if (pay.needsAgreement && body['agreed_in_writing'] != true) {
+      return _refuse(
+        'agreed_in_writing',
+        "The gym takes more than a third of the pay off. That needs the person's agreement in writing.",
+      );
+    }
+    if (net != pay.net) {
+      return _refuse('net', 'The pay changed while you looked at it: it is now ${_money(pay.net)['formatted']}. Check it again.');
+    }
+    pay
+      ..status = 'approved'
+      ..agreed = pay.needsAgreement
+      ..approvedAt = _now();
+    return null;
+  }
+
+  ResponseBody? _markPaid(Map<String, Object?> body, _FakePay pay, String phone) {
+    if (!pay.isApproved) return _refuse('month', "This pay isn't approved yet. An owner approves it first.");
+    var paidOn = _todayDate;
+    if (pay.net > 0) {
+      final asked = DateTime.tryParse('${body['paid_on'] ?? ''}');
+      if (asked == null) return _refuse('paid_on', 'The paid on field is required.');
+      if (asked.isAfter(_todayDate)) return _refuse('paid_on', "The day it was paid can't be after today.");
+      if (!const ['cash', 'telebirr', 'cbe_birr', 'bank_transfer'].contains(body['method'])) {
+        return _refuse('method', 'Choose cash, Telebirr, CBE Birr or a bank transfer.');
+      }
+      paidOn = asked;
+    }
+    if (pay.status == 'paid') return _refuse('month', 'This pay is already marked paid.');
+    pay
+      ..status = 'paid'
+      ..paidBy = _staffId(phone)
+      ..paidOn = paidOn
+      ..method = body['method'] as String? ?? 'cash'
+      ..reference = body['reference'] as String?;
+    // The desk lists the gym's cash expenses only.
+    if (pay.net > 0 && pay.method == 'cash') {
+      _expenses.add(
+        _FakeExpense(
+          id: 501 + _expenses.length,
+          categoryId: 2,
+          amountMinor: pay.net,
+          paidOn: paidOn,
+          phone: phone,
+          branchId: null,
+          fromDrawer: false,
+          payMonth: pay.month,
+        ),
+      );
+    }
+    return null;
+  }
+
+  static const _banks = {
+    'cbe': 'Commercial Bank of Ethiopia', 'abay': 'Abay Bank', 'abyssinia': 'Bank of Abyssinia', //
+    'addis': 'Addis International Bank', 'ahadu': 'Ahadu Bank', 'amhara': 'Amhara Bank', 'awash': 'Awash Bank',
+    'berhan': 'Berhan Bank', 'bunna': 'Bunna Bank', 'coop': 'Cooperative Bank of Oromia', 'dashen': 'Dashen Bank',
+    'enat': 'Enat Bank', 'gadaa': 'Gadaa Bank', 'global': 'Global Bank Ethiopia', 'goh': 'Goh Betoch Bank',
+    'hibret': 'Hibret Bank', 'hijra': 'Hijra Bank', 'lion': 'Lion International Bank', 'nib': 'Nib International Bank',
+    'oromia': 'Oromia Bank', 'rammis': 'Rammis Bank', 'shabelle': 'Shabelle Bank', 'sidama': 'Sidama Bank',
+    'siinqee': 'Siinqee Bank', 'tsehay': 'Tsehay Bank', 'wegagen': 'Wegagen Bank', 'zamzam': 'ZamZam Bank',
+    'zemen': 'Zemen Bank', 'other': 'Another bank',
+  };
+
+  static final _bankList = [
+    for (final MapEntry(key: value, value: name) in _banks.entries) {'value': value, 'name': name},
+  ];
+
+  late final _payAccounts = <_FakePayAccount>[
+    _FakePayAccount(id: 1, staffId: 2, status: 'in_use', bank: 'cbe', holder: 'Demo Receptionist', number: '1000123456789', at: _at(-40, 10)),
+    _FakePayAccount(id: 2, staffId: 6, status: 'in_use', bank: 'awash', holder: 'Liya Mekonnen', number: '01320567890100', at: _at(-40, 11)),
+    _FakePayAccount(id: 3, staffId: 4, status: 'refused', bank: 'abyssinia', holder: 'Tesfaye Alemu', number: '88123456', at: _at(-3, 9), reason: "The name isn't theirs"),
+    _FakePayAccount(id: 4, staffId: 6, status: 'waiting', bank: 'dashen', holder: 'Liya Mekonnen', number: '5012345678011', at: _at(-1, 18)),
+  ];
+  var _payAccountIds = 4;
+
+  _FakePayAccount? _accountOf(int staffId, String status) =>
+      _payAccounts.where((account) => account.staffId == staffId && account.status == status).firstOrNull;
+
+  Map<String, Object?>? _accountJson(_FakePayAccount? account) => account == null
+      ? null
+      : {
+          'id': account.id,
+          'status': account.status,
+          'bank': account.bank,
+          'bank_name': account.otherBank ?? _banks[account.bank],
+          'holder_name': account.holder,
+          'number': account.number,
+          'entered_by': _names[account.staffId],
+          'entered_at': account.at.toUtc().toIso8601String(),
+          'refuse_reason': account.reason,
+        };
+
+  Map<String, Object?> _accountsJson(String phone, String gym) => {
+    for (final status in const ['in_use', 'waiting', 'refused'])
+      status: gym == 'demo-gym' ? _accountJson(_accountOf(_staffId(phone), status)) : null,
+  };
+
+  /// Enters their own: an owner's is in use at once, anyone else's waits.
+  ResponseBody _enterAccount(RequestOptions options, String phone, String gym) {
+    final body = _fields(options);
+    final (bank, holder) = (body['bank'], '${body['holder_name'] ?? ''}'.trim());
+    final number = '${body['number'] ?? ''}'.replaceAll(RegExp(r'[\s-]+'), '');
+    final otherBank = bank == 'other' ? '${body['other_bank'] ?? ''}'.trim() : null;
+    if (!_banks.containsKey(bank)) return _refuse('bank', 'The selected bank is invalid.');
+    if (body['number'] != body['number_confirmation']) {
+      return _refuse('number', 'The number field confirmation does not match.');
+    }
+    if (otherBank == '') return _refuse('other_bank', "Type the bank's name.");
+    if (holder.isEmpty) return _refuse('holder_name', 'Type the name on the account.');
+    if (!RegExp(r'^\d{6,24}$').hasMatch(number)) {
+      return _refuse('number', 'An account number has 6 to 24 digits and nothing else.');
+    }
+    if (_features['staff_pay'] != 'included') {
+      return _refuse('month', "The gym's platform plan no longer includes staff pay. Months from before can still be approved and paid.");
+    }
+    final staffId = _staffId(phone);
+    final inUse = _accountOf(staffId, 'in_use');
+    if (inUse != null && inUse.bank == bank && inUse.number == number && inUse.holder == holder) {
+      return _refuse('number', 'Their pay goes to this account already.');
+    }
+    final isOwner = phone == staffPhone;
+    _payAccounts
+      ..removeWhere((account) => account.staffId == staffId && (isOwner || account.status != 'in_use'))
+      ..add(
+        _FakePayAccount(
+          id: ++_payAccountIds,
+          staffId: staffId,
+          status: isOwner ? 'in_use' : 'waiting',
+          bank: '$bank',
+          otherBank: otherBank,
+          holder: holder,
+          number: number,
+          at: _now(),
+        ),
+      );
+    return _json(200, {'data': _accountsJson(phone, gym)});
+  }
+
+  ResponseBody _removeAccount(String phone, String gym) {
+    final staffId = _staffId(phone);
+    final account = gym == 'demo-gym' ? _accountOf(staffId, 'in_use') ?? _accountOf(staffId, 'waiting') : null;
+    if (account == null) return _json(404, {'message': 'Not found.'});
+    _payAccounts.remove(account);
+    return _empty();
+  }
+
+  ResponseBody _accountsToConfirm(String phone) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    return _json(200, {
+      'data': [
+        for (final account in _payAccounts)
+          if (account.status == 'waiting')
+            {
+              ..._accountJson(account)!,
+              'staff': _person(account.staffId),
+              'in_use': _accountJson(_accountOf(account.staffId, 'in_use')),
+            },
+      ],
+    });
+  }
+
+  ResponseBody _answerAccount(RequestOptions options, String phone, int id, {required bool confirms}) {
+    if (phone != staffPhone) return _json(403, {'message': 'This action is unauthorized.'});
+    final account = _payAccounts.where((account) => account.id == id).firstOrNull;
+    if (account == null) return _json(404, {'message': 'Not found.'});
+    final reason = '${_fields(options)['reason'] ?? ''}'.trim();
+    if (!confirms && reason.isEmpty) return _refuse('reason', 'The reason field is required.');
+    if (account.status != 'waiting') {
+      return _refuse('account', 'This account no longer waits: it was changed or answered since. Look again.');
+    }
+    if (confirms) _payAccounts.removeWhere((other) => other.staffId == account.staffId && other.status == 'in_use');
+    account
+      ..status = confirms ? 'in_use' : 'refused'
+      ..reason = confirms ? null : reason;
+    return _json(200, {'data': _accountJson(account)});
+  }
+
   // The rota, hours worked and correcting times (ADR 0079)
 
   bool _seesRota(String phone) => phone == staffPhone || phone == accountantPhone;
@@ -5028,19 +5457,22 @@ final class FakeFrontDesk implements HttpClientAdapter {
     'id': expense.id,
     'category': {
       'id': expense.categoryId,
-      'name': _expenseCategories.firstWhere((category) => category['id'] == expense.categoryId)['name'],
+      'name': expense.payMonth != null
+          ? 'Salaries'
+          : _expenseCategories.firstWhere((category) => category['id'] == expense.categoryId)['name'],
     },
     'amount': _money(expense.amountMinor),
     'paid_on': _iso(expense.paidOn),
     'method': 'cash',
     'from_drawer': expense.fromDrawer,
-    'branch': {'id': expense.branchId, 'name': _branchNames[expense.branchId]},
+    'branch': expense.branchId == null ? null : {'id': expense.branchId, 'name': _branchNames[expense.branchId]},
     'payee': expense.payee,
     'reference': null,
     'note': expense.note,
     'receipt_url': expense.hasReceipt ? 'https://demo-gym.test/receipts/${expense.id}.jpg' : null,
     'recorded_by': {'id': _staffId(expense.phone), 'name': _staffName(expense.phone)},
     'repeating_expense_id': null,
+    'staff_pay': expense.payMonth == null ? null : {'kind': 'pay', 'month': _iso(expense.payMonth!).substring(0, 7)},
     'voided': expense.voidReason != null,
     'voided_at': expense.voidReason == null ? null : _now().toUtc().toIso8601String(),
     'void_reason': expense.voidReason,
@@ -5092,6 +5524,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
     final reason = '${_fields(options)['reason'] ?? ''}'.trim();
     if (reason.isEmpty) return _refuse('reason', 'The reason field is required.');
     if (expense.voidReason != null) return _refuse('expense', 'This expense is already voided.');
+    if (expense.payMonth != null) {
+      return _refuse('expense', 'This expense is part of staff pay. Undo it there, and it is voided too.');
+    }
     if (_isReceptionist(phone) && expense.counted) {
       return _refuse('expense', 'This expense is in a closed cash count. Ask an owner or manager to void it.');
     }
@@ -5638,6 +6073,18 @@ final class FakeFrontDesk implements HttpClientAdapter {
         message('9b1d4c6e-0000-4000-8000-000000000011', 'staff_day_changed', 'Your shift changed',
             'Demo Owner changed your day on ${_longDate(_inDays(2))}. You work 12:00 to 20:00 at Main Branch.',
             {'shifts_from': _iso(_inDays(2))}, 200),
+      if (gym == 'demo-gym' && phone == staffPhone) ...[
+        message('9b1d4c6e-0000-4000-8000-000000000015', 'staff_pay_to_approve', 'Staff pay to approve',
+            'Demo Accountant sent staff pay for ${_monthName(_payMonth(1))} for you to approve.', {'pay_to_approve': _iso(_payMonth(1)).substring(0, 7)}, 205),
+        message('9b1d4c6e-0000-4000-8000-000000000016', 'staff_pay_account_to_confirm', 'Bank account to confirm',
+            "Liya Mekonnen's bank account ending 8011 waits for you to confirm it, before pay goes to it.", {'pay_account_to_confirm': '6'}, 210),
+      ],
+      if (gym == 'demo-gym' && phone == twoGymsPhone)
+        message('9b1d4c6e-0000-4000-8000-000000000017', 'staff_paid', 'Your pay for ${_monthName(_payMonth(2))}',
+            'You were paid for ${_monthName(_payMonth(2))}. Your payslip is under My pay.', {'month_pay_id': '1'}, 215),
+      if (phone == trainerPhone)
+        message('9b1d4c6e-0000-4000-8000-000000000018', 'staff_pay_account_refused', 'Bank account refused',
+            'Demo Owner refused your account ending 3456. See why under My pay, and enter it again.', {'my_pay_account': '1'}, 220),
     ];
   });
 
@@ -5664,7 +6111,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return _empty();
   }
 
-  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'training', 'classes', 'offers', 'cash', 'leads', 'shifts'];
+  static const _topics = ['online_payments', 'refunds', 'app_freezes', 'members_to_call', 'turned_away', 'training', 'classes', 'offers', 'cash', 'leads', 'shifts', 'pay'];
 
   Map<String, Map<String, bool>> _choices(String phone, String gym) => _preferences.putIfAbsent(
     '$phone|$gym',
@@ -6208,6 +6655,84 @@ final class _FakeSession {
 
 typedef _FakeWindow = ({int weekday, int branchId, String startsAt, String endsAt});
 
+/// One line of someone's pay, or an amount suggested for it, in minor units
+/// and below zero when it is taken off.
+typedef _FakePayLine = ({String kind, int minor, String? note, Map<String, Object?> details});
+
+/// An amount suggested, and what was decided about it: null while nobody
+/// has, and zero when it was left out.
+typedef _FakeSuggestion = ({String kind, int minor, int? decided, Map<String, Object?> details});
+
+/// Someone's pay for a month.
+final class _FakePay {
+  _FakePay({
+    required this.id,
+    required this.staffId,
+    required this.month,
+    required this.rateMinor,
+    required this.status,
+    required this.lines,
+    this.suggestions = const [],
+    this.toCheck = 0,
+    this.paidOn,
+    this.method,
+    this.reference,
+  });
+
+  final int id;
+  final int staffId;
+
+  /// Its first day.
+  final DateTime month;
+  final int rateMinor;
+  String status;
+  final List<_FakePayLine> lines;
+  final List<_FakeSuggestion> suggestions;
+  final int toCheck;
+  var agreed = false;
+  DateTime? approvedAt;
+  int? paidBy;
+  DateTime? paidOn;
+  String? method;
+  String? reference;
+
+  bool get isApproved => status == 'approved' || status == 'paid';
+  int _sum(bool Function(_FakePayLine line) counts) =>
+      lines.where(counts).fold(0, (total, line) => total + line.minor);
+  int get earned => _sum((line) => line.minor > 0);
+  int get takenOff => -_sum((line) => line.minor < 0);
+  int get net => earned - takenOff;
+
+  /// The gym takes more than a third off, income tax and pension aside.
+  bool get needsAgreement =>
+      -_sum((line) => line.minor < 0 && line.kind != 'income_tax' && line.kind != 'pension') * 3 > earned;
+}
+
+/// A bank account someone's pay goes to, or would.
+final class _FakePayAccount {
+  _FakePayAccount({
+    required this.id,
+    required this.staffId,
+    required this.status,
+    required this.bank,
+    required this.holder,
+    required this.number,
+    required this.at,
+    this.otherBank,
+    this.reason,
+  });
+
+  final int id;
+  final int staffId;
+  String status;
+  final String bank;
+  final String? otherBank;
+  final String holder;
+  final String number;
+  final DateTime at;
+  String? reason;
+}
+
 /// One person's shift, kept when it is taken off the rota.
 final class _FakeShift {
   _FakeShift({
@@ -6455,6 +6980,7 @@ final class _FakeExpense {
     this.payee,
     this.note,
     this.hasReceipt = false,
+    this.payMonth,
   });
 
   final int id;
@@ -6464,11 +6990,16 @@ final class _FakeExpense {
 
   /// Who recorded it.
   final String phone;
-  final int branchId;
+
+  /// Null for the whole gym.
+  final int? branchId;
   final bool fromDrawer;
   final String? payee;
   final String? note;
   final bool hasReceipt;
+
+  /// The month of staff pay it paid out, if it did.
+  final DateTime? payMonth;
 
   /// In a closed cash count.
   bool counted = false;
