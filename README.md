@@ -457,8 +457,8 @@ opens on the scanner. Three tabs:
   number and checks them in at the branch, with the same answer.
 - **Today** lists the branch's check-ins for the day, newest first.
 
-The menu at the top changes the branch, opens **Numbers** or
-**Notifications**, or signs out.
+The menu at the top changes the branch, opens the rest, such as **Numbers**
+and **Notifications**, or signs out.
 
 **Numbers.** The gym's figures from the staff dashboard
 (`GET /organizations/{gym}/dashboard`), for today or the last 7 or 30 days,
@@ -660,7 +660,7 @@ trainer at the branch (`GET staff`). The API lists the staff to nobody else,
 so receptionists choose from the trainers with training, or a class in the
 next week, at the branch.
 
-The clock at the top opens **Trainer hours**: the week a trainer works,
+The clock at the top of that page opens **Trainer hours**: the week a trainer works,
 which owners and managers set (`PUT trainers/{id}/hours`), and their time
 off ahead. Adding time off says first how many sessions it cancels. A
 trainer sees **My hours**, and adds their own time off, except where the gym
@@ -693,6 +693,34 @@ measurement (`DELETE measurements/{id}`), trainers those they recorded: `GET
 training with the member. The page, its sheets and the demo's rules are in
 `core/progress/` and `core/network/fake_progress.dart`, shared with the
 member app.
+
+**Shifts and clocking in.** At a gym that plans shifts (the gym platform's ADR
+0079), all staff have **My shifts** and **Staff in now** in the menu:
+
+- **Clock in and out:** the clock in the top bar, or the button on My shifts,
+  asks for the 4 digits the screen at the branch shows (`POST clock-in` and
+  `POST clock-out`). The clock is there only while a screen at one of their
+  branches shows the code, or they are in, and is green while they are (`GET
+  clock-in`). The branch is their shift's, or else the one the desk is at,
+  and they can choose another. Without a shift their time counts as extra.
+  The code changes every minute, so it is never kept or sent later: clocking
+  in needs the internet. After five wrong codes the API makes them wait ten
+  minutes. When the answer gets lost, the desk asks whether they are in, and
+  says so if they are.
+- **My shifts** lists the next four weeks, or the last two months with how
+  each went: late, left early, missed, when they came and went, and who they
+  swapped with (`GET my-shifts`). Above it is what they worked each month
+  (`GET staff-hours/mine`), with the times they forgot to clock out, which an
+  owner or manager corrects.
+- **Staff in now** lists who is clocked in at their branches (`GET
+  staff-in-now`). Owners, managers and accountants also see who hasn't come
+  for a shift going on.
+
+A message that someone changed their shifts opens My shifts from that day.
+One that somebody is late, for owners and managers, opens Staff in now, as
+the desk has no rota. **Shifts** is in the notification choices. Asking for
+time off, swapping shifts, the rota, everyone's hours and setting up the
+screens stay in the staff panel.
 
 **The desk shop.** **Shop** in the menu (the gym platform's ADR 0073) sells
 water, protein bars, towels and the like, for everyone but trainers.
@@ -934,8 +962,16 @@ are sent.
 
 Each gym's inbox starts with one unread message of each kind (Dawit's also
 has a session asked for, but no online sign-up, which only those who work
-with leads get, and the owner's has cash to confirm), and the choices start
-with push on and SMS off.
+with leads get; the owner's has cash to confirm and a receptionist who is
+late, and the receptionist's a changed shift), and the choices start with
+push on and SMS off.
+
+Every screen of Demo Gym shows the clock-in code `4821`. The receptionist
+works 08:00 to 16:00 but Sundays and hasn't clocked in today; they were late
+yesterday, and the owner changed the day after tomorrow. Dawit's shifts
+follow their hours, and Sara is in at Bole Branch. The owner and the
+accountant have no shifts. With **Fewer features (demo)** on, the gym has
+none, and Dawit adds their own time off.
 Numbers counts the check-ins made in the fake; the owner sees money, the
 two-gyms receptionist doesn't.
 
