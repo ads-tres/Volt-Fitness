@@ -6,8 +6,8 @@ import '../support/desk_driver.dart';
 import '../support/test_doubles.dart';
 
 /// The desk at a gym without all of the platform (ADR 0081 and 0082), which
-/// the fake is with [FakeFrontDesk.fewerFeatures]: no shop, online payments
-/// or insights; training, progress, invoices and leads to finish; shifts.
+/// the fake is with [FakeFrontDesk.fewerFeatures]: no shop, online payments,
+/// insights or shifts; training, progress, invoices and leads to finish.
 void main() {
   FakeFrontDesk fewer() => FakeFrontDesk(latency: Duration.zero, now: () => testNow)..fewerFeatures = true;
 
@@ -92,7 +92,7 @@ void main() {
   });
 
   testWidgets('a trainer is told to ask for time off where the gym plans shifts', (tester) async {
-    await startDesk(tester, backend: fewer());
+    await startDesk(tester);
     await signInAtDesk(tester, phone: '0911 00 00 04');
     if (find.text('Main Branch').evaluate().isNotEmpty) {
       await tester.tap(find.text('Main Branch').first);
@@ -108,7 +108,7 @@ void main() {
   });
 
   testWidgets('an owner still adds a trainer\'s time off there', (tester) async {
-    await startDesk(tester, backend: fewer());
+    await startDesk(tester);
     await openScanner(tester);
     await choose(tester, 'Personal training');
     await tester.tap(key('trainer-hours'));

@@ -4346,4 +4346,233 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get deskInvoiceByItself => 'በራሱ';
+
+  @override
+  String get shiftsMine => 'የእኔ ፈረቃዎች';
+
+  @override
+  String get shiftsStaffIn => 'አሁን በስራ ላይ ያሉ ሰራተኞች';
+
+  @override
+  String get clockIn => 'መግቢያ መዝግብ';
+
+  @override
+  String get clockOut => 'መውጫ መዝግብ';
+
+  @override
+  String clockOutSince(String time) {
+    return 'መውጫ መዝግብ (የገቡት $time)';
+  }
+
+  @override
+  String clockInAtSince(String branch, String time) {
+    return 'ከ$time ጀምሮ በ$branch በስራ ላይ ነዎት።';
+  }
+
+  @override
+  String clockYourShift(String hours, String branch) {
+    return 'ፈረቃዎ፦ $hours በ$branch።';
+  }
+
+  @override
+  String get clockNoShift => 'አሁን ፈረቃ የለዎትም። ሰዓትዎ ግን እንደ ተጨማሪ ይቆጠራል።';
+
+  @override
+  String get clockBranch => 'ቅርንጫፍ';
+
+  @override
+  String get clockCode => 'ኮድ';
+
+  @override
+  String get clockCodeHint => 'በቅርንጫፉ ማሳያ ላይ ያሉት 4 አሃዞች። በየደቂቃው ይቀየራሉ።';
+
+  @override
+  String clockCodeHintAt(String branch) {
+    return 'በ$branch ማሳያ ላይ ያሉት 4 አሃዞች። በየደቂቃው ይቀየራሉ።';
+  }
+
+  @override
+  String clockedInAt(String time) {
+    return 'መግቢያዎ በ$time ተመዝግቧል።';
+  }
+
+  @override
+  String clockedOutAt(String time, String duration) {
+    return 'መውጫዎ በ$time ተመዝግቧል፤ የቆዩት $duration ነው።';
+  }
+
+  @override
+  String get clockedOut => 'መውጫዎ ተመዝግቧል።';
+
+  @override
+  String durationHours(int hours) {
+    return '$hours ሰዓት';
+  }
+
+  @override
+  String durationHoursMinutes(int hours, int minutes) {
+    return '$hours ሰዓት ከ$minutes ደቂቃ';
+  }
+
+  @override
+  String get shiftNotInYet => 'ገና አልመጡም';
+
+  @override
+  String get shiftMissed => 'አልመጡም';
+
+  @override
+  String get shiftIn => 'በስራ ላይ';
+
+  @override
+  String get shiftGoneOut => 'ወጥተዋል';
+
+  @override
+  String shiftLateBy(String time) {
+    return '$time አርፍደዋል';
+  }
+
+  @override
+  String shiftEarlyBy(String time) {
+    return '$time ቀድመው ወጥተዋል';
+  }
+
+  @override
+  String shiftCame(String time) {
+    return 'መግቢያ $time';
+  }
+
+  @override
+  String shiftWent(String time) {
+    return 'መውጫ $time';
+  }
+
+  @override
+  String get shiftChanged => 'ለዚህ ቀን የተቀየረ';
+
+  @override
+  String shiftSwapped(String name) {
+    return 'ከ$name ጋር የተቀያየረ';
+  }
+
+  @override
+  String get shiftsToCome => 'የሚመጡ';
+
+  @override
+  String get shiftsPast => 'ያለፉት ሁለት ወራት';
+
+  @override
+  String shiftsFrom(String day) {
+    return 'ከ$day ጀምሮ';
+  }
+
+  @override
+  String get shiftsNone =>
+      'ፈረቃ የለም። ባለቤት ወይም ስራ አስኪያጅ ሳምንታዊ ፈረቃዎን ሲወስኑ ፈረቃዎችዎ እዚህ ይታያሉ።';
+
+  @override
+  String get shiftsNonePast => 'ባለፉት ሁለት ወራት ፈረቃ አልነበረዎትም።';
+
+  @override
+  String get shiftsNoneFrom => 'ከዚያ ቀን ጀምሮ ፈረቃ የለም።';
+
+  @override
+  String get hoursTitle => 'የተሰሩ ሰዓቶች';
+
+  @override
+  String get hoursMonthBefore => 'ያለፈው ወር';
+
+  @override
+  String get hoursMonthAfter => 'ቀጣዩ ወር';
+
+  @override
+  String get hoursWorked => 'የሰሩት';
+
+  @override
+  String get hoursPlanned => 'እስካሁን ያሉ ፈረቃዎች';
+
+  @override
+  String get hoursExtra => 'ከፈረቃ ውጪ ተጨማሪ';
+
+  @override
+  String get hoursLate => 'ያረፈዱበት';
+
+  @override
+  String get hoursLeftEarly => 'ቀድመው የወጡበት';
+
+  @override
+  String get hoursMissed => 'ያልመጡባቸው';
+
+  @override
+  String hoursShifts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ፈረቃዎች',
+      one: '1 ፈረቃ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hoursTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ጊዜ',
+      one: '1 ጊዜ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hoursToCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ጊዜ መውጫዎን አልመዘገቡም። መቼ እንደወጡ ለባለቤት ወይም ለስራ አስኪያጅ ይንገሩ።',
+      one: 'አንድ ጊዜ መውጫዎን አልመዘገቡም። መቼ እንደወጡ ለባለቤት ወይም ለስራ አስኪያጅ ይንገሩ።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get staffInNobody => 'መግቢያውን የመዘገበ ሰራተኛ የለም።';
+
+  @override
+  String get staffInHeading => 'አሁን በስራ ላይ';
+
+  @override
+  String get staffInLate => 'ገና ያልመጡ';
+
+  @override
+  String get staffInNobodyLate => 'ለፈረቃው ያረፈደ ሰራተኛ የለም።';
+
+  @override
+  String staffInSince(String time) {
+    return 'ከ$time ጀምሮ';
+  }
+
+  @override
+  String get roleOwner => 'ባለቤት';
+
+  @override
+  String get roleManager => 'ስራ አስኪያጅ';
+
+  @override
+  String get roleReceptionist => 'እንግዳ ተቀባይ';
+
+  @override
+  String get roleTrainer => 'አሰልጣኝ';
+
+  @override
+  String get roleAccountant => 'የሂሳብ ሰራተኛ';
+
+  @override
+  String get shiftsOpen => 'ፈረቃዎቼን ክፈት';
+
+  @override
+  String get staffInOpen => 'በስራ ላይ ያሉትን አሳይ';
+
+  @override
+  String get deskTopicShifts => 'ፈረቃዎች';
 }

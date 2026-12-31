@@ -58,6 +58,10 @@ class DeskMenu extends ConsumerWidget {
             unawaited(context.push(StaffRoutes.invoices));
           case 'cash':
             unawaited(context.push(StaffRoutes.cash));
+          case 'my-shifts':
+            unawaited(context.push(StaffRoutes.myShifts));
+          case 'staff-in-now':
+            unawaited(context.push(StaffRoutes.staffInNow));
           case 'notifications':
             unawaited(context.push(StaffRoutes.notificationSettings));
           case 'sign-out':
@@ -84,6 +88,10 @@ class DeskMenu extends ConsumerWidget {
         if (ref.read(deskRolesProvider).maySeePayments && package.shows(DeskFeature.invoices))
           PopupMenuItem(value: 'invoices', child: Text(l10n.invoicesTitle)),
         if (ref.read(deskRolesProvider).mayCloseCash) PopupMenuItem(value: 'cash', child: Text(l10n.cashMenu)),
+        if (package.shows(DeskFeature.shifts)) ...[
+          PopupMenuItem(value: 'my-shifts', child: Text(l10n.shiftsMine)),
+          PopupMenuItem(value: 'staff-in-now', child: Text(l10n.shiftsStaffIn)),
+        ],
         // Dev builds only: try the door list without turning the Wi-Fi off.
         if (ref.read(fakeBackendProvider) case final FakeFrontDesk fake when ref.read(envProvider).usesFakeBackend)
           CheckedPopupMenuItem(value: 'no-internet', checked: fake.noInternet, child: Text(l10n.deskNoInternetDemo)),

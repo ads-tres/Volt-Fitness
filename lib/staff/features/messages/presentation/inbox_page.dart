@@ -154,6 +154,17 @@ class _MessageSheet extends ConsumerWidget {
         StaffRoutes.cashHandover(handoverId),
       ),
       _ when leadId != null => (l10n.leadOpen, Icons.person_search_rounded, StaffRoutes.lead(leadId)),
+      _ when StaffMessage.shiftsChanged.contains(message.type) => (
+        l10n.shiftsOpen,
+        Icons.event_note_rounded,
+        switch (message.dayOf('shifts_from')) {
+          final day? => StaffRoutes.myShiftsFrom(day),
+          null => StaffRoutes.myShifts,
+        },
+      ),
+      // That shift is on the rota, which the desk doesn't have; who is in
+      // says whether they came meanwhile.
+      (StaffMessage.someoneLate, _, _) => (l10n.staffInOpen, Icons.groups_rounded, StaffRoutes.staffInNow),
       (StaffMessage.turnedAway, final memberId?, _) => (
         l10n.memberOpenPage,
         Icons.person_rounded,

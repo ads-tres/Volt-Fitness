@@ -57,11 +57,12 @@ void main() {
     StubAdapter? adapter,
     String phone = FakeFrontDesk.staffPhone,
     String role = 'owner',
+    Map<String, String> features = const {},
   }) async {
     final container = ProviderContainer.test(
       overrides: await testOverrides(
         fakeBackend: adapter == null,
-        fakeAdapter: FakeFrontDesk(latency: Duration.zero, now: () => testNow),
+        fakeAdapter: FakeFrontDesk(latency: Duration.zero, now: () => testNow)..features = features,
       ),
     );
     if (adapter != null) container.read(dioProvider).httpClientAdapter = adapter;
@@ -358,7 +359,12 @@ void main() {
     });
 
     test('time off cancels the sessions on its days, and a trainer adds only their own', () async {
-      final container = await desk(phone: FakeFrontDesk.trainerPhone, role: 'trainer');
+      final container = await desk(
+        phone: FakeFrontDesk.trainerPhone,
+        role: 'trainer',
+        // Where the gym plans shifts, they ask for it instead.
+        features: {'shifts': 'not_included'},
+      );
       final trainers = container.read(trainersRepositoryProvider);
       expect((await container.read(deskTrainersProvider.future)).map((trainer) => trainer.name), ['Dawit Tesfaye']);
       await expectLater(
