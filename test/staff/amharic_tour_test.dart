@@ -54,10 +54,7 @@ void main() {
   /// Opens a sheet or dialog with [button], looks at all of it, and closes it.
   Future<void> peek(WidgetTester tester, LayoutErrors errors, String name, Finder button) async {
     errors.screen = name;
-    await tester.ensureVisible(button);
-    await tester.pumpAndSettle();
-    await tester.tap(button);
-    await tester.pumpAndSettle();
+    await tapInView(tester, button);
     await scrollToEnd(tester, within: find.byType(BottomSheet));
     await closeTop(tester);
   }
@@ -93,8 +90,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('password')), 'password');
       errors.screen = 'choose gym';
-      await tester.tap(find.text(am.deskSignIn));
-      await tester.pumpAndSettle();
+      await tapInView(tester, find.text(am.deskSignIn));
       errors.screen = 'choose branch';
       await tester.tap(find.text('Demo Gym'));
       await tester.pumpAndSettle();
@@ -122,8 +118,7 @@ void main() {
       await visit(tester, errors, StaffRoutes.invoices);
       await peek(tester, errors, 'an overdue invoice', find.byKey(const Key('invoice-309')));
       errors.screen = 'invoices: all';
-      await tester.tap(find.byKey(const Key('invoices-all')));
-      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('invoices-all')));
       await scrollToEnd(tester);
       await visit(tester, errors, StaffRoutes.cash);
       errors.screen = 'cash: a short count';
@@ -140,8 +135,7 @@ void main() {
       await visit(tester, errors, StaffRoutes.insights);
       for (final tab in [am.insightsTabRenewals, am.insightsTabBusyHours, am.insightsTabMembers]) {
         errors.screen = 'insights: $tab';
-        await tester.tap(find.text(tab));
-        await tester.pumpAndSettle();
+        await tapInView(tester, find.text(tab));
         await scrollToEnd(tester);
       }
       errors.screen = 'paused banner';
@@ -164,12 +158,11 @@ void main() {
       errors.screen = 'classes: a cancelled one';
       router(tester).go(StaffRoutes.classes);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('classes-day-after')));
-      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('day-2026-10-15')));
       await visit(tester, errors, StaffRoutes.groupClass(2151));
       // Yoga has started, with some to mark.
       await visit(tester, errors, StaffRoutes.groupClass(2141));
-      await tester.tap(find.text(am.deskClassCame).first);
+      await tapInView(tester, find.byTooltip(am.deskClassCame).first);
       await tester.pumpAndSettle();
       // Zumba is full, with a waiting list.
       await visit(tester, errors, StaffRoutes.groupClass(2144));
@@ -184,7 +177,7 @@ void main() {
       ]) {
         errors.screen = name;
         if (button.evaluate().isEmpty) {
-          await tester.scrollUntilVisible(button, 200, scrollable: find.byType(Scrollable).first);
+          await bringIntoView(tester, button);
         }
         await peek(tester, errors, name, button.first);
       }
@@ -200,7 +193,7 @@ void main() {
       await tester.tap(find.byKey(const Key('book-2')));
       await tester.pumpAndSettle();
       errors.screen = 'sell a class pass';
-      await tester.ensureVisible(find.byKey(const Key('sell-pass-2')));
+      await bringIntoView(tester, find.byKey(const Key('sell-pass-2')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('sell-pass-2')));
       await tester.pumpAndSettle();
@@ -449,7 +442,7 @@ void main() {
       await tapInView(tester, find.widgetWithText(ChoiceChip, '3'));
       await tester.enterText(find.byKey(const Key('part-amount-1')), '900');
       await tester.pump();
-      expect(find.text(am.deskPartsOver('700.00 ብር')), findsOneWidget);
+      expect(find.text(am.deskPartsOver('700 ብር')), findsOneWidget);
       await tester.enterText(find.byKey(const Key('part-amount-1')), '200');
       await tester.pump();
       await tapInView(tester, find.byKey(const Key('save-parts')));
@@ -501,10 +494,10 @@ void main() {
       errors.screen = 'sell products';
       await tapInView(tester, find.byKey(const Key('sell-products')));
       for (final id in [1, 2, 2]) {
-        await tapInView(tester, find.byKey(Key('product-$id')));
+        await tapInView(tester, find.byKey(Key('line-more-$id')));
       }
       errors.screen = 'choose who buys';
-      await tapInView(tester, find.byKey(const Key('choose-buyer')));
+      await tapInView(tester, find.text(am.shopChooseMember));
       await tester.enterText(find.byKey(const Key('pick-member-search')), 'hana');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
@@ -516,6 +509,7 @@ void main() {
       await tapInView(tester, find.text(am.shopPayLater));
       await tapInView(tester, find.byKey(const Key('save-sale')));
       errors.screen = 'a sale on an invoice';
+      await waitForMessage(tester);
       await tapInView(tester, find.byKey(const Key('sale-953')));
       await tapInView(tester, find.byKey(const Key('void-sale')));
       await closeTop(tester);
@@ -594,7 +588,8 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'nobody');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
-      expect(find.text(am.leadAddFromSearch), findsOneWidget);
+      expect(find.text(am.deskNoMembersFound), findsOneWidget);
+      expect(find.byKey(const Key('add-lead')), findsOneWidget);
       errors.expectNoOverflow();
     });
 
@@ -671,10 +666,10 @@ void main() {
       router(tester).go(StaffRoutes.groupClass(2143));
       await tester.pumpAndSettle();
       await tapInView(tester, find.byTooltip(am.deskClassGiveUp));
-      expect(find.text(am.deskChargeLateFee('50.00 ብር')), findsOneWidget);
+      expect(find.text(am.deskChargeLateFee('50 ብር')), findsOneWidget);
       await tester.tap(find.byKey(const Key('confirm-give-up')));
       await tester.pumpAndSettle();
-      expect(find.textContaining(am.deskLateFeeCharged('50.00 ብር')), findsOneWidget);
+      expect(find.textContaining(am.deskLateFeeCharged('50 ብር')), findsOneWidget);
 
       errors.screen = 'an invoice raised by itself';
       router(tester).go(StaffRoutes.invoices);
@@ -696,7 +691,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-session-change')));
       await tester.pumpAndSettle();
-      expect(find.textContaining(am.deskLateFeeLeftOff('150.00 ብር')), findsOneWidget);
+      expect(find.textContaining(am.deskLateFeeLeftOff('150 ብር')), findsOneWidget);
       errors.expectNoOverflow();
     });
 
@@ -733,6 +728,8 @@ void main() {
       await bringIntoView(tester, find.text(am.shiftChanged));
 
       errors.screen = 'the clock with scans waiting';
+      router(tester).go(StaffRoutes.scan);
+      await tester.pumpAndSettle();
       fake.noInternet = true;
       await scanAndLook(tester, errors, camera, 'the clock with scans waiting', FakeFrontDesk.doorCode(2, testNow));
       expect(find.byKey(const Key('waiting-scans')), findsOneWidget);
@@ -801,7 +798,7 @@ void main() {
       await tester.tap(find.byKey(const Key('tab-time-off')));
       await tester.pumpAndSettle();
       await tapInView(tester, find.byKey(const Key('ask-time-off')));
-      await tapInView(tester, find.text(am.leaveAnnual));
+      await tapInView(tester, inSheet(find.text(am.leaveAnnual)));
       await bringIntoView(tester, find.byKey(const Key('ask-time-off-reason')));
       await tapInView(tester, find.byKey(const Key('save-ask-time-off')));
       errors.screen = 'time off asked for';
@@ -1028,7 +1025,7 @@ void main() {
       errors.screen = 'the menu';
       await tester.tap(find.byTooltip(am.deskMenu));
       await tester.pumpAndSettle();
-      expect(find.text(am.deskFewerFeaturesDemo), findsOneWidget);
+      await bringIntoView(tester, find.text(am.deskFewerFeaturesDemo));
       await closeTop(tester);
       await visit(tester, errors, StaffRoutes.trainerHours);
       expect(find.text(am.deskTimeOffAsk), findsOneWidget);
@@ -1055,14 +1052,14 @@ void main() {
       await peek(tester, errors, 'photo', find.byKey(const Key('member-photo-1')));
 
       errors.screen = 'freeze';
-      await tester.ensureVisible(find.byKey(const Key('membership-1')));
+      await bringIntoView(tester, find.byKey(const Key('membership-1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('membership-1')));
       await tester.pumpAndSettle();
       await peek(tester, errors, 'freeze form', find.byKey(const Key('freeze-101')));
       await closeTop(tester);
       errors.screen = 'cancel dialog';
-      await tester.ensureVisible(find.byKey(const Key('membership-1')));
+      await bringIntoView(tester, find.byKey(const Key('membership-1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('membership-1')));
       await tester.pumpAndSettle();
@@ -1084,7 +1081,7 @@ void main() {
       await tester.pumpAndSettle();
       await peek(tester, errors, 'pay for one of five things', find.byKey(const Key('member-page-pay')));
       errors.screen = 'raise an invoice';
-      await tester.ensureVisible(find.byKey(const Key('member-page-invoice')));
+      await bringIntoView(tester, find.byKey(const Key('member-page-invoice')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('member-page-invoice')));
       await tester.pumpAndSettle();
@@ -1096,7 +1093,7 @@ void main() {
       await tester.pumpAndSettle();
       await closeTop(tester);
       errors.screen = 'cancel an invoice';
-      await tester.scrollUntilVisible(find.byKey(const Key('invoice-312')), 200, scrollable: find.byType(Scrollable).first);
+      await bringIntoView(tester, find.byKey(const Key('invoice-312')));
       await Scrollable.ensureVisible(tester.element(find.byKey(const Key('invoice-312'))), alignment: 0.5);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('invoice-312')));

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gym_mobile/app/app.dart';
 import 'package:gym_mobile/app/router.dart';
+import 'package:gym_mobile/features/payments/presentation/payments_page.dart';
 import 'package:gym_mobile/l10n/app_localizations_am.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -135,8 +136,15 @@ void main() {
         await visit(tester, errors, AppRoutes.qr, ticking: true);
 
         await visit(tester, errors, AppRoutes.membership);
-        final freeze = find.text(am.freezeMembership);
-        if (freeze.evaluate().isNotEmpty) await openSheet(tester, errors, 'freeze sheet', freeze);
+        if (['0912345678', '0922222222', '0944444444'].contains(phone)) {
+          await bringIntoView(tester, find.byKey(const Key('freeze-membership')));
+          await openSheet(tester, errors, 'freeze sheet', find.byKey(const Key('freeze-membership')));
+        }
+        await visit(tester, errors, AppRoutes.profile);
+        for (final row in [find.byKey(const Key('language')), find.text(am.calendar)]) {
+          await bringIntoView(tester, row);
+          await openSheet(tester, errors, '$row sheet', row);
+        }
 
         // Personal training: what is on sale, the training, and asking for a
         // session. Everyone sees the shop.
@@ -151,31 +159,21 @@ void main() {
         // Giving up a class and a session late, for the fee, and the fees
         // before asking for a session.
         if (phone == '0990909090') {
-          Future<void> tapFirst(Finder finder) async {
-            if (finder.evaluate().isEmpty) {
-              await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
-            }
-            await Scrollable.ensureVisible(tester.element(finder.first), alignment: 0.5);
-            await tester.pumpAndSettle();
-            await tester.tap(finder.first);
-            await tester.pumpAndSettle();
-          }
-
           errors.screen = 'classes with fees';
           router(tester).go(AppRoutes.classes);
           await tester.pumpAndSettle();
-          await tapFirst(find.descendant(of: find.byKey(const Key('class-708')), matching: find.text(am.classGiveUp)));
+          await tapInView(tester, find.descendant(of: find.byKey(const Key('class-708')), matching: find.text(am.classGiveUpShort)));
           errors.screen = 'give up a place late';
           expect(find.byKey(const Key('cancel-fee')), findsOneWidget);
           await tester.tap(find.byKey(const Key('confirm-cancel')));
           await tester.pumpAndSettle();
-          expect(find.text(am.cancelledForFee('50.00 ብር')), findsOneWidget);
+          expect(find.text(am.cancelledForFee('50 ብር')), findsOneWidget);
           await visit(tester, errors, AppRoutes.classes);
           await visit(tester, errors, AppRoutes.training('608'));
           errors.screen = 'cancel a session late';
           await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
           await tester.pumpAndSettle();
-          await tapFirst(find.text(am.cancel));
+          await tapInView(tester, find.text(am.cancel).first);
           expect(find.byKey(const Key('cancel-fee')), findsOneWidget);
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
@@ -225,6 +223,12 @@ void main() {
 
         if (phone == '0930303030') {
           await visit(tester, errors, AppRoutes.classes);
+          for (final day in ['2026-10-16', '2026-10-17', '2026-10-18']) {
+            errors.screen = 'classes of $day';
+            await tapInView(tester, find.byKey(Key('day-$day')));
+            await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+            await tester.pumpAndSettle();
+          }
           await visit(tester, errors, AppRoutes.buyClassPass);
           await openSheet(tester, errors, 'buy class pass sheet', find.text('10 classes'));
         }
@@ -236,7 +240,7 @@ void main() {
           await tester.pumpAndSettle();
           await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
           await tester.pumpAndSettle();
-          expect(find.text(am.partLateFor('Quarterly')), findsOneWidget);
+          expect(find.textContaining(am.partLateFor('Quarterly')), findsOneWidget);
           await visit(tester, errors, AppRoutes.training('605'));
           errors.screen = 'a class pass paid in parts';
           router(tester).go(AppRoutes.membership);
@@ -259,12 +263,15 @@ void main() {
         }
 
         await visit(tester, errors, AppRoutes.payments);
-        final receipt = find.textContaining(RegExp('^${am.receiptNumberTitle('')}\\d'));
-        if (receipt.evaluate().isNotEmpty) {
+        // Everyone but a member without a plan has paid for something.
+        if (phone != '0955555555') {
           errors.screen = 'receipt';
-          await Scrollable.ensureVisible(tester.element(receipt.first), alignment: 0.5);
-          await tester.pumpAndSettle();
-          await tester.tap(receipt.first);
+          await tapInView(
+            tester,
+            find.descendant(of: find.byKey(const Key('payment-history')), matching: find.byType(PaidRow)).first,
+          );
+          expect(find.text(am.receiptTitle), findsWidgets);
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
           await tester.pumpAndSettle();
         }
         errors.expectNoOverflow();
