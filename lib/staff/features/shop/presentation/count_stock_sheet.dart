@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -91,16 +92,19 @@ class _CountStockSheetState extends ConsumerState<_CountStockSheet> {
       onSave: _save,
       error: _error,
       children: [
-        TextField(
-          key: const Key('stock-counted'),
-          controller: _counted,
-          autofocus: true,
-          enabled: !_saving,
-          maxLength: 6,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          onChanged: (_) => setState(() => _error = null),
-          decoration: InputDecoration(labelText: l10n.cashCounted, counterText: ''),
+        FieldLabel(
+          l10n.cashCounted,
+          child: TextField(
+            key: const Key('stock-counted'),
+            controller: _counted,
+            autofocus: true,
+            enabled: !_saving,
+            maxLength: 6,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: (_) => setState(() => _error = null),
+            decoration: InputDecoration(counterText: ''),
+          ),
         ),
         if (difference != null) ...[
           const SizedBox(height: 6),
@@ -108,17 +112,20 @@ class _CountStockSheetState extends ConsumerState<_CountStockSheet> {
             stockDifference(l10n, difference),
             key: const Key('stock-difference'),
             style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(color: difference == 0 ? CheckInResultView.letInColor : AppColors.danger),
+                ?.copyWith(color: difference == 0 ? CheckInResultView.letInColor : AppColors.attention),
           ),
         ],
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('stock-note'),
-          controller: _note,
-          enabled: !_saving,
-          maxLength: 200,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: l10n.cashNoteOptional, counterText: ''),
+        FieldLabel(
+          l10n.cashNoteOptional,
+          child: TextField(
+            key: const Key('stock-note'),
+            controller: _note,
+            enabled: !_saving,
+            maxLength: 200,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(counterText: ''),
+          ),
         ),
       ],
     );

@@ -19,10 +19,10 @@ void main() {
     expect(inside('hours-2', find.text('11 shifts · 88 h')), findsOneWidget);
     expect(inside('hours-2', find.text('1 shift')), findsOneWidget, reason: 'missed');
     await seek(tester, key('without-hours'));
-    expect(tester.widget<Text>(key('without-hours')).data, 'Demo Accountant, Demo Owner');
+    expect(textOf(tester, 'without-hours'), 'Demo Accountant, Demo Owner');
 
     await seekAndTap(tester, key('to-check-2'));
-    expect(tester.widget<ChoiceChip>(key('times-toCheck')).selected, isTrue);
+    expect(isSelected(tester, 'times-toCheck'), isTrue);
     expect(find.text('Tue, Oct 6 · ${hours(8, 16)}'), findsOneWidget);
     await tap(tester, find.text('Tue, Oct 6 · ${hours(8, 16)}'));
     expect(find.text('For the shift ${hours(8, 16)}'), findsOneWidget);
@@ -43,7 +43,7 @@ void main() {
     Navigator.of(tester.element(key('time-moments'))).pop();
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 5));
-    await tap(tester, find.byType(BackButton));
+    await tap(tester, find.byTooltip('Back'));
     expect(key('to-check-2'), findsNothing, reason: 'nothing left to check');
   });
 

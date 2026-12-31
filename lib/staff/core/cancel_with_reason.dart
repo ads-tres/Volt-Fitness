@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/design/tokens.dart';
+import '../../core/design/volt_icons.dart';
+import '../../core/design/widgets/controls.dart';
 import '../../core/errors/failure.dart';
 import '../../core/errors/failure_messages.dart';
 import '../../core/localization/l10n.dart';
@@ -90,7 +92,7 @@ class _CancelDialogState extends State<_CancelDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      icon: const Icon(Icons.cancel_outlined, color: AppColors.danger),
+      icon: const Icon(VoltIcons.closeCircle, color: AppColors.attention),
       title: Text(widget.title),
       scrollable: true,
       content: Column(
@@ -99,17 +101,15 @@ class _CancelDialogState extends State<_CancelDialog> {
         children: [
           Text(widget.body),
           const SizedBox(height: 16),
-          TextField(
-            key: Key('${widget.name}-reason'),
-            controller: _reason,
-            enabled: !_cancelling,
-            maxLength: 500,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: widget.reasonLabel,
-              counterText: '',
-              errorText: _error,
-              errorMaxLines: 3,
+          FieldLabel(
+            widget.reasonLabel,
+            child: TextField(
+              key: Key('${widget.name}-reason'),
+              controller: _reason,
+              enabled: !_cancelling,
+              maxLength: 500,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(counterText: '', errorText: _error, errorMaxLines: 3),
             ),
           ),
         ],
@@ -121,7 +121,7 @@ class _CancelDialogState extends State<_CancelDialog> {
         ),
         FilledButton(
           key: Key('confirm-${widget.name}'),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.attention),
           onPressed: _cancelling ? null : _cancel,
           child: Text(widget.confirmLabel),
         ),

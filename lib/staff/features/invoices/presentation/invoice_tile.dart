@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/end_row.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
@@ -35,23 +38,52 @@ class DeskInvoiceTile extends ConsumerWidget {
     final languageCode = ref.watch(languageCodeProvider);
     final dates = ref.watch(dateTextProvider);
     final owing = invoice.status.isOwing;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
+    final what = invoice.lines.map((line) => line.description).join(', ');
+    final day = switch (invoice.dueOn) {
+      final day? when owing => l10n.dueOn(dates.date(day)),
+      _ => dates.date(invoice.issuedOn),
+    };
+    return LineRow(
+      padding: const EdgeInsets.symmetric(vertical: 13),
       onTap: onTap,
-      title: Text('${invoice.number} · ${deskInvoiceStatusLabel(l10n, invoice)}'),
-      titleTextStyle: textTheme.bodyLarge?.copyWith(color: invoice.overdue ? AppColors.danger : null),
-      subtitle: Text(
-        [
-          if (showMember) invoice.memberName,
-          invoice.lines.map((line) => line.description).join(', '),
-          if (invoice.dueOn case final day? when owing) l10n.dueOn(dates.date(day)) else dates.date(invoice.issuedOn),
-        ].join('\n'),
-      ),
-      trailing: Text(
-        (owing ? invoice.balanceDue : invoice.total).format(languageCode),
-        style: textTheme.titleSmall?.copyWith(
-          decoration: invoice.status == DeskInvoiceStatus.cancelled ? TextDecoration.lineThrough : null,
-        ),
+      child: Row(
+        children: [
+          if (showMember) ...[Initials(name: invoice.memberName), const SizedBox(width: 14)],
+          Expanded(
+            child: EndRow(
+              start: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(showMember ? invoice.memberName : what, style: textTheme.titleSmall),
+                  Text([if (showMember) what, invoice.number, day].join(' · '), style: textTheme.bodySmall),
+                ],
+              ),
+              end: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    (owing ? invoice.balanceDue : invoice.total).format(languageCode),
+                    textAlign: TextAlign.end,
+                    style: textTheme.titleSmall?.copyWith(
+                      decoration: invoice.status == DeskInvoiceStatus.cancelled ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  StatusText(
+                    deskInvoiceStatusLabel(l10n, invoice),
+                    textAlign: TextAlign.end,
+                    color: invoice.overdue
+                        ? AppColors.attention
+                        : invoice.status == DeskInvoiceStatus.paid
+                        ? AppColors.success
+                        : AppColors.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

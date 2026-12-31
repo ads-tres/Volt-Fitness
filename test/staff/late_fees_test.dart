@@ -39,11 +39,11 @@ void main() {
     final fake = FakeFrontDesk(latency: Duration.zero, now: () => late);
     await openClass(tester, fake, 'Spinning');
     await giveUp(tester);
-    expect(find.text('Charge the late cancel fee: 50.00 ETB'), findsOneWidget);
+    expect(find.text('Charge the late cancel fee: 50 ETB'), findsOneWidget);
     expect(tester.widget<SwitchListTile>(charge).value, isTrue);
     await tester.tap(key('confirm-give-up'));
     await tester.pumpAndSettle();
-    expect(find.text("Meron Bekele's place is given up. They get an invoice for 50.00 ETB."), findsOneWidget);
+    expect(find.text("Meron Bekele's place is given up. They get an invoice for 50 ETB."), findsOneWidget);
     expect(fake.feesLeftOff, isEmpty);
 
     await tester.pageBack();
@@ -51,10 +51,9 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await choose(tester, 'Invoices');
-    await tester.tap(key('invoices-all'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, key('invoices-all'));
     await tapInView(tester, find.textContaining('Meron Bekele').first);
-    expect(find.text('Late cancel: Spinning'), findsOneWidget);
+    expect(inSheet(find.text('Late cancel: Spinning')), findsOneWidget);
     expect(find.text('Oct 14, 2026 · by itself'), findsOneWidget);
   });
 
@@ -66,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(key('confirm-give-up'));
     await tester.pumpAndSettle();
-    expect(find.text("Meron Bekele's place is given up. The fee of 50.00 ETB is left off."), findsOneWidget);
+    expect(find.text("Meron Bekele's place is given up. The fee of 50 ETB is left off."), findsOneWidget);
     expect(fake.feesLeftOff, ['Spinning: 5000']);
   });
 
@@ -93,7 +92,7 @@ void main() {
     await bringIntoView(tester, key('no-show-fee'));
     expect(
       find.text(
-        'Members marked as not coming are charged up to 100.00 ETB about an hour later, unless you mark that they came.',
+        'Members marked as not coming are charged up to 100 ETB about an hour later, unless you mark that they came.',
       ),
       findsOneWidget,
     );
@@ -122,12 +121,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await tapInView(tester, key('cancel-session-807'));
-    expect(find.text('Charge the late cancel fee: 150.00 ETB'), findsOneWidget);
+    expect(find.text('Charge the late cancel fee: 150 ETB'), findsOneWidget);
     await tester.tap(charge);
     await tester.pumpAndSettle();
     await tester.tap(key('confirm-session-change'));
     await tester.pumpAndSettle();
-    expect(find.text('Session cancelled. The fee of 150.00 ETB is left off.'), findsOneWidget);
+    expect(find.text('Session cancelled. The fee of 150 ETB is left off.'), findsOneWidget);
     expect(fake.feesLeftOff, ['Training with Sara Alemu: 15000']);
   });
 }

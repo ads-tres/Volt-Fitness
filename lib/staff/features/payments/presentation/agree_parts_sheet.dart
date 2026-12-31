@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -202,14 +203,17 @@ class _AgreePartsSheetState extends ConsumerState<AgreePartsSheet> {
               onTap: _saving ? null : () => _pickDay(index),
             ),
             const SizedBox(height: 8),
-            TextField(
-              key: Key('part-amount-${index + 1}'),
-              controller: _amounts[index],
-              enabled: !_saving,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
-              onChanged: (_) => setState(() => _error = null),
-              decoration: InputDecoration(labelText: l10n.payAmountLabel, suffixText: due.balanceDue.currency),
+            FieldLabel(
+              l10n.payAmountLabel,
+              child: TextField(
+                key: Key('part-amount-${index + 1}'),
+                controller: _amounts[index],
+                enabled: !_saving,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
+                onChanged: (_) => setState(() => _error = null),
+                decoration: InputDecoration(suffixText: due.balanceDue.unit(languageCode)),
+              ),
             ),
           ],
           const SizedBox(height: 12),
@@ -218,20 +222,18 @@ class _AgreePartsSheetState extends ConsumerState<AgreePartsSheet> {
             0 => l10n.deskPartsEven,
             > 0 => l10n.deskPartsUnder(Money(left, due.balanceDue.currency).format(languageCode)),
             _ => l10n.deskPartsOver(Money(-left, due.balanceDue.currency).format(languageCode)),
-          }, style: textTheme.titleSmall?.copyWith(color: left == 0 ? const Color(0xFF12805C) : AppColors.danger)),
+          }, style: textTheme.titleSmall?.copyWith(color: left == 0 ? const Color(0xFF12805C) : AppColors.attention)),
           const SizedBox(height: 16),
-          TextField(
-            key: const Key('parts-note'),
-            controller: _note,
-            enabled: !_saving,
-            maxLength: 500,
-            maxLines: null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: l10n.cashNote,
-              helperText: l10n.deskPartsNoteHelp,
-              helperMaxLines: 3,
-              counterText: '',
+          FieldLabel(
+            l10n.cashNote,
+            child: TextField(
+              key: const Key('parts-note'),
+              controller: _note,
+              enabled: !_saving,
+              maxLength: 500,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(helperText: l10n.deskPartsNoteHelp, helperMaxLines: 3, counterText: ''),
             ),
           ),
         ],

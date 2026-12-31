@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
 import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/design/widgets/surfaces.dart';
@@ -14,6 +15,7 @@ import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../shifts/data/rota_repository.dart';
 import '../../shifts/domain/rota.dart';
@@ -57,17 +59,15 @@ class PersonPayPage extends ConsumerWidget {
     final provider = personPayProvider((staffId: staffId, month: month));
     final loaded = ref.watch(provider);
     return Scaffold(
-      appBar: AppBar(title: Text(payMonthText(month, ref.watch(languageCodeProvider)))),
+      appBar: PageBar(title: payMonthText(month, ref.watch(languageCodeProvider))),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch (loaded) {
             // They left before the month, or their pay was stopped.
-            AsyncError(error: NotFoundFailure()) => [
-              Text(l10n.staffPayGone, style: Theme.of(context).textTheme.bodyMedium),
-            ],
+            AsyncError(error: NotFoundFailure()) => [EmptyNote(l10n.staffPayGone)],
             AsyncError(:final error) => [
               LoadFailedCard(
                 failure: error is Failure ? error : const UnexpectedFailure(),
@@ -120,39 +120,35 @@ class PersonPayPage extends ConsumerWidget {
         const SizedBox(height: 8),
         for (final warning in payWarnings(l10n, pay, languageCode)) PayWarning(text: warning),
         if (pay.clockOutsToCheck > 0 && ref.watch(rotaRightsProvider).sees)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: const Key('open-times'),
-              onPressed: () => unawaited(
-                context.push(
-                  StaffRoutes.staffTimes(
-                    staffId: pay.person.id,
-                    name: pay.person.name,
-                    month: month.toIso(),
-                    status: TimesFilter.toCheck.apiName,
-                  ),
+          SettingRow(
+            key: const Key('open-times'),
+            icon: VoltIcons.clock,
+            label: l10n.timesTitle,
+            onTap: () => unawaited(
+              context.push(
+                StaffRoutes.staffTimes(
+                  staffId: pay.person.id,
+                  name: pay.person.name,
+                  month: month.toIso(),
+                  status: TimesFilter.toCheck.apiName,
                 ),
               ),
-              child: Text(l10n.timesTitle),
             ),
           ),
       ],
-      const SizedBox(height: 12),
-      AppCard(
-        child: PayLines(
-          lines: inFull.lines,
-          sums: pay.sums,
-          netLabel: pay.status == PayStatus.paid ? l10n.staffPayPaid : l10n.staffPayToPay,
-          gymAdds: l10n.staffPayGymAdds,
-        ),
+      const SizedBox(height: 20),
+      PayLines(
+        lines: inFull.lines,
+        sums: pay.sums,
+        netLabel: pay.status == PayStatus.paid ? l10n.staffPayPaid : l10n.staffPayToPay,
+        gymAdds: l10n.staffPayGymAdds,
       ),
       if (notCounted.isNotEmpty) ...[
-        const SizedBox(height: 18),
-        Text(l10n.staffPaySuggested, style: textTheme.titleMedium),
-        Text(l10n.staffPaySuggestedHelp, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-        const SizedBox(height: 6),
-        AppCard(
+        const SizedBox(height: AppSpace.section),
+        SectionHeader(l10n.staffPaySuggested, space: 2),
+        Text(l10n.staffPaySuggestedHelp, style: textTheme.bodySmall),
+        const SizedBox(height: 10),
+        KeyedSubtree(
           child: Column(
             children: [
               for (final each in notCounted)
@@ -181,7 +177,7 @@ class PersonPayPage extends ConsumerWidget {
       if (isOpen && rights.isOwner) ...[
         const SizedBox(height: 20),
         if (pay.block case final block?)
-          PayWarning(text: payBlockText(l10n, block), color: AppColors.danger)
+          PayWarning(text: payBlockText(l10n, block), color: AppColors.attention)
         else
           PrimaryButton(
             key: const Key('approve-pay'),

@@ -7,9 +7,11 @@ import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
+import '../../../core/design/widgets/controls.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/localization/l10n.dart';
-import '../../../core/localization/language_menu.dart';
+import '../../../core/localization/language.dart';
 
 /// Shown after sign-in when the member's number belongs to several gyms,
 /// and from the profile to switch. Each gym is drawn in its own colours.
@@ -24,69 +26,38 @@ class SelectGymPage extends ConsumerWidget {
     if (session is! SignedIn) return const SizedBox.shrink();
 
     return Scaffold(
-      body: SoftBackground(
+      body: AppPage(
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
             children: [
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  if (context.canPop())
-                    HeaderButton(
-                      tooltip: l10n.back,
-                      onPressed: () => context.pop(),
-                      child: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-                    ),
-                  const Spacer(),
-                  const LanguageMenu(),
-                ],
-              ),
-              const SizedBox(height: 32),
-              const Align(alignment: Alignment.centerLeft, child: IconTile(icon: Icons.fitness_center_rounded, size: 56)),
-              const SizedBox(height: 24),
-              Text(l10n.selectGymTitle, style: textTheme.headlineMedium),
-              const SizedBox(height: 8),
+              // First after signing in, before there is a profile to set the
+              // language in.
+              if (!context.canPop()) ...[
+                const Align(alignment: AlignmentDirectional.centerEnd, child: LanguageSwitch()),
+                const SizedBox(height: 14),
+              ],
+              ScreenHeader(onBack: context.canPop() ? () => context.pop() : null, title: l10n.selectGymTitle),
+              const SizedBox(height: 14),
               Text(l10n.selectGymSubtitle, style: textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: 28),
+              const SizedBox(height: 10),
               for (final organization in session.profile.organizations)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: AppCard(
-                    onTap: () async {
-                      await ref.read(sessionControllerProvider.notifier).selectOrganization(organization.id);
-                      if (context.mounted) context.go(AppRoutes.home);
-                    },
-                    child: Row(
-                      children: [
-                        GymAvatar(brand: Brand.of(organization), size: 52, round: true),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(organization.name, style: textTheme.titleMedium),
-                              if (organization.paused || organization.closed)
-                                Text(
-                                  organization.closed ? l10n.gymClosedTag : l10n.gymPausedTag,
-                                  style: textTheme.labelMedium?.copyWith(color: AppColors.danger),
-                                ),
-                              if (organization.branding.contactPhone case final phone?)
-                                Text(phone, style: textTheme.bodySmall),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          organization.id == session.organizationId
-                              ? Icons.check_circle_rounded
-                              : Icons.chevron_right_rounded,
-                          color: organization.id == session.organizationId
-                              ? Brand.of(organization).primary
-                              : AppColors.textTertiary,
-                        ),
-                      ],
-                    ),
-                  ),
+                OpenRow(
+                  leading: GymAvatar(brand: Brand.of(organization), size: 48),
+                  title: organization.name,
+                  subtitle: organization.closed
+                      ? l10n.gymClosedTag
+                      : organization.paused
+                      ? l10n.gymPausedTag
+                      : organization.branding.contactPhone,
+                  subtitleColor: organization.paused || organization.closed ? AppColors.attention : null,
+                  trailing: organization.id == session.organizationId
+                      ? const Icon(VoltIcons.check, size: 20, color: AppColors.success)
+                      : null,
+                  onTap: () async {
+                    await ref.read(sessionControllerProvider.notifier).selectOrganization(organization.id);
+                    if (context.mounted) context.go(AppRoutes.home);
+                  },
                 ),
             ],
           ),

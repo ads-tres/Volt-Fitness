@@ -42,7 +42,7 @@ void main() {
 
     await tapInView(tester, find.byKey(const Key('agree-parts')));
     expect(find.text('Abebe Kebede pays in parts'), findsOneWidget);
-    expect(find.textContaining('Still owed for Monthly: 1,000.00 ETB.'), findsOneWidget);
+    expect(find.textContaining('Still owed for Monthly: 1,000 ETB.'), findsOneWidget);
     expect(find.textContaining('at most'), findsNothing, reason: 'owners may go past the limits');
     // 500 is paid already, so one part would do.
     expect(find.byKey(const Key('part-day-2')), findsNothing);
@@ -55,13 +55,13 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('part-amount-1')), '400');
     await tester.pump();
-    expect(text(tester, 'parts-sum'), '66.00 ETB more than is owed.');
+    expect(text(tester, 'parts-sum'), '66 ETB more than is owed.');
     await tester.enterText(find.byKey(const Key('part-amount-2')), '');
     await tester.pump();
     expect(text(tester, 'parts-sum'), 'Fill in every amount.');
     await tester.enterText(find.byKey(const Key('part-amount-2')), '200');
     await tester.pump();
-    expect(text(tester, 'parts-sum'), '67.00 ETB still to share out.');
+    expect(text(tester, 'parts-sum'), '67 ETB still to share out.');
     await tapInView(tester, find.byKey(const Key('save-parts')));
     expect(find.text('Abebe Kebede pays in parts'), findsOneWidget, reason: 'nothing is agreed until it adds up');
     await tester.enterText(find.byKey(const Key('part-amount-2')), '267');
@@ -82,13 +82,13 @@ void main() {
     expect(find.text('Agreed by Demo Owner, Oct 14, 2026\nAfter payday'), findsOneWidget);
     expect(find.text('Change parts'), findsOneWidget);
     expect(text(tester, 'pay-amount'), '400.00');
-    expect(find.text('Up to 1,000.00 ETB is due'), findsOneWidget);
+    expect(find.text('Up to 1,000 ETB is due'), findsOneWidget);
 
     await tapInView(tester, find.text('Record payment'));
     final row = find.byKey(const Key('membership-row-101'));
     await bringIntoView(tester, row);
     expect(
-      find.descendant(of: row, matching: find.textContaining('Next part 267.00 ETB, due Oct 29, 2026')),
+      find.descendant(of: row, matching: find.textContaining('Next part 267 ETB, due Oct 29, 2026')),
       findsOneWidget,
     );
   });
@@ -99,7 +99,7 @@ void main() {
     await openMember(tester, 'Meron Bekele');
     final pass = find.byKey(const Key('class-pass-51'));
     await bringIntoView(tester, pass);
-    const late = 'Late with 300.00 ETB for 5 classes, due Oct 11, 2026';
+    const late = 'Late with 300 ETB for 5 classes, due Oct 11, 2026';
     expect(find.descendant(of: pass, matching: find.textContaining(late)), findsOneWidget);
 
     await tapInView(tester, pass);
@@ -199,7 +199,7 @@ void main() {
     await tester.tap(find.text('Check in'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('check-in-result')), findsOneWidget);
-    expect(find.text('Late with 300.00 ETB for 5 classes, due Oct 11, 2026'), findsOneWidget);
+    expect(find.text('Late with 300 ETB for 5 classes, due Oct 11, 2026'), findsOneWidget);
     await tester.tap(find.byKey(const Key('result-take-payment')));
     await tester.pumpAndSettle();
     expect(text(tester, 'pay-amount'), '300.00', reason: 'the late class pass is chosen');
@@ -213,6 +213,6 @@ void main() {
     await tester.tap(find.text('Numbers'));
     await tester.pumpAndSettle();
     await bringIntoView(tester, find.text('1 sale with a late part'));
-    expect(find.text('300.00 ETB'), findsWidgets);
+    expect(find.text('300 ETB'), findsWidgets);
   });
 }

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
@@ -157,11 +159,12 @@ class _WeekFormState extends ConsumerState<_WeekForm> {
         ],
         Align(
           alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
+          child: PrimaryButton(
             key: const Key('add-hours'),
+            label: l10n.deskHoursAdd,
+            icon: VoltIcons.plus,
+            tone: ButtonTone.quiet,
             onPressed: _saving ? null : () => _add(branches),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: Text(l10n.deskHoursAdd),
           ),
         ),
         const SizedBox(height: 12),

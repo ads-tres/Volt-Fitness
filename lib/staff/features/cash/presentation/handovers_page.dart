@@ -5,12 +5,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../data/drawer_repository.dart';
 import '../domain/drawer.dart';
@@ -50,12 +54,12 @@ class _HandoversPageState extends ConsumerState<HandoversPage> {
     final handovers = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.cashHandovers)),
+      appBar: PageBar(title: l10n.cashHandovers),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             Wrap(
               spacing: 8,
@@ -77,28 +81,27 @@ class _HandoversPageState extends ConsumerState<HandoversPage> {
             ),
             const SizedBox(height: 8),
             if (handovers.items.isEmpty && !handovers.isLoading && handovers.failure == null)
-              Text(l10n.cashHandoversNone, style: textTheme.bodyMedium),
+              EmptyNote(l10n.cashHandoversNone),
             for (final handover in handovers.items)
-              ListTile(
-                key: Key('handover-${handover.id}'),
-                contentPadding: EdgeInsets.zero,
-                onTap: () => unawaited(context.push(StaffRoutes.cashHandover(handover.id))),
-                leading: Icon(
-                  handover.to == null ? Icons.account_balance_rounded : Icons.swap_horiz_rounded,
-                  color: AppColors.textSecondary,
-                ),
-                title: Text('${handover.from.name} → ${handover.to?.name ?? l10n.cashToTheBank}'),
-                subtitle: Text(
-                  [
-                    '${handover.branchName} · ${handoverMoment(dates, handover.handedAt)}',
-                    handoverStatusName(l10n, handover),
-                  ].join('\n'),
-                ),
-                trailing: Text(
-                  handover.amount.format(languageCode),
-                  style: textTheme.titleSmall?.copyWith(
-                    color: handover.isLate && handover.status == HandoverStatus.waiting ? AppColors.danger : null,
-                    decoration: handover.status == HandoverStatus.cancelled ? TextDecoration.lineThrough : null,
+              TileLine(
+                child: ListTile(
+                  key: Key('handover-${handover.id}'),
+                  contentPadding: EdgeInsets.zero,
+                  onTap: () => unawaited(context.push(StaffRoutes.cashHandover(handover.id))),
+                  leading: Icon(handover.to == null ? VoltIcons.bank : VoltIcons.swap, color: AppColors.textSecondary),
+                  title: Text('${handover.from.name} → ${handover.to?.name ?? l10n.cashToTheBank}'),
+                  subtitle: Text(
+                    [
+                      '${handover.branchName} · ${handoverMoment(dates, handover.handedAt)}',
+                      handoverStatusName(l10n, handover),
+                    ].join('\n'),
+                  ),
+                  trailing: Text(
+                    handover.amount.format(languageCode),
+                    style: textTheme.titleSmall?.copyWith(
+                      color: handover.isLate && handover.status == HandoverStatus.waiting ? AppColors.attention : null,
+                      decoration: handover.status == HandoverStatus.cancelled ? TextDecoration.lineThrough : null,
+                    ),
                   ),
                 ),
               ),

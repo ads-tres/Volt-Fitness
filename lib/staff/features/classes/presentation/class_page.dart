@@ -6,7 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/dial.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -17,6 +21,7 @@ import '../../../app/staff_routes.dart';
 import '../../../core/branch_rules.dart';
 import '../../../core/cancel_booked.dart';
 import '../../../core/cancel_with_reason.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../data/desk_classes_repository.dart';
@@ -157,12 +162,12 @@ class _ClassPageState extends ConsumerState<ClassPage> {
       if (next case AsyncData(:final value)) _watchForStart(value);
     });
     return Scaffold(
-      appBar: AppBar(title: Text(groupClass.value?.name ?? l10n.deskClassTitle)),
+      appBar: PageBar(title: groupClass.value?.name ?? l10n.deskClassTitle),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch (groupClass) {
             AsyncData(:final value) => _content(value),
             AsyncError(:final error) => [
@@ -191,54 +196,87 @@ class _ClassPageState extends ConsumerState<ClassPage> {
     final noShowFee = groupClass.branchId == null || !mayRun || !started || taken.isEmpty
         ? null
         : ref.watch(branchRulesProvider(groupClass.branchId!)).value?.classNoShowFee;
+    final came = groupClass.count(DeskPlaceStatus.attended);
+    final marking = started && taken.isNotEmpty && !groupClass.cancelled;
     return [
-      Text(
-        l10n.sessionWhen(
-          dates.weekdayDate(groupClass.startsAt.date),
-          dates.time(groupClass.startsAt.wallClock),
-          groupClass.minutes,
-        ),
-        style: textTheme.titleMedium,
+      Row(
+        children: [
+          Dial(
+            size: 96,
+            // Who is on it before it starts, then who of them came.
+            total: marking ? taken.length : groupClass.capacity,
+            left: groupClass.cancelled ? 0 : (marking ? came : groupClass.booked),
+            color: marking ? AppColors.success : AppColors.ink,
+            child: ExcludeSemantics(child: DialNumber('${marking ? came : groupClass.booked}', size: 28)),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (groupClass.cancelled)
+                  Text(
+                    switch (groupClass.cancelReason) {
+                      final reason? => l10n.deskClassCancelledBecause(reason),
+                      null => l10n.memberStatusCancelled,
+                    },
+                    key: const Key('class-cancelled'),
+                    style: textTheme.titleSmall?.copyWith(color: AppColors.attention),
+                  )
+                else
+                  Text(
+                    marking ? l10n.deskClassCameCount(came, taken.length) : deskClassPlaces(context, groupClass),
+                    key: const Key('class-places'),
+                    style: textTheme.titleMedium,
+                  ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.sessionWhen(
+                    dates.weekdayDate(groupClass.startsAt.date),
+                    dates.time(groupClass.startsAt.wallClock),
+                    groupClass.minutes,
+                  ),
+                  style: textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    if (groupClass.trainerName case final trainer?)
+                      l10n.trainingWith(trainer)
+                    else
+                      l10n.deskClassNoTrainer,
+                    ?groupClass.room,
+                    groupClass.branchName,
+                  ].join(' · '),
+                  style: textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height: 4),
-      Text(
-        [
-          if (groupClass.trainerName case final trainer?) l10n.trainingWith(trainer) else l10n.deskClassNoTrainer,
-          ?groupClass.room,
-          groupClass.branchName,
-        ].join(' · '),
-        style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-      ),
-      const SizedBox(height: 8),
-      if (groupClass.cancelled)
-        Text(
-          switch (groupClass.cancelReason) {
-            final reason? => l10n.deskClassCancelledBecause(reason),
-            null => l10n.memberStatusCancelled,
-          },
-          key: const Key('class-cancelled'),
-          style: textTheme.titleSmall?.copyWith(color: AppColors.danger),
-        )
-      else
-        Text(
-          key: const Key('class-places'),
-          started && taken.isNotEmpty
-              ? l10n.deskClassCameCount(groupClass.count(DeskPlaceStatus.attended), taken.length)
-              : deskClassPlaces(context, groupClass),
-          style: textTheme.titleSmall,
-        ),
       if (mayRun && !started) ...[
-        const SizedBox(height: 16),
-        FilledButton.icon(
+        const SizedBox(height: 18),
+        PrimaryButton(
           key: const Key('book-member'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          label: l10n.deskClassBookMember,
+          icon: VoltIcons.plus,
+          tone: ButtonTone.second,
           onPressed: _busy == null ? () => _book(groupClass) : null,
-          icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-          label: Text(l10n.deskClassBookMember),
+        ),
+      ],
+      if (mayRun && started && notMarked > 0) ...[
+        const SizedBox(height: 18),
+        PrimaryButton(
+          key: const Key('mark-rest'),
+          label: l10n.deskClassMarkRest,
+          tone: ButtonTone.quiet,
+          compact: true,
+          onPressed: _busy == null ? () => _change(0, (notifier) => notifier.markRestNoShow()) : null,
         ),
       ],
       _Heading(l10n.deskClassMembers),
-      if (taken.isEmpty) Text(l10n.deskClassNobody, style: textTheme.bodyMedium),
+      if (taken.isEmpty) EmptyNote(l10n.deskClassNobody),
       for (final place in taken)
         _PlaceTile(
           key: Key('place-${place.id}'),
@@ -253,17 +291,8 @@ class _ClassPageState extends ConsumerState<ClassPage> {
         ),
       if (mayRun && !started && taken.isNotEmpty)
         Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(l10n.deskClassMarkHint, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-        ),
-      if (mayRun && started && notMarked > 0)
-        Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: OutlinedButton(
-            key: const Key('mark-rest'),
-            onPressed: _busy == null ? () => _change(0, (notifier) => notifier.markRestNoShow()) : null,
-            child: Text(l10n.deskClassMarkRest),
-          ),
+          child: Text(l10n.deskClassMarkHint, style: textTheme.bodySmall),
         ),
       if (noShowFee != null)
         Padding(
@@ -271,7 +300,7 @@ class _ClassPageState extends ConsumerState<ClassPage> {
           child: Text(
             l10n.deskClassNoShowFee(noShowFee.format(l10n.localeName)),
             key: const Key('no-show-fee'),
-            style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+            style: textTheme.bodySmall,
           ),
         ),
       if (waitingList.isNotEmpty) ...[
@@ -286,13 +315,12 @@ class _ClassPageState extends ConsumerState<ClassPage> {
           ),
       ],
       if (roles.mayCancel && !started && !groupClass.cancelled) ...[
-        const SizedBox(height: 24),
-        TextButton.icon(
+        const SizedBox(height: 28),
+        PrimaryButton(
           key: const Key('cancel-class'),
-          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          label: l10n.deskCancelClass,
+          tone: ButtonTone.quiet,
           onPressed: _busy == null ? _cancel : null,
-          icon: const Icon(Icons.cancel_outlined, size: 18),
-          label: Text(l10n.deskCancelClass),
         ),
       ],
     ];
@@ -306,8 +334,8 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 24, bottom: 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    padding: const EdgeInsets.only(top: AppSpace.section),
+    child: SectionHeader(text, space: 4),
   );
 }
 
@@ -339,59 +367,74 @@ class _PlaceTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final came = place.status == DeskPlaceStatus.attended;
     final noShow = place.status == DeskPlaceStatus.noShow;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
+    final (state, color) = came
+        ? (l10n.deskClassCame, AppColors.success)
+        : noShow
+        ? (l10n.deskClassNoShow, AppColors.attention)
+        : (l10n.deskClassNotMarked, AppColors.textSecondary);
+
+    Widget mark(String name, {required bool as, required bool chosen}) => Semantics(
+      selected: chosen,
+      child: RoundButton(
+        key: Key('$name-${place.id}'),
+        icon: as ? VoltIcons.check : VoltIcons.close,
+        tooltip: as ? l10n.deskClassCame : l10n.deskClassNoShow,
+        background: chosen ? (as ? AppColors.success : AppColors.attention) : AppColors.press,
+        color: chosen ? Colors.white : AppColors.ink,
+        // The chosen one stays in its colour, and does nothing.
+        onPressed: chosen ? () {} : (onMark == null ? null : () => onMark!(as)),
+      ),
+    );
+
+    return LineRow(
+      padding: const EdgeInsets.symmetric(vertical: 11),
       onTap: () => unawaited(context.push(StaffRoutes.member(place.memberId))),
-      title: Text(position == null ? place.memberName : '$position. ${place.memberName}'),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text([EthiopianPhone.format(place.memberPhone), if (place.inTheApp) l10n.deskClassInTheApp].join(' · ')),
-          if (showMark && onMark == null && !busy)
-            Text(
-              came
-                  ? l10n.deskClassCame
-                  : noShow
-                  ? l10n.deskClassNoShow
-                  : l10n.deskClassNotMarked,
-              style: textTheme.labelLarge,
-            )
-          else if (showMark)
-            Wrap(
-              spacing: 8,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ChoiceChip(
-                  key: Key('came-${place.id}'),
-                  label: Text(l10n.deskClassCame),
-                  selected: came,
-                  onSelected: onMark == null || came ? null : (_) => onMark!(true),
+                Text(
+                  position == null ? place.memberName : '$position. ${place.memberName}',
+                  style: textTheme.titleSmall,
                 ),
-                ChoiceChip(
-                  key: Key('no-show-${place.id}'),
-                  label: Text(l10n.deskClassNoShow),
-                  selected: noShow,
-                  onSelected: onMark == null || noShow ? null : (_) => onMark!(false),
-                ),
+                if (showMark)
+                  Text(state, style: textTheme.labelMedium?.copyWith(color: color))
+                else
+                  Text(
+                    [EthiopianPhone.format(place.memberPhone), if (place.inTheApp) l10n.deskClassInTheApp].join(' · '),
+                    style: textTheme.bodySmall,
+                  ),
               ],
             ),
-        ],
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (busy) const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-          IconButton(
-            tooltip: l10n.numbersCall(EthiopianPhone.format(place.memberPhone)),
-            onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: place.memberPhone))),
-            icon: const Icon(Icons.phone_rounded, size: 20),
           ),
-          if (onGiveUp != null)
-            IconButton(
-              key: Key('give-up-${place.id}'),
-              tooltip: position == null ? l10n.deskClassGiveUp : l10n.deskClassTakeOffList,
-              onPressed: onGiveUp,
-              icon: const Icon(Icons.close_rounded, size: 20),
+          const SizedBox(width: 12),
+          if (busy)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+            )
+          else if (showMark && (onMark != null || came || noShow)) ...[
+            if (onMark != null || noShow) mark('no-show', as: false, chosen: noShow),
+            const SizedBox(width: 12),
+            if (onMark != null || came) mark('came', as: true, chosen: came),
+          ] else ...[
+            RoundButton(
+              icon: VoltIcons.call,
+              tooltip: l10n.numbersCall(EthiopianPhone.format(place.memberPhone)),
+              onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: place.memberPhone))),
             ),
+            if (onGiveUp != null) ...[
+              const SizedBox(width: 10),
+              RoundButton(
+                key: Key('give-up-${place.id}'),
+                icon: VoltIcons.close,
+                tooltip: position == null ? l10n.deskClassGiveUp : l10n.deskClassTakeOffList,
+                onPressed: onGiveUp,
+              ),
+            ],
+          ],
         ],
       ),
     );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
 import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
@@ -15,17 +16,13 @@ import '../../gym/data/branches_repository.dart';
 import '../data/trainers_repository.dart';
 import '../domain/desk_training.dart';
 import 'trainer_hours_page.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// Sets the hours [trainer] works every week, from those they have now in
 /// [week]. True once saved.
 Future<bool> showSetHoursSheet(BuildContext context, DeskTrainer trainer, List<TrainerWindow> week) async {
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
+  final saved = await showAppSheet<bool>(
+    context,
     builder: (context) => _SetHoursSheet(trainer: trainer, week: week),
   );
   return saved ?? false;
@@ -114,44 +111,38 @@ class _SetHoursSheetState extends ConsumerState<_SetHoursSheet> {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final languageCode = ref.watch(languageCodeProvider);
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.paddingOf(context).bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l10n.deskSetHoursTitle(widget.trainer.name), style: textTheme.titleLarge),
-          const SizedBox(height: 6),
-          Text(l10n.deskSetHoursBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          const SizedBox(height: 8),
-          for (var weekday = 1; weekday <= 7; weekday++) ...[
-            Row(
-              children: [
-                Expanded(child: Text(weekdayName(languageCode, weekday), style: textTheme.titleSmall)),
-                IconButton(
-                  key: Key('add-hours-$weekday'),
-                  tooltip: l10n.deskHoursAdd,
-                  onPressed: _saving ? null : () => _add(weekday),
-                  icon: const Icon(Icons.add_rounded),
-                ),
-              ],
-            ),
-            for (final (index, window) in _week.indexed)
-              if (window.weekday == weekday) _window(index, window),
-            const Divider(height: 1, color: AppColors.line),
-          ],
-          if (_error case final error?) ...[
-            const SizedBox(height: 12),
-            Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-          ],
-          const SizedBox(height: 20),
-          PrimaryButton(
-            key: const Key('save-hours'),
-            label: l10n.deskHoursSave,
-            isLoading: _saving,
-            onPressed: _saving ? null : _save,
+    return SheetFrame(
+      title: l10n.deskSetHoursTitle(widget.trainer.name),
+      body: l10n.deskSetHoursBody,
+      children: [
+        for (var weekday = 1; weekday <= 7; weekday++) ...[
+          Row(
+            children: [
+              Expanded(child: Text(weekdayName(languageCode, weekday), style: textTheme.titleSmall)),
+              IconButton(
+                key: Key('add-hours-$weekday'),
+                tooltip: l10n.deskHoursAdd,
+                onPressed: _saving ? null : () => _add(weekday),
+                icon: const Icon(VoltIcons.plus),
+              ),
+            ],
           ),
+          for (final (index, window) in _week.indexed)
+            if (window.weekday == weekday) _window(index, window),
+          const Divider(height: 1, color: AppColors.line),
         ],
-      ),
+        if (_error case final error?) ...[
+          const SizedBox(height: 12),
+          Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
+        ],
+        const SizedBox(height: 20),
+        PrimaryButton(
+          key: const Key('save-hours'),
+          label: l10n.deskHoursSave,
+          isLoading: _saving,
+          onPressed: _saving ? null : _save,
+        ),
+      ],
     );
   }
 
@@ -160,21 +151,23 @@ class _SetHoursSheetState extends ConsumerState<_SetHoursSheet> {
     final dates = ref.watch(dateTextProvider);
 
     /// Every half hour from [first], and [value] when it is between two.
-    Widget time(String key, String label, String value, int first, void Function(String) onChanged) =>
-        DropdownButtonFormField<String>(
-          key: Key('$key-$index-$value'),
-          initialValue: value,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: label),
-          items: [
-            for (final minutes in <int>{
-              for (var minutes = first; minutes <= _latest; minutes += 30) minutes,
-              _minutesOf(value),
-            }.toList()..sort())
-              DropdownMenuItem(value: _timeOf(minutes), child: Text(windowTime(dates, _timeOf(minutes)))),
-          ],
-          onChanged: _saving ? null : (chosen) => onChanged(chosen!),
-        );
+    Widget time(String key, String label, String value, int first, void Function(String) onChanged) => FieldLabel(
+      label,
+      child: DropdownButtonFormField<String>(
+        key: Key('$key-$index-$value'),
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(),
+        items: [
+          for (final minutes in <int>{
+            for (var minutes = first; minutes <= _latest; minutes += 30) minutes,
+            _minutesOf(value),
+          }.toList()..sort())
+            DropdownMenuItem(value: _timeOf(minutes), child: Text(windowTime(dates, _timeOf(minutes)))),
+        ],
+        onChanged: _saving ? null : (chosen) => onChanged(chosen!),
+      ),
+    );
 
     final branches = [
       ...widget.trainer.branches ??
@@ -208,19 +201,22 @@ class _SetHoursSheetState extends ConsumerState<_SetHoursSheet> {
                 key: Key('remove-hours-$index'),
                 tooltip: l10n.deskHoursRemove,
                 onPressed: _saving ? null : () => setState(() => _week.removeAt(index)),
-                icon: const Icon(Icons.close_rounded, size: 20),
+                icon: const Icon(VoltIcons.close, size: 20),
               ),
             ],
           ),
           if (branches.length > 1 && branches.any((branch) => branch.id == window.branchId)) ...[
             const SizedBox(height: 8),
-            DropdownButtonFormField<int>(
-              key: Key('hours-branch-$index-${window.branchId}'),
-              initialValue: window.branchId,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.invoiceBranch),
-              items: [for (final branch in branches) DropdownMenuItem(value: branch.id, child: Text(branch.name))],
-              onChanged: _saving ? null : (branchId) => _change(index, branchId: branchId),
+            FieldLabel(
+              l10n.invoiceBranch,
+              child: DropdownButtonFormField<int>(
+                key: Key('hours-branch-$index-${window.branchId}'),
+                initialValue: window.branchId,
+                isExpanded: true,
+                decoration: InputDecoration(),
+                items: [for (final branch in branches) DropdownMenuItem(value: branch.id, child: Text(branch.name))],
+                onChanged: _saving ? null : (branchId) => _change(index, branchId: branchId),
+              ),
             ),
           ],
         ],

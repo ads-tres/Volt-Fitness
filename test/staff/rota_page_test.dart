@@ -77,7 +77,7 @@ void main() {
     await choose(tester, 'Rota');
     expect(key('this-week'), findsNothing);
     var weeks = 0;
-    while (tester.widget<IconButton>(key('week-after')).onPressed != null) {
+    while (canTap(tester, 'week-after')) {
       await tap(tester, key('week-after'));
       weeks++;
     }
@@ -235,11 +235,11 @@ void main() {
     expect(key('set-week'), findsNothing);
     expect(keyLike('change-'), findsNothing);
     await tap(tester, key('open-trainer-hours'));
-    expect(tester.widget<ChoiceChip>(key('trainer-4')).selected, isTrue);
+    expect(isSelected(tester, 'trainer-4'), isTrue);
     await tapInView(tester, find.text('Set hours'));
     await tapInView(tester, keyLike('remove-hours-').last);
     await tapInView(tester, key('save-hours'));
-    await tap(tester, find.byType(BackButton));
+    await tap(tester, find.byTooltip('Back'));
     await seek(tester, find.text('Trainer · 40 h in the week'));
     expect(find.text('Trainer · 40 h in the week'), findsOneWidget, reason: 'without Saturday morning');
   });

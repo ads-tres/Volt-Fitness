@@ -296,7 +296,7 @@ class _QuoteSummary extends ConsumerWidget {
         if (quote.credit.amountMinor > 0) row(l10n.deskChangeCredit, '− ${format(quote.credit)}'),
         row(l10n.deskChangeToPay, format(quote.toPay), strong: true),
         if (quote.toGiveBack.amountMinor > 0)
-          row(l10n.deskChangeToGiveBack, format(quote.toGiveBack), strong: true, color: AppColors.danger),
+          row(l10n.deskChangeToGiveBack, format(quote.toGiveBack), strong: true, color: AppColors.attention),
         if (quote.stillOwed.amountMinor > 0) row(l10n.deskChangeStillOwed(oldPlanName), format(quote.stillOwed)),
         for (final note in [
           if (quote.membershipsMoved > 0) l10n.deskChangeQueued(quote.membershipsMoved),
@@ -312,7 +312,7 @@ class _QuoteSummary extends ConsumerWidget {
         if (!quote.mayMake)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(l10n.deskChangeNeedsManager, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
+            child: Text(l10n.deskChangeNeedsManager, style: textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
           ),
       ],
     );

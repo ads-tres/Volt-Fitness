@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -112,13 +113,16 @@ class _DeliverySheetState extends ConsumerState<_DeliverySheet> {
               ],
             ),
           ),
-        TextField(
-          key: const Key('delivery-note'),
-          controller: _note,
-          enabled: !_saving,
-          maxLength: 200,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: l10n.shopReceiveNote, counterText: ''),
+        FieldLabel(
+          l10n.shopReceiveNote,
+          child: TextField(
+            key: const Key('delivery-note'),
+            controller: _note,
+            enabled: !_saving,
+            maxLength: 200,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(counterText: ''),
+          ),
         ),
       ],
     );

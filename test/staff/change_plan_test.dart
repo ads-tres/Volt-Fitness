@@ -52,8 +52,8 @@ void main() {
     expect(inQuote('Monthly not used'), findsOneWidget);
     expect(inQuote('19 of 31 days'), findsOneWidget);
     expect(inQuote('Oct 14, 2026 – Jan 13, 2027'), findsOneWidget);
-    expect(inQuote('− 919.00 ETB'), findsOneWidget);
-    expect(inQuote('3,081.00 ETB'), findsOneWidget);
+    expect(inQuote('− 919 ETB'), findsOneWidget);
+    expect(inQuote('3,081 ETB'), findsOneWidget);
     expect(inQuote('To give back'), findsNothing);
 
     // The sum follows the price.
@@ -63,16 +63,16 @@ void main() {
     expect(mayChange(tester), isFalse);
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
-    expect(inQuote('2,681.00 ETB'), findsOneWidget);
+    expect(inQuote('2,681 ETB'), findsOneWidget);
 
     await tapInView(tester, find.byKey(const Key('save-plan-change')));
     expect(find.text('Changed to 3 months, until Jan 13, 2027.'), findsOneWidget);
-    expect(find.text('Up to 2,681.00 ETB is due'), findsOneWidget);
+    expect(find.text('Up to 2,681 ETB is due'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await bringIntoView(tester, find.text('Monthly · Changed to 3 months'));
-    expect(find.textContaining('Not used: 919.00 ETB'), findsOneWidget);
-    expect(find.text('3 months · Active'), findsOneWidget);
+    await bringIntoView(tester, find.text('Changed to 3 months'));
+    expect(find.textContaining('Not used: 919 ETB'), findsOneWidget);
+    expect(onRowOf('3 months', find.text('Active')), findsOneWidget);
     expect(find.textContaining('Changed from Monthly'), findsOneWidget);
   });
 
@@ -94,7 +94,7 @@ void main() {
     await openChange(tester, 'Meron Bekele', 104);
     await tapInView(tester, find.byKey(const Key('change-to-2')));
     expect(inQuote('To give back'), findsOneWidget);
-    expect(inQuote('609.00 ETB'), findsOneWidget);
+    expect(inQuote('609 ETB'), findsOneWidget);
     expect(inQuote('Not in the new plan, so these places are cancelled:'), findsOneWidget);
     expect(find.textContaining('· Spinning, Sat, Oct 17'), findsOneWidget);
     await tapInView(tester, find.byKey(const Key('save-plan-change')));
@@ -113,7 +113,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('give-back-amount')), '609');
     await tester.pumpAndSettle();
     await tapInView(tester, find.byKey(const Key('save-give-back')));
-    expect(find.textContaining('609.00 ETB given back · receipt 102'), findsOneWidget);
+    expect(find.textContaining('609 ETB given back · receipt 102'), findsOneWidget);
     expect(find.byKey(const Key('give-back-104')), findsNothing);
   });
 
@@ -155,7 +155,8 @@ void main() {
     );
     await openScanner(tester);
     await openMember(tester, 'Hana Girma');
-    expect(find.text('Active · Monthly'), findsOneWidget);
+    expect(textOf(tester, 'member-status'), 'Active');
+    expect(find.textContaining('Monthly · until'), findsOneWidget);
   });
 }
 

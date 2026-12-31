@@ -1,10 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/dial.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
+import '../../../../core/time/date_text.dart';
 import '../../gym/data/branches_repository.dart';
 import '../domain/shifts.dart';
+import '../domain/requests.dart';
 import 'shift_text.dart';
 
 /// A month or week with the ones before and after it, on buttons with the
@@ -32,21 +37,11 @@ class PeriodSwitcher extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      IconButton(
-        key: Key('$name-before'),
-        tooltip: beforeTooltip,
-        onPressed: onBefore,
-        icon: const Icon(Icons.chevron_left_rounded),
-      ),
+      RoundButton(key: Key('$name-before'), icon: VoltIcons.back, tooltip: beforeTooltip, onPressed: onBefore),
       Expanded(
         child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleSmall),
       ),
-      IconButton(
-        key: Key('$name-after'),
-        tooltip: afterTooltip,
-        onPressed: onAfter,
-        icon: const Icon(Icons.chevron_right_rounded),
-      ),
+      RoundButton(key: Key('$name-after'), icon: VoltIcons.forward, tooltip: afterTooltip, onPressed: onAfter),
     ],
   );
 }
@@ -54,30 +49,26 @@ class PeriodSwitcher extends StatelessWidget {
 /// One of the branches they work at, or all of them, which is null. Nothing
 /// where there is just one.
 class BranchChoice extends ConsumerWidget {
-  const BranchChoice({super.key, required this.selected, required this.onSelected});
+  const BranchChoice({super.key, required this.selected, required this.onSelected, this.name = 'branch'});
 
   final int? selected;
   final ValueChanged<int?> onSelected;
+
+  /// Keys each `{name}-{id}`, and all of them `{name}-all`.
+  final String name;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branches = ref.watch(deskBranchesProvider).value ?? const [];
     if (branches.length < 2) return const SizedBox.shrink();
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      children: [
-        for (final (id, name) in [
-          (null, context.l10n.numbersAllBranches),
-          for (final branch in branches) (branch.id, branch.name),
-        ])
-          ChoiceChip(
-            key: Key('branch-${id ?? 'all'}'),
-            label: Text(name),
-            selected: selected == id,
-            onSelected: (_) => onSelected(id),
-          ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SegmentBar<Object>(
+        name: name,
+        options: [('all', context.l10n.cashAll), for (final branch in branches) (branch.id, branch.name)],
+        selected: selected ?? 'all',
+        onSelected: (id) => onSelected(id is int ? id : null),
+      ),
     );
   }
 }
@@ -91,11 +82,10 @@ class HoursFigures extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
     String times(int count, int minutes) => [l10n.hoursTimes(count), durationText(l10n, minutes)].join(' · ');
     return Column(
       children: [
-        for (final (label, figure) in [
+        for (final (index, (label, figure)) in [
           (l10n.hoursWorked, durationText(l10n, hours.workedMinutes)),
           (
             l10n.hoursPlanned,
@@ -108,22 +98,46 @@ class HoursFigures extends StatelessWidget {
           if (hours.timesLate > 0) (l10n.hoursLate, times(hours.timesLate, hours.lateMinutes)),
           if (hours.timesLeftEarly > 0) (l10n.hoursLeftEarly, times(hours.timesLeftEarly, hours.earlyMinutes)),
           if (hours.missed > 0) (l10n.hoursMissed, l10n.hoursShifts(hours.missed)),
-        ])
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(label, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(figure, textAlign: TextAlign.end, style: textTheme.titleSmall),
-                ),
-              ],
-            ),
+        ].indexed)
+          DetailRow(label: label, value: figure, line: index > 0),
+      ],
+    );
+  }
+}
+
+/// The annual days someone has left in their leave year, on a dial.
+class AnnualLeaveLeft extends ConsumerWidget {
+  const AnnualLeaveLeft(this.balance, {super.key});
+
+  final LeaveBalance balance;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      key: const Key('my-leave-left'),
+      children: [
+        Dial(
+          size: 72,
+          total: balance.allowed,
+          left: balance.left,
+          child: ExcludeSemantics(child: DialNumber('${balance.left}', size: 22)),
+        ),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(l10n.leaveLeftTitle, style: textTheme.titleSmall),
+              Text(
+                l10n.leaveLeftUntil(balance.left, balance.allowed, ref.watch(dateTextProvider).date(balance.endsOn)),
+                style: textTheme.bodySmall,
+              ),
+            ],
           ),
+        ),
       ],
     );
   }

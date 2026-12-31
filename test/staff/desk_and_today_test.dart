@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/design/widgets/surfaces.dart';
 import 'package:gym_mobile/staff/features/desk/data/member_search.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,7 +24,7 @@ void main() {
 
     await searchFor(tester, 'abe');
     expect(find.text('Abebe Kebede'), findsOneWidget);
-    expect(find.textContaining('Owes 1,000.00 ETB'), findsOneWidget);
+    expect(find.textContaining('Owes 1,000 ETB'), findsOneWidget);
 
     await tester.tap(find.text('Check in'));
     await tester.pumpAndSettle();
@@ -63,7 +64,12 @@ void main() {
     await openTab(tester, 'Today');
 
     expect(find.text('Today at this branch'), findsOneWidget);
-    final names = tester.widgetList<ListTile>(find.byType(ListTile)).map((tile) => (tile.title! as Text).data).toList();
+    final rows = find.byType(LineRow);
+    final names = [
+      for (var row = 0; row < rows.evaluate().length; row++)
+        tester.widgetList<Text>(find.descendant(of: rows.at(row), matching: find.byType(Text))).map((text) => text.data)
+            .firstWhere((text) => text!.contains(' ')),
+    ];
     expect(names, ['Hana Girma', 'Hana Girma', 'Abebe Kebede']);
     expect(find.text('The branch is closed now'), findsOneWidget);
   });

@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
+import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
 import '../data/my_photo.dart';
+import '../../../core/design/widgets/sheet.dart';
 
 /// Take a photo, choose one, or remove the one there. The photo is kept at
 /// every gym where the member's phone is registered, and the desk sees it
@@ -15,12 +17,7 @@ import '../data/my_photo.dart';
 Future<void> showMyPhotoSheet(BuildContext context, {required bool hasPhoto}) {
   // A message still showing would cover the sheet's last choice.
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    builder: (context) => _MyPhotoSheet(hasPhoto: hasPhoto),
-  );
+  return showAppSheet<void>(context, builder: (context) => _MyPhotoSheet(hasPhoto: hasPhoto));
 }
 
 class _MyPhotoSheet extends ConsumerWidget {
@@ -41,7 +38,9 @@ class _MyPhotoSheet extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } on ValidationFailure catch (failure) {
       messenger.showSnackBar(
-        SnackBar(content: Text(failure.fieldErrors['photo']?.firstOrNull ?? failure.message ?? failureMessage(l10n, failure))),
+        SnackBar(
+          content: Text(failure.fieldErrors['photo']?.firstOrNull ?? failure.message ?? failureMessage(l10n, failure)),
+        ),
       );
     } on Failure catch (failure) {
       messenger.showSnackBar(SnackBar(content: Text(failureMessage(l10n, failure))));
@@ -58,39 +57,33 @@ class _MyPhotoSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
-            child: Text(l10n.photoTitle, style: textTheme.titleLarge),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(l10n.photoBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_camera_rounded),
+    return SheetFrame(
+      title: l10n.photoTitle,
+      body: l10n.photoBody,
+      children: [
+        TileLine(
+          child: ListTile(
+            leading: const Icon(VoltIcons.camera),
             title: Text(l10n.photoTake),
             onTap: () => unawaited(_pickAndUpload(context, ref, camera: true)),
           ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_rounded),
+        ),
+        TileLine(
+          child: ListTile(
+            leading: const Icon(VoltIcons.photo),
             title: Text(l10n.photoChoose),
             onTap: () => unawaited(_pickAndUpload(context, ref, camera: false)),
           ),
-          if (hasPhoto)
-            ListTile(
-              leading: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-              title: Text(l10n.photoRemove, style: const TextStyle(color: AppColors.danger)),
+        ),
+        if (hasPhoto)
+          TileLine(
+            child: ListTile(
+              leading: const Icon(VoltIcons.trash),
+              title: Text(l10n.photoRemove),
               onTap: () => unawaited(_run(context, (photos) => photos.remove(), l10n.photoRemoved)),
             ),
-          const SizedBox(height: 8),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

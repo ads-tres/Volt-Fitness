@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -103,23 +104,20 @@ class _EnterAccountSheetState extends ConsumerState<_EnterAccountSheet> {
       bool isNumber = false,
     }) => Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: TextField(
-        key: Key(name),
-        controller: controller,
-        enabled: !_saving,
-        maxLength: maxLength,
-        autocorrect: false,
-        enableSuggestions: false,
-        keyboardType: isNumber ? TextInputType.number : null,
-        inputFormatters: [if (isNumber) FilteringTextInputFormatter.allow(RegExp(r'[\d\s-]'))],
-        textCapitalization: isNumber ? TextCapitalization.none : TextCapitalization.words,
-        onChanged: (_) => setState(() => _error = null),
-        decoration: InputDecoration(
-          labelText: label,
-          helperText: help,
-          helperMaxLines: 2,
-          errorText: error,
-          counterText: '',
+      child: FieldLabel(
+        label,
+        child: TextField(
+          key: Key(name),
+          controller: controller,
+          enabled: !_saving,
+          maxLength: maxLength,
+          autocorrect: false,
+          enableSuggestions: false,
+          keyboardType: isNumber ? TextInputType.number : null,
+          inputFormatters: [if (isNumber) FilteringTextInputFormatter.allow(RegExp(r'[\d\s-]'))],
+          textCapitalization: isNumber ? TextCapitalization.none : TextCapitalization.words,
+          onChanged: (_) => setState(() => _error = null),
+          decoration: InputDecoration(helperText: help, helperMaxLines: 2, errorText: error, counterText: ''),
         ),
       ),
     );
@@ -132,19 +130,22 @@ class _EnterAccountSheetState extends ConsumerState<_EnterAccountSheet> {
       onSave: isReady ? () => _save(bank) : null,
       error: _error,
       children: [
-        DropdownButtonFormField<String>(
-          key: const Key('account-bank'),
-          initialValue: bank,
-          isExpanded: true,
-          menuMaxHeight: 420,
-          decoration: InputDecoration(labelText: l10n.payAccountBank),
-          items: [for (final each in widget.banks) DropdownMenuItem(value: each.value, child: Text(each.name))],
-          onChanged: _saving
-              ? null
-              : (chosen) => setState(() {
-                  _bank = chosen;
-                  _error = null;
-                }),
+        FieldLabel(
+          l10n.payAccountBank,
+          child: DropdownButtonFormField<String>(
+            key: const Key('account-bank'),
+            initialValue: bank,
+            isExpanded: true,
+            menuMaxHeight: 420,
+            decoration: InputDecoration(),
+            items: [for (final each in widget.banks) DropdownMenuItem(value: each.value, child: Text(each.name))],
+            onChanged: _saving
+                ? null
+                : (chosen) => setState(() {
+                    _bank = chosen;
+                    _error = null;
+                  }),
+          ),
         ),
         if (bank == _other) field('account-other-bank', _otherBank, l10n.payAccountOtherBank, maxLength: 60),
         field('account-holder', _holder, l10n.payAccountHolder, help: l10n.payAccountHolderHelp, maxLength: 100),

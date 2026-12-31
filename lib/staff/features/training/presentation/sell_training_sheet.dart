@@ -20,20 +20,14 @@ import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_training_repository.dart';
 import '../data/trainers_repository.dart';
 import '../domain/desk_training.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// Sells [member] training with a trainer of the desk's branch, then opens
 /// the payment sheet for what is due on it. [onChanged] runs once it is
 /// sold, and again once it is paid.
 Future<void> showSellTrainingSheet(BuildContext context, PayingMember member, {VoidCallback? onChanged}) async {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  final sold = await showModalBottomSheet<DeskTraining>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-    builder: (context) => _SellTrainingSheet(member: member),
-  );
+  final sold = await showAppSheet<DeskTraining>(context, builder: (context) => _SellTrainingSheet(member: member));
   if (sold == null) return;
   onChanged?.call();
   if (!context.mounted) return;
@@ -146,38 +140,28 @@ class _SellTrainingSheetState extends ConsumerState<_SellTrainingSheet> {
     final textTheme = Theme.of(context).textTheme;
     final packages = ref.watch(deskTrainingPackagesProvider);
     final trainers = ref.watch(deskTrainersProvider);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.deskSellTrainingTitle(widget.member.name), style: textTheme.titleLarge),
-              const SizedBox(height: 6),
-              Text(l10n.deskSellTrainingBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-              ...switch ((packages, trainers)) {
-                (AsyncData(value: []), _) => [
-                  const SizedBox(height: 16),
-                  Text(l10n.deskNoTrainingPackages, style: textTheme.bodyMedium),
-                ],
-                (AsyncData(value: final packages), AsyncData(value: final trainers)) => _choices(packages, trainers),
-                (AsyncError(:final error), _) || (_, AsyncError(:final error)) => [
-                  const SizedBox(height: 16),
-                  LoadFailedCard(
-                    failure: error is Failure ? error : const UnexpectedFailure(),
-                    onRetry: () => ref
-                      ..invalidate(deskTrainingPackagesProvider)
-                      ..invalidate(deskTrainersProvider),
-                  ),
-                ],
-                _ => const [listLoading],
-              },
-            ],
-          ),
-        ),
-      ),
+    return SheetFrame(
+      title: l10n.deskSellTrainingTitle(widget.member.name),
+      body: l10n.deskSellTrainingBody,
+      children: [
+        ...switch ((packages, trainers)) {
+          (AsyncData(value: []), _) => [
+            const SizedBox(height: 16),
+            Text(l10n.deskNoTrainingPackages, style: textTheme.bodyMedium),
+          ],
+          (AsyncData(value: final packages), AsyncData(value: final trainers)) => _choices(packages, trainers),
+          (AsyncError(:final error), _) || (_, AsyncError(:final error)) => [
+            const SizedBox(height: 16),
+            LoadFailedCard(
+              failure: error is Failure ? error : const UnexpectedFailure(),
+              onRetry: () => ref
+                ..invalidate(deskTrainingPackagesProvider)
+                ..invalidate(deskTrainersProvider),
+            ),
+          ],
+          _ => const [listLoading],
+        },
+      ],
     );
   }
 
@@ -195,7 +179,6 @@ class _SellTrainingSheetState extends ConsumerState<_SellTrainingSheet> {
     final faint = textTheme.bodySmall?.copyWith(color: AppColors.textSecondary);
     return [
       SaleSection(
-        icon: Icons.fitness_center_rounded,
         title: l10n.deskTrainingPackage,
         children: [
           for (final each in packages)
@@ -218,14 +201,13 @@ class _SellTrainingSheetState extends ConsumerState<_SellTrainingSheet> {
         ],
       ),
       SaleSection(
-        icon: Icons.person_rounded,
         title: l10n.trainingPickTrainer,
         children: [
           if (trainers.isEmpty) Text(l10n.trainingNoTrainers, style: textTheme.bodyMedium),
           if (trainers.isNotEmpty)
             Wrap(
               spacing: 8,
-              runSpacing: 8,
+              runSpacing: 4,
               children: [
                 for (final each in trainers)
                   ChoiceChip(
@@ -245,7 +227,6 @@ class _SellTrainingSheetState extends ConsumerState<_SellTrainingSheet> {
         ],
       ),
       SaleSection(
-        icon: Icons.event_rounded,
         title: l10n.sellStarts,
         children: [
           DayField(
@@ -260,7 +241,6 @@ class _SellTrainingSheetState extends ConsumerState<_SellTrainingSheet> {
       ),
       if (SalePriceFields.show(ref, mayDiscount: roles.mayCancel))
         SaleSection(
-          icon: Icons.sell_rounded,
           title: l10n.sellPrice,
           children: [
             SalePriceFields(
@@ -282,7 +262,7 @@ class _SellTrainingSheetState extends ConsumerState<_SellTrainingSheet> {
       ),
       if (_error case final error?) ...[
         const SizedBox(height: 12),
-        Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
+        Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
       ],
       const SizedBox(height: 20),
       PrimaryButton(

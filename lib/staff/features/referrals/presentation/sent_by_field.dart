@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../core/form_sheet.dart';
@@ -28,12 +30,14 @@ Future<WhoSentThem?> showPickSenderSheet(BuildContext context) => showFormSheet<
         onPicked: (member) => navigator.pop(SentByMember(member.id, member.name)),
         // Six letters may be a name as well, so it is offered, not assumed.
         otherChoice: (typed) => switch (SentByCode.from(typed)) {
-          final sentBy? => ListTile(
-            key: const Key('use-invite-code'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.card_giftcard_rounded),
-            title: Text(l10n.deskUseInviteCode(sentBy.code)),
-            onTap: () => navigator.pop(sentBy),
+          final sentBy? => TileLine(
+            child: ListTile(
+              key: const Key('use-invite-code'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(VoltIcons.gift),
+              title: Text(l10n.deskUseInviteCode(sentBy.code)),
+              onTap: () => navigator.pop(sentBy),
+            ),
           ),
           null => null,
         },
@@ -59,28 +63,30 @@ class SentByField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListTile(
-          key: const Key('sent-by'),
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.card_giftcard_rounded),
-          title: Text(l10n.leadSentBy),
-          subtitle: Text(sentByText(l10n, sentBy)),
-          trailing: sentBy == null
-              ? const Icon(Icons.search_rounded)
-              : IconButton(
-                  key: const Key('clear-sent-by'),
-                  tooltip: l10n.deskSentByClear,
-                  onPressed: onChanged == null ? null : () => onChanged!(null),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-          onTap: onChanged == null
-              ? null
-              : () async {
-                  final picked = await showPickSenderSheet(context);
-                  if (picked != null && context.mounted) onChanged!(picked);
-                },
+        TileLine(
+          child: ListTile(
+            key: const Key('sent-by'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(VoltIcons.gift),
+            title: Text(l10n.leadSentBy),
+            subtitle: Text(sentByText(l10n, sentBy)),
+            trailing: sentBy == null
+                ? const Icon(VoltIcons.search)
+                : IconButton(
+                    key: const Key('clear-sent-by'),
+                    tooltip: l10n.deskSentByClear,
+                    onPressed: onChanged == null ? null : () => onChanged!(null),
+                    icon: const Icon(VoltIcons.close),
+                  ),
+            onTap: onChanged == null
+                ? null
+                : () async {
+                    final picked = await showPickSenderSheet(context);
+                    if (picked != null && context.mounted) onChanged!(picked);
+                  },
+          ),
         ),
-        if (error case final error?) Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
+        if (error case final error?) Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.attention)),
       ],
     );
   }

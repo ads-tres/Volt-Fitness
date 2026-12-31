@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/end_row.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
@@ -12,6 +15,7 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../scan/presentation/check_in_result.dart';
 import '../../shifts/presentation/answer_dialog.dart';
@@ -33,17 +37,17 @@ class MyPayPage extends ConsumerWidget {
     final languageCode = ref.watch(languageCodeProvider);
     final dates = ref.watch(dateTextProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.myPayTitle)),
+      appBar: PageBar(title: l10n.myPayTitle),
       body: RefreshIndicator(
         onRefresh: () =>
             Future.wait([ref.refresh(myPayProvider.future), ref.refresh(myPayAccountsProvider.future)])
                 .then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             const _BankAccount(),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.section),
             ...switch (ref.watch(myPayProvider)) {
               AsyncError(:final error) => [
                 LoadFailedCard(
@@ -60,21 +64,36 @@ class MyPayPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                 ],
-                Text(l10n.myPayMonths, style: textTheme.titleMedium),
-                const SizedBox(height: 8),
-                if (pay.payslips.isEmpty) Text(l10n.myPayNone, style: textTheme.bodyMedium),
+                SectionHeader(l10n.myPayMonths, space: 4),
+                if (pay.payslips.isEmpty) EmptyNote.inSection(l10n.myPayNone),
                 for (final payslip in pay.payslips)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: AppCard(
-                      key: Key('payslip-${payslip.id}'),
-                      onTap: () => unawaited(context.push(StaffRoutes.payslip(payslip.id))),
-                      child: PayRow(
-                        label: payMonthText(payslip.month, languageCode),
-                        amount: payslip.sums.net.format(languageCode),
-                        under: [if (payslip.paid case final paid?) paidHowText(l10n, dates, paid)],
-                        isTotal: true,
-                      ),
+                  LineRow(
+                    key: Key('payslip-${payslip.id}'),
+                    onTap: () => unawaited(context.push(StaffRoutes.payslip(payslip.id))),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: EndRow(
+                            middle: true,
+                            start: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(payMonthText(payslip.month, languageCode), style: textTheme.titleSmall),
+                                if (payslip.paid case final paid?)
+                                  Text(paidHowText(l10n, dates, paid), style: textTheme.bodySmall),
+                              ],
+                            ),
+                            end: Text(
+                              payslip.sums.net.format(languageCode),
+                              textAlign: TextAlign.end,
+                              style: textTheme.titleSmall,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Chevron(),
+                      ],
                     ),
                   ),
               ],
@@ -149,7 +168,7 @@ class _BankAccount extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: textTheme.titleSmall?.copyWith(color: color ?? AppColors.textSecondary)),
+          StatusText(title, color: color ?? AppColors.textSecondary),
           if (account == null)
             Text(l10n.payAccountNone, style: textTheme.bodyMedium)
           else
@@ -157,48 +176,47 @@ class _BankAccount extends ConsumerWidget {
         ],
       ),
     );
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.payAccountTitle, style: textTheme.titleMedium),
-          Text(l10n.payAccountBody, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-          account('account-in-use', l10n.payAccountInUse, mine.inUse),
-          if (mine.waiting case final waiting?)
-            account('account-waiting', l10n.payAccountWaiting, waiting, color: offlineColor),
-          if (mine.refused case final refused?)
-            account(
-              'account-refused',
-              switch (refused.refuseReason) {
-                final reason? => l10n.payAccountRefusedFor(reason),
-                null => l10n.requestRefused,
-              },
-              refused,
-              color: AppColors.danger,
-            ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              if (rights.mayEnterAccount)
-                TextButton.icon(
-                  key: const Key('enter-account'),
-                  onPressed: () => _enter(context, mine.banks, isOwner: rights.isOwner),
-                  icon: const Icon(Icons.edit_rounded, size: 18),
-                  label: Text(toRemove == null ? l10n.payAccountEnter : l10n.payAccountChange),
-                ),
-              if (toRemove != null)
-                TextButton.icon(
-                  key: const Key('remove-account'),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                  onPressed: () => _remove(context, ref, toRemove),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: Text(l10n.payAccountRemove),
-                ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(l10n.payAccountTitle, space: 2),
+        Text(l10n.payAccountBody, style: textTheme.bodySmall),
+        account('account-in-use', l10n.payAccountInUse, mine.inUse),
+        if (mine.waiting case final waiting?)
+          account('account-waiting', l10n.payAccountWaiting, waiting, color: offlineColor),
+        if (mine.refused case final refused?)
+          account(
+            'account-refused',
+            switch (refused.refuseReason) {
+              final reason? => l10n.payAccountRefusedFor(reason),
+              null => l10n.requestRefused,
+            },
+            refused,
+            color: AppColors.attention,
           ),
-        ],
-      ),
+        const SizedBox(height: 14),
+        PairGrid(
+          children: [
+            if (rights.mayEnterAccount)
+              PrimaryButton(
+                key: const Key('enter-account'),
+                label: toRemove == null ? l10n.payAccountEnter : l10n.payAccountChange,
+                icon: VoltIcons.edit,
+                tone: ButtonTone.quiet,
+                compact: true,
+                onPressed: () => _enter(context, mine.banks, isOwner: rights.isOwner),
+              ),
+            if (toRemove != null)
+              PrimaryButton(
+                key: const Key('remove-account'),
+                label: l10n.payAccountRemove,
+                tone: ButtonTone.quiet,
+                compact: true,
+                onPressed: () => _remove(context, ref, toRemove),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

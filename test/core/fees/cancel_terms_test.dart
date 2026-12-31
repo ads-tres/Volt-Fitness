@@ -27,32 +27,32 @@ void main() {
   test('while it is free: until when, and what it costs later', () {
     expect(
       plain(terms(lateCancel: late, noShow: noShow).freeUntil(until)),
-      'Free to cancel until Wed, Oct 14, 4:00 PM. After that it costs 50.00 ETB. Not coming costs 100.00 ETB.',
+      'Free to cancel until Wed, Oct 14, 4:00 PM. After that it costs 50 ETB. Not coming costs 100 ETB.',
     );
     expect(plain(terms().freeUntil(until)), 'Free to cancel until Wed, Oct 14, 4:00 PM.');
     expect(
       plain(terms(noShow: noShow).freeUntil(until)),
-      'Free to cancel until Wed, Oct 14, 4:00 PM. Not coming costs 100.00 ETB.',
+      'Free to cancel until Wed, Oct 14, 4:00 PM. Not coming costs 100 ETB.',
     );
   });
 
   test('once it is too late: what it costs now, or that only the gym can cancel', () {
     // What it costs now is what counts, not the fee in general.
-    expect(terms(lateCancel: late).tooLate(const Money(3000, 'ETB')), 'Cancelling now costs 30.00 ETB.');
+    expect(terms(lateCancel: late).tooLate(const Money(3000, 'ETB')), 'Cancelling now costs 30 ETB.');
     expect(
       terms(noShow: noShow).tooLate(null),
-      "It is too late to cancel in the app. Call the gym if you can't come. Not coming costs 100.00 ETB.",
+      "It is too late to cancel in the app. Call the gym if you can't come. Not coming costs 100 ETB.",
     );
   });
 
   test('before booking: something too late already, and something with no time yet', () {
-    expect(terms(lateCancel: late).onceBooked(), 'Once booked, cancelling costs 50.00 ETB.');
+    expect(terms(lateCancel: late).onceBooked(), 'Once booked, cancelling costs 50 ETB.');
     expect(terms().onceBooked(), "Once booked, it can't be cancelled in the app.");
     expect(
       terms(lateCancel: late, noShow: noShow).inGeneral(),
-      'Cancelling late costs 50.00 ETB. Not coming costs 100.00 ETB.',
+      'Cancelling late costs 50 ETB. Not coming costs 100 ETB.',
     );
-    expect(terms(noShow: noShow).inGeneral(), 'Not coming costs 100.00 ETB.');
+    expect(terms(noShow: noShow).inGeneral(), 'Not coming costs 100 ETB.');
     expect(terms().inGeneral(), isNull);
   });
 

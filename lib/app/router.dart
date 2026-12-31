@@ -56,8 +56,14 @@ String? authRedirect({required Session session, required bool onboardingDone, re
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final gate = ValueNotifier((session: ref.read(sessionControllerProvider), onboardingDone: ref.read(onboardingDoneProvider)));
-  ref.listen(sessionControllerProvider, (_, next) => gate.value = (session: next, onboardingDone: gate.value.onboardingDone));
+  final gate = ValueNotifier((
+    session: ref.read(sessionControllerProvider),
+    onboardingDone: ref.read(onboardingDoneProvider),
+  ));
+  ref.listen(
+    sessionControllerProvider,
+    (_, next) => gate.value = (session: next, onboardingDone: gate.value.onboardingDone),
+  );
   ref.listen(onboardingDoneProvider, (_, next) => gate.value = (session: gate.value.session, onboardingDone: next));
 
   final router = GoRouter(
@@ -107,7 +113,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(path: 'visits', builder: (context, state) => const VisitsPage()),
                   GoRoute(path: 'notifications', builder: (context, state) => const NotificationsPage()),
                   GoRoute(path: 'progress', builder: (context, state) => const ProgressPage()),
-                  GoRoute(path: 'refer', builder: (context, state) => const ReferPage()),
                 ],
               ),
             ],
@@ -133,9 +138,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(path: AppRoutes.qr, builder: (context, state) => const QrPage()),
-            ],
+            routes: [GoRoute(path: AppRoutes.qr, builder: (context, state) => const QrPage())],
           ),
           StatefulShellBranch(
             routes: [
@@ -161,6 +164,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.profile,
                 builder: (context, state) => const ProfilePage(),
                 routes: [
+                  GoRoute(path: 'refer', builder: (context, state) => const ReferPage()),
                   GoRoute(path: 'devices', builder: (context, state) => const DevicesPage()),
                   GoRoute(path: 'branches', builder: (context, state) => const BranchesPage()),
                   GoRoute(path: 'notifications', builder: (context, state) => const NotificationSettingsPage()),

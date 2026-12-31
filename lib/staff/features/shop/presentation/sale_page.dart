@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
@@ -14,6 +16,7 @@ import '../../../../core/money/payment_methods.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/cancel_with_reason.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../data/desk_shop_repository.dart';
@@ -50,17 +53,17 @@ class SalePage extends ConsumerWidget {
     final provider = shopSaleProvider(saleId);
     final loaded = ref.watch(provider);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(switch (loaded.value) {
+      appBar: PageBar(
+        title: switch (loaded.value) {
           final sale? => l10n.shopSaleTitle(sale.number),
           null => l10n.shopTitle,
-        }),
+        },
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch (loaded) {
             AsyncData(:final value) => _content(context, ref, value),
             AsyncError(:final error) => [
@@ -82,35 +85,21 @@ class SalePage extends ConsumerWidget {
     final languageCode = ref.watch(languageCodeProvider);
     String format(Money money) => money.format(languageCode);
 
-    Widget row(String label, String value, {TextStyle? style}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(label, style: style ?? textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.end, style: style ?? textTheme.bodyMedium),
-          ),
-        ],
-      ),
-    );
+    Widget row(String label, String value, {bool strong = false}) =>
+        DetailRow(label: label, value: value, strong: strong);
 
     return [
       if (sale.isVoided) ...[
         Text(
           l10n.cashVoided(sale.voidReason ?? ''),
           key: const Key('sale-voided'),
-          style: textTheme.titleSmall?.copyWith(color: AppColors.danger),
+          style: textTheme.titleSmall?.copyWith(color: AppColors.attention),
         ),
         const SizedBox(height: 8),
       ],
       for (final line in sale.lines)
-        row('${line.quantity} × ${line.name}\n${format(line.unitPrice)}', format(line.amount)),
-      row(l10n.total, format(sale.total), style: textTheme.titleMedium),
-      const Divider(height: 28, color: AppColors.line),
+        DetailRow(label: '${line.quantity} × ${line.name}', note: format(line.unitPrice), value: format(line.amount)),
+      row(l10n.total, format(sale.total), strong: true),
       row(l10n.shopSoldTo, sale.buyer?.name ?? l10n.shopWalkIn),
       if (sale.invoiceNumber case final invoice?) row(l10n.shopHowPaid, l10n.shopOnInvoice(invoice)),
       for (final payment in sale.payments)
@@ -127,20 +116,19 @@ class SalePage extends ConsumerWidget {
       row(l10n.invoiceBranch, sale.branchName),
       const SizedBox(height: 16),
       if (sale.buyer case final buyer?)
-        OutlinedButton.icon(
+        PrimaryButton(
           key: const Key('sale-member'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          label: l10n.memberOpenPage,
+          icon: VoltIcons.person,
+          tone: ButtonTone.quiet,
           onPressed: () => unawaited(context.push(StaffRoutes.member(buyer.id))),
-          icon: const Icon(Icons.person_rounded, size: 18),
-          label: Text(l10n.memberOpenPage),
         ),
       if (!sale.isVoided && ref.watch(deskRolesProvider).mayCancel)
-        TextButton.icon(
+        PrimaryButton(
           key: const Key('void-sale'),
-          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          label: l10n.shopVoid,
+          tone: ButtonTone.quiet,
           onPressed: () => _void(context, ref, sale),
-          icon: const Icon(Icons.block_rounded, size: 18),
-          label: Text(l10n.shopVoid),
         ),
     ];
   }

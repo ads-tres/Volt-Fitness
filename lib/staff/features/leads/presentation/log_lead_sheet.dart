@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -77,16 +78,19 @@ class _LogLeadSheetState extends ConsumerState<_LogLeadSheet> {
           onSelected: _saving ? null : (kind) => setState(() => _kind = kind),
         ),
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('lead-note'),
-          controller: _body,
-          enabled: !_saving,
-          maxLength: 1000,
-          minLines: 2,
-          maxLines: 5,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() => _error = null),
-          decoration: InputDecoration(labelText: l10n.leadKindNote, counterText: ''),
+        FieldLabel(
+          l10n.leadKindNote,
+          child: TextField(
+            key: const Key('lead-note'),
+            controller: _body,
+            enabled: !_saving,
+            maxLength: 1000,
+            minLines: 2,
+            maxLines: 5,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() => _error = null),
+            decoration: InputDecoration(counterText: ''),
+          ),
         ),
         const SizedBox(height: 12),
         FollowUpDayField(

@@ -35,9 +35,7 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
 /// Opens something from the menu, which is longer than the screen.
 Future<void> choose(WidgetTester tester, String item) async {
   await tap(tester, find.byTooltip('Menu'));
-  await tester.ensureVisible(find.text(item));
-  await tester.pumpAndSettle();
-  await tap(tester, find.text(item));
+  await tapInView(tester, find.text(item));
 }
 
 /// Finds something from the top of the page down: rows out of view aren't

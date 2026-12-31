@@ -13,17 +13,16 @@ void main() {
   FakePushService fakePush(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.byType(VoltApp))).read(pushServiceProvider) as FakePushService;
 
-  Finder bellCount(String count) => find.descendant(of: find.byTooltip('Notifications'), matching: find.text(count));
+  Finder bell({int unread = 0}) => find.byTooltip(unread == 0 ? 'Notifications' : 'Notifications, $unread new');
 
   Future<void> openInbox(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Notifications'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.byTooltip(RegExp('^Notifications')));
   }
 
   testWidgets('the bell counts unread notifications, and one opens what it is about', (tester) async {
     await startApp(tester);
     await signInWith(tester, phone: '0922222222');
-    expect(bellCount('3'), findsOneWidget);
+    expect(bell(unread: 3), findsOneWidget);
 
     await openInbox(tester);
     expect(find.text('Your plan ends in 3 days'), findsOneWidget);
@@ -38,7 +37,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(bellCount('2'), findsOneWidget);
+    expect(bell(unread: 2), findsOneWidget);
   });
 
   testWidgets('mark all as read clears the bell', (tester) async {
@@ -52,7 +51,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(bellCount('3'), findsNothing);
+    expect(bell(), findsOneWidget);
   });
 
   testWidgets('gym news opens in full', (tester) async {
@@ -171,8 +170,7 @@ void main() {
     await startApp(tester, pushAllowed: false);
     await signInWith(tester, phone: '0912345678');
 
-    await tester.tap(find.text('Not now'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.text('Not now'));
     expect(find.text('Turn on notifications'), findsNothing);
 
     await openInbox(tester);

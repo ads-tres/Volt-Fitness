@@ -4,13 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../core/form_sheet.dart';
 import '../../../core/paged_list.dart';
 import '../data/member_search.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// Finds a member by name or phone for the form underneath. Answers the one
 /// tapped, or null when none was.
@@ -57,58 +61,53 @@ class _PickMemberSheetState extends ConsumerState<PickMemberSheet> {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final otherChoice = widget.otherChoice?.call(_typed);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(widget.title ?? l10n.shopChooseMember, style: textTheme.titleLarge),
-            if (widget.help case final help?) ...[
-              const SizedBox(height: 6),
-              Text(help, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-            ],
-            const SizedBox(height: 16),
-            TextField(
-              key: const Key('pick-member-search'),
-              autofocus: true,
-              onChanged: _onTyped,
-              decoration: InputDecoration(
-                labelText: widget.searchLabel ?? l10n.deskSearchMembers,
-                prefixIcon: const Icon(Icons.search_rounded),
-              ),
-            ),
-            const SizedBox(height: 8),
-            ...switch (ref.watch(memberSearchProvider(_typed))) {
-              AsyncData(value: []) when _typed.trim().length >= 2 && otherChoice == null => [
-                Text(l10n.deskNoMembersFound, style: textTheme.bodyMedium),
-              ],
-              AsyncData(:final value) => [
-                for (final member in value)
-                  ListTile(
-                    key: Key('pick-member-${member.id}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(member.name),
-                    subtitle: Text([EthiopianPhone.format(member.phone), ?member.planName].join(' · ')),
-                    onTap: () => switch (widget.onPicked) {
-                      final onPicked? => onPicked(member),
-                      null => Navigator.of(context).pop(member),
-                    },
-                  ),
-              ],
-              AsyncError(:final error) => [
-                LoadFailedCard(
-                  failure: error is Failure ? error : const UnexpectedFailure(),
-                  onRetry: () => ref.invalidate(memberSearchProvider(_typed)),
-                ),
-              ],
-              _ => const [listLoading],
-            },
-            ?otherChoice,
-          ],
+    return SheetFrame(
+      title: widget.title ?? l10n.shopChooseMember,
+      children: [
+        if (widget.help case final help?) ...[
+          const SizedBox(height: 6),
+          Text(help, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+        ],
+        const SizedBox(height: 16),
+        FieldLabel(
+          widget.searchLabel ?? l10n.deskSearchMembers,
+          child: TextField(
+            key: const Key('pick-member-search'),
+            autofocus: true,
+            onChanged: _onTyped,
+            decoration: InputDecoration(prefixIcon: const Icon(VoltIcons.search)),
+          ),
         ),
-      ),
+        const SizedBox(height: 8),
+        ...switch (ref.watch(memberSearchProvider(_typed))) {
+          AsyncData(value: []) when _typed.trim().length >= 2 && otherChoice == null => [
+            Text(l10n.deskNoMembersFound, style: textTheme.bodyMedium),
+          ],
+          AsyncData(:final value) => [
+            for (final member in value)
+              TileLine(
+                child: ListTile(
+                  key: Key('pick-member-${member.id}'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(member.name),
+                  subtitle: Text([EthiopianPhone.format(member.phone), ?member.planName].join(' · ')),
+                  onTap: () => switch (widget.onPicked) {
+                    final onPicked? => onPicked(member),
+                    null => Navigator.of(context).pop(member),
+                  },
+                ),
+              ),
+          ],
+          AsyncError(:final error) => [
+            LoadFailedCard(
+              failure: error is Failure ? error : const UnexpectedFailure(),
+              onRetry: () => ref.invalidate(memberSearchProvider(_typed)),
+            ),
+          ],
+          _ => const [listLoading],
+        },
+        ?otherChoice,
+      ],
     );
   }
 }

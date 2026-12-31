@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -16,6 +19,7 @@ import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/cancel_with_reason.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/member_search.dart';
 import '../../desk/data/new_member_repository.dart';
@@ -44,12 +48,12 @@ class LeadPage extends ConsumerWidget {
     final provider = deskLeadProvider(leadId);
     final loaded = ref.watch(provider);
     return Scaffold(
-      appBar: AppBar(title: Text(loaded.value?.name ?? l10n.leadsTitle)),
+      appBar: PageBar(title: loaded.value?.name ?? l10n.leadsTitle),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch (loaded) {
             AsyncData(:final value) => _content(context, ref, value),
             AsyncError(:final error) => [
@@ -131,51 +135,47 @@ class LeadPage extends ConsumerWidget {
       _ => '',
     };
 
-    Widget row(String label, String value, {Color? color}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(label, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: textTheme.bodyMedium?.copyWith(color: color),
-            ),
-          ),
-        ],
-      ),
-    );
+    Widget row(String label, String value, {Color? color}) => DetailRow(label: label, value: value, valueColor: color);
 
-    Widget outlined(String key, IconData icon, String label, VoidCallback onPressed) => Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: OutlinedButton.icon(
-        key: Key(key),
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-        onPressed: onPressed,
-        icon: Icon(icon, size: 18),
-        label: Text(label, textAlign: TextAlign.center),
-      ),
+    Widget action(String key, IconData icon, String label, VoidCallback onPressed) => PrimaryButton(
+      key: Key(key),
+      label: label,
+      icon: icon,
+      tone: ButtonTone.quiet,
+      compact: true,
+      onPressed: onPressed,
     );
 
     return [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(lead.name, style: textTheme.titleLarge),
-        subtitle: Text(EthiopianPhone.format(lead.phone)),
-        trailing: LeadCallButton(lead: lead),
+      Row(
+        children: [
+          Initials(name: lead.name, size: 56),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  leadStatusName(l10n, lead.status),
+                  key: const Key('lead-status'),
+                  style: textTheme.titleMedium?.copyWith(
+                    color: lead.status == LeadStatus.joined ? AppColors.success : null,
+                  ),
+                ),
+                Text(EthiopianPhone.format(lead.phone), style: textTheme.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          LeadCallButton(lead: lead),
+        ],
       ),
-      Text(leadStatusName(l10n, lead.status), key: const Key('lead-status'), style: textTheme.titleSmall),
-      const Divider(height: 28, color: AppColors.line),
+      const SizedBox(height: 18),
       if (open) ...[
         row(l10n.leadFollowUpOn, switch (lead.nextFollowUpOn) {
           final day? => dates.weekdayDate(day),
           null => l10n.leadNoDay,
-        }, color: lead.isDue(ref.watch(todayProvider)) ? AppColors.danger : null),
+        }, color: lead.isDue(ref.watch(todayProvider)) ? AppColors.attention : null),
         row(l10n.leadAssignedTo, lead.assignedTo?.name ?? l10n.leadNobody),
       ],
       if (lead.lostReason case final reason?) row(l10n.leadWhyLost, reason),
@@ -190,57 +190,50 @@ class LeadPage extends ConsumerWidget {
       }),
       if (lead.trialStartedAt case final at?) row(l10n.leadKindTrial, leadDay(dates, at)),
       if (lead.joinedAt case final at?) row(l10n.leadStatusJoined, leadDay(dates, at)),
-      const SizedBox(height: 16),
-      if (open)
-        FilledButton.icon(
+      const SizedBox(height: 14),
+      if (open) ...[
+        PrimaryButton(
           key: const Key('log-lead'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          label: l10n.leadLog,
+          icon: VoltIcons.edit,
           onPressed: () async {
             final logged = await showLogLeadSheet(context, lead);
             if (context.mounted) _done(context, ref, logged, l10n.leadLogged);
           },
-          icon: const Icon(Icons.edit_note_rounded, size: 20),
-          label: Text(l10n.leadLog, textAlign: TextAlign.center),
         ),
-      if (trials.isNotEmpty)
-        outlined('start-trial', Icons.card_giftcard_rounded, l10n.leadStartTrial, () async {
-          final started = await showStartTrialSheet(context, lead, trials);
-          if (context.mounted) _done(context, ref, started, l10n.leadOnTrialNow(lead.name, branch));
-        }),
-      if (lead.memberId case final memberId?)
-        outlined('lead-member', Icons.person_rounded, l10n.memberOpenPage, () => _openMember(context, ref, memberId))
-      else if (open)
-        outlined(
-          'sell-lead-plan',
-          Icons.card_membership_rounded,
-          l10n.leadSellPlan,
-          () => _sellPlan(context, ref, lead),
-        ),
-      if (open) ...[
-        outlined('follow-up-lead', Icons.event_rounded, l10n.leadFollowUp, () async {
-          final saved = await showFollowUpSheet(context, lead);
-          if (context.mounted) _done(context, ref, saved, l10n.leadFollowUpSaved);
-        }),
-        outlined('change-lead', Icons.edit_rounded, l10n.leadChange, () async {
-          final changed = await showChangeLeadSheet(context, lead);
-          if (context.mounted) _done(context, ref, changed, l10n.leadChanged);
-        }),
+        const SizedBox(height: 8),
       ],
-      if (lead.status == LeadStatus.lost)
-        outlined('reopen-lead', Icons.undo_rounded, l10n.leadReopen, () => _reopen(context, ref, lead)),
-      Padding(
-        padding: const EdgeInsets.only(top: 24, bottom: 4),
-        child: Text(l10n.leadHistory, style: textTheme.titleMedium),
+      PairGrid(
+        children: [
+          if (trials.isNotEmpty)
+            action('start-trial', VoltIcons.gift, l10n.leadStartTrial, () async {
+              final started = await showStartTrialSheet(context, lead, trials);
+              if (context.mounted) _done(context, ref, started, l10n.leadOnTrialNow(lead.name, branch));
+            }),
+          if (lead.memberId case final memberId?)
+            action('lead-member', VoltIcons.person, l10n.memberOpenPage, () => _openMember(context, ref, memberId))
+          else if (open)
+            action('sell-lead-plan', VoltIcons.card, l10n.leadSellPlan, () => _sellPlan(context, ref, lead)),
+          if (open) ...[
+            action('follow-up-lead', VoltIcons.calendar, l10n.leadFollowUp, () async {
+              final saved = await showFollowUpSheet(context, lead);
+              if (context.mounted) _done(context, ref, saved, l10n.leadFollowUpSaved);
+            }),
+            action('change-lead', VoltIcons.edit, l10n.leadChange, () async {
+              final changed = await showChangeLeadSheet(context, lead);
+              if (context.mounted) _done(context, ref, changed, l10n.leadChanged);
+            }),
+          ],
+          if (lead.status == LeadStatus.lost)
+            action('reopen-lead', VoltIcons.undo, l10n.leadReopen, () => _reopen(context, ref, lead)),
+        ],
       ),
-      if (lead.history?.isEmpty ?? true)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(l10n.leadHistoryNone, style: textTheme.bodyMedium),
-        ),
+      const SizedBox(height: AppSpace.section),
+      SectionHeader(l10n.leadHistory, space: 2),
+      if (lead.history?.isEmpty ?? true) EmptyNote(l10n.leadHistoryNone),
       for (final note in lead.history ?? const <LeadNote>[])
-        Padding(
+        LineRow(
           key: Key('lead-note-${note.id}'),
-          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -250,17 +243,19 @@ class LeadPage extends ConsumerWidget {
                   '${leadDay(dates, note.at)}, ${dates.time(note.at)}',
                   ?note.by,
                 ].join(' · '),
-                style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+                style: textTheme.bodySmall,
               ),
+              const SizedBox(height: 2),
               Text(note.body, style: textTheme.bodyMedium),
             ],
           ),
         ),
       if (open) ...[
-        const SizedBox(height: 12),
-        TextButton.icon(
+        const SizedBox(height: AppSpace.section),
+        PrimaryButton(
           key: const Key('lose-lead'),
-          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          label: l10n.leadMarkLost,
+          tone: ButtonTone.quiet,
           onPressed: () async {
             final lost = await askToCancel(
               context,
@@ -274,8 +269,6 @@ class LeadPage extends ConsumerWidget {
             );
             if (context.mounted) _done(context, ref, lost, l10n.leadMarkedLost);
           },
-          icon: const Icon(Icons.cancel_outlined, size: 18),
-          label: Text(l10n.leadMarkLost),
         ),
       ],
     ];

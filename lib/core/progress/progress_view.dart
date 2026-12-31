@@ -6,12 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import '../design/brand.dart';
 import '../design/tokens.dart';
 import '../design/widgets/controls.dart';
+import '../design/widgets/end_row.dart';
+import '../design/widgets/feedback.dart';
 import '../design/widgets/surfaces.dart';
 import '../errors/failure.dart';
 import '../errors/failure_messages.dart';
 import '../localization/l10n.dart';
 import '../time/date_text.dart';
 import '../../l10n/app_localizations.dart';
+import '../design/volt_icons.dart';
 import 'goal_bar.dart';
 import 'goal_sheet.dart';
 import 'progress.dart';
@@ -40,7 +43,6 @@ class ProgressView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
     final measured = overview.measured;
     // Every goal, open first; the overview's open ones until they load.
     final goals = ref.watch(source.goals).value ?? overview.goals;
@@ -51,45 +53,17 @@ class ProgressView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (measured.isEmpty)
-          AppCard(
-            padding: const EdgeInsets.all(20),
-            child: Text(
-              !mayRecord
-                  ? l10n.progressNoMeasurements
-                  : byStaff
-                  ? l10n.deskProgressEmpty
-                  : l10n.progressCardEmpty,
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            ),
-          )
-        else
-          LayoutBuilder(
-            builder: (context, constraints) => Wrap(
-              key: const Key('latest'),
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final measure in measured)
-                  SizedBox(
-                    width: (constraints.maxWidth - 10) / 2,
-                    child: _LatestTile(measure: measure, latest: overview.latest[measure.key]!),
-                  ),
-              ],
-            ),
+        if (measured.isEmpty) ...[
+          EmptyNote(
+            !mayRecord
+                ? l10n.progressNoMeasurements
+                : byStaff
+                ? l10n.deskProgressEmpty
+                : l10n.progressCardEmpty,
           ),
-        if (overview.bmi case final bmi?) ...[
-          const SizedBox(height: 10),
-          Text(l10n.progressBmi(bmi.toStringAsFixed(1)), style: textTheme.bodyMedium),
-        ],
-        if (mayRecord) ...[
-          const SizedBox(height: 18),
-          PrimaryButton(
-            label: l10n.progressRecord,
-            onPressed: () => unawaited(showRecordSheet(context, overview, source: source)),
-          ),
-        ],
+          if (mayRecord) ...[const SizedBox(height: 18), _RecordButton(overview: overview, source: source)],
+        ] else
+          _Latest(overview: overview, goals: goals, source: source, mayRecord: mayRecord),
         const SizedBox(height: 28),
         SectionHeader(
           l10n.progressGoals,
@@ -101,87 +75,191 @@ class ProgressView extends ConsumerWidget {
                 ),
         ),
         if (goals.isEmpty)
-          AppCard(
-            padding: const EdgeInsets.all(20),
-            child: Text(
-              !mayRecord
-                  ? l10n.deskProgressNoGoals
-                  : measured.isEmpty
-                  ? l10n.progressGoalNeedsMeasurement
-                  : byStaff
-                  ? l10n.deskProgressNoGoals
-                  : l10n.progressSetGoal,
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            ),
-          ),
+          EmptyNote(mayRecord && measured.isEmpty ? l10n.progressGoalNeedsMeasurement : l10n.deskProgressNoGoals),
         for (final goal in goals)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _GoalCard(
-              key: Key('goal-${goal.id}'),
-              goal: goal,
-              measure: overview.measure(goal.measure),
-              source: source,
-            ),
-          ),
-        if (measured.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          SectionHeader(l10n.progressOverTime),
-          _OverTime(measures: measured, source: source),
-        ],
+          _GoalCard(key: Key('goal-${goal.id}'), goal: goal, measure: overview.measure(goal.measure), source: source),
         const SizedBox(height: 28),
         SectionHeader(l10n.progressMeasurements),
-        if (measurements != null && measurements.isEmpty)
-          AppCard(
-            padding: const EdgeInsets.all(20),
-            child: Text(
-              l10n.progressNoMeasurements,
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            ),
-          ),
+        if (measurements != null && measurements.isEmpty) EmptyNote(l10n.progressNoMeasurements),
         for (final measurement in measurements ?? const <Measurement>[])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _MeasurementCard(
-              key: Key('measurement-${measurement.id}'),
-              measurement: measurement,
-              overview: overview,
-              source: source,
-            ),
+          _MeasurementCard(
+            key: Key('measurement-${measurement.id}'),
+            measurement: measurement,
+            overview: overview,
+            source: source,
           ),
       ],
     );
   }
 }
 
-class _LatestTile extends ConsumerWidget {
-  const _LatestTile({required this.measure, required this.latest});
+class _RecordButton extends StatelessWidget {
+  const _RecordButton({required this.overview, required this.source});
 
-  final Measure measure;
-  final LatestValue latest;
+  final ProgressOverview overview;
+  final ProgressSource source;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) => PrimaryButton(
+    label: context.l10n.progressRecord,
+    onPressed: () => unawaited(showRecordSheet(context, overview, source: source)),
+  );
+}
+
+/// One measure in full: its latest value, its change and its line over time,
+/// with the goal. The others are rows under it; a tap brings one up.
+class _Latest extends ConsumerStatefulWidget {
+  const _Latest({required this.overview, required this.goals, required this.source, required this.mayRecord});
+
+  final ProgressOverview overview;
+  final List<Goal> goals;
+  final ProgressSource source;
+  final bool mayRecord;
+
+  @override
+  ConsumerState<_Latest> createState() => _LatestState();
+}
+
+class _LatestState extends ConsumerState<_Latest> {
+  /// The measure's key, once the reader chose one.
+  String? _chosen;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
+    final overview = widget.overview;
+    final measured = overview.measured;
+    final measure =
+        measured.where((measure) => measure.key == _chosen).firstOrNull ?? mainMeasure(overview) ?? measured.first;
+    final latest = overview.latest[measure.key]!;
     final moved = latest.takenOn != latest.firstTakenOn;
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(measure.label, style: textTheme.bodySmall),
-          Text(measure.format(latest.value), style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-          Text(
-            moved
-                ? '${measure.change(latest.change)} ${l10n.progressSince(dates.dayMonth(latest.firstTakenOn))}'
-                : dates.dayMonth(latest.takenOn),
-            style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+    final series = ref.watch(widget.source.series(measure.key)).value ?? const <Measurement>[];
+    final points = [
+      for (final measurement in series)
+        if (measurement.values[measure.key] case final value?) (measurement.takenOn, value),
+    ];
+    final goal = widget.goals.where((goal) => goal.isOpen && goal.measure == measure.key).firstOrNull;
+    final bmi = overview.bmi;
+    final height = overview.measure('height');
+    final tall = bmi == null || height == null ? null : overview.latest[height.key];
+    // The height only says what the BMI is worked out from.
+    final others = [
+      for (final other in measured)
+        if (other.key != measure.key && (tall == null || other.key != height!.key)) other,
+    ];
+
+    return Column(
+      key: const Key('latest'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(measure.label, style: textTheme.titleSmall)),
+        const SizedBox(height: 2),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: BigAmount(
+                key: Key('latest-${measure.key}'),
+                number: measure.number(latest.value),
+                unit: measure.unit,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (moved)
+                    Text(
+                      changeInShort(l10n, dates, measure, latest),
+                      textAlign: TextAlign.end,
+                      style: textTheme.labelLarge,
+                    ),
+                  Text(dates.date(latest.takenOn), textAlign: TextAlign.end, style: textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (points.length >= 2) ...[
+          const SizedBox(height: 28),
+          ProgressChart(
+            key: Key('chart-${measure.key}'),
+            points: points,
+            color: context.brand.primary,
+            label: measure.format,
+            day: dates.dayMonth,
+            goal: goal == null
+                ? null
+                : (
+                    value: goal.target,
+                    label: switch (goal.byOn) {
+                      final byOn? => l10n.progressGoalLineBy(measure.format(goal.target), dates.dayMonth(byOn)),
+                      null => l10n.progressGoalLine(measure.format(goal.target)),
+                    },
+                  ),
           ),
         ],
+        if (widget.mayRecord) ...[const SizedBox(height: 18), _RecordButton(overview: overview, source: widget.source)],
+        const SizedBox(height: 10),
+        for (final other in others)
+          _MeasureRow(
+            key: Key('latest-${other.key}'),
+            label: other.label,
+            value: other.format(overview.latest[other.key]!.value),
+            note: changeInShort(l10n, dates, other, overview.latest[other.key]!),
+            line: bmi != null || other != others.last,
+            onTap: () => setState(() => _chosen = other.key),
+          ),
+        if (bmi != null)
+          _MeasureRow(
+            key: const Key('bmi'),
+            label: l10n.progressBmiWord,
+            value: bmi.toStringAsFixed(1),
+            note: tall == null ? null : l10n.progressAtHeight(height!.format(tall.value)),
+            line: false,
+          ),
+      ],
+    );
+  }
+}
+
+class _MeasureRow extends StatelessWidget {
+  const _MeasureRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.note,
+    required this.line,
+    this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final String? note;
+  final bool line;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return LineRow(
+      line: line,
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      onTap: onTap,
+      child: EndRow(
+        middle: true,
+        start: Text(label, style: textTheme.titleSmall),
+        end: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(value, textAlign: TextAlign.end, style: textTheme.titleSmall),
+            if (note case final note?) Text(note, textAlign: TextAlign.end, style: textTheme.bodySmall),
+          ],
+        ),
       ),
     );
   }
@@ -240,28 +318,21 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
     final goal = widget.goal;
     String format(double value) => widget.measure?.format(value) ?? '$value ${goal.unit}';
     final statusColor = switch (goal.status) {
-      GoalStatus.reached => context.brand.primary,
-      GoalStatus.missed => AppColors.danger,
+      GoalStatus.reached => AppColors.success,
+      GoalStatus.missed => AppColors.attention,
       _ => AppColors.textSecondary,
     };
-    return AppCard(
-      padding: const EdgeInsets.all(14),
+    return LineRow(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: Text(widget.measure?.label ?? goal.measure, style: textTheme.titleSmall)),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  goalStatusLabel(l10n, goal.status),
-                  textAlign: TextAlign.end,
-                  style: textTheme.labelLarge?.copyWith(color: statusColor, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
+          EndRow(
+            start: Text(widget.measure?.label ?? goal.measure, style: textTheme.titleSmall),
+            end: Text(
+              goalStatusLabel(l10n, goal.status),
+              textAlign: TextAlign.end,
+              style: textTheme.labelLarge?.copyWith(color: statusColor),
+            ),
           ),
           Text(
             [
@@ -277,9 +348,9 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
             Text(format(latest), style: textTheme.bodySmall),
           ],
           if (goal.setBy case final name?)
-            Text(l10n.progressGoalSetBy(name), style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary))
+            Text(l10n.progressGoalSetBy(name), style: textTheme.bodySmall)
           else if (widget.source.memberName != null)
-            Text(l10n.deskProgressGoalByMember, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+            Text(l10n.deskProgressGoalByMember, style: textTheme.bodySmall),
           if (goal.isOpen)
             Align(
               alignment: AlignmentDirectional.centerEnd,
@@ -290,65 +361,6 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
                     )
                   : TextButton(onPressed: () => unawaited(_stop()), child: Text(l10n.progressStopGoal)),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One measure over time, chosen among those measured.
-class _OverTime extends ConsumerStatefulWidget {
-  const _OverTime({required this.measures, required this.source});
-
-  final List<Measure> measures;
-  final ProgressSource source;
-
-  @override
-  ConsumerState<_OverTime> createState() => _OverTimeState();
-}
-
-class _OverTimeState extends ConsumerState<_OverTime> {
-  late String _key = widget.measures.any((measure) => measure.key == 'weight') ? 'weight' : widget.measures.first.key;
-
-  @override
-  Widget build(BuildContext context) {
-    final measure = widget.measures.where((measure) => measure.key == _key).firstOrNull ?? widget.measures.first;
-    final series = ref.watch(widget.source.series(measure.key)).value ?? const <Measurement>[];
-    final points = [
-      for (final measurement in series)
-        if (measurement.values[measure.key] case final value?) (measurement.takenOn, value),
-    ];
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final option in widget.measures)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: ChoiceChip(
-                      label: Text(option.label),
-                      selected: option.key == measure.key,
-                      onSelected: (_) => setState(() => _key = option.key),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (points.length >= 2)
-            ProgressChart(
-              key: Key('chart-${measure.key}'),
-              points: points,
-              color: context.brand.primary,
-              label: measure.format,
-            )
-          else if (points.length == 1)
-            Text(measure.format(points.single.$2), style: Theme.of(context).textTheme.titleMedium),
         ],
       ),
     );
@@ -406,8 +418,7 @@ class _MeasurementCardState extends ConsumerState<_MeasurementCard> {
       for (final measure in widget.overview.measures)
         if (measurement.values[measure.key] case final value?) '${measure.label} ${measure.format(value)}',
     ];
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+    return LineRow(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -417,15 +428,11 @@ class _MeasurementCardState extends ConsumerState<_MeasurementCard> {
               children: [
                 Text(dates.date(measurement.takenOn), style: textTheme.titleSmall),
                 Text(values.join(' · '), style: textTheme.bodyMedium),
-                if (measurement.note case final note?)
-                  Text(note, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                if (measurement.note case final note?) Text(note, style: textTheme.bodySmall),
                 if (measurement.recordedBy case final name?)
-                  Text(
-                    l10n.progressRecordedBy(name),
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-                  )
+                  Text(l10n.progressRecordedBy(name), style: textTheme.bodySmall)
                 else if (widget.source.memberName != null)
-                  Text(l10n.deskProgressByMember, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                  Text(l10n.deskProgressByMember, style: textTheme.bodySmall),
               ],
             ),
           ),
@@ -438,7 +445,7 @@ class _MeasurementCardState extends ConsumerState<_MeasurementCard> {
                 : IconButton(
                     tooltip: l10n.progressDelete,
                     onPressed: () => unawaited(_delete()),
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const Icon(VoltIcons.trash),
                   ),
         ],
       ),

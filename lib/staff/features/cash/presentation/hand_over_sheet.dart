@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
@@ -145,18 +146,20 @@ class _HandOverSheetState extends ConsumerState<_HandOverSheet> {
         ),
         const SizedBox(height: 12),
         if (_toTheBank)
-          TextField(
-            key: const Key('bank-reference'),
-            controller: _reference,
-            enabled: !_saving,
-            maxLength: 100,
-            onChanged: (_) => _change(() {}),
-            decoration: InputDecoration(
-              labelText: l10n.cashBankReference,
-              hintText: 'FT26350ABCDE',
-              counterText: '',
-              errorText: _fieldErrors['bank_reference']?.firstOrNull,
-              errorMaxLines: 3,
+          FieldLabel(
+            l10n.cashBankReference,
+            child: TextField(
+              key: const Key('bank-reference'),
+              controller: _reference,
+              enabled: !_saving,
+              maxLength: 100,
+              onChanged: (_) => _change(() {}),
+              decoration: InputDecoration(
+                hintText: 'FT26350ABCDE',
+                counterText: '',
+                errorText: _fieldErrors['bank_reference']?.firstOrNull,
+                errorMaxLines: 3,
+              ),
             ),
           )
         else
@@ -170,14 +173,17 @@ class _HandOverSheetState extends ConsumerState<_HandOverSheet> {
           error: _fieldErrors['amount']?.firstOrNull,
         ),
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('handover-note'),
-          controller: _note,
-          enabled: !_saving,
-          maxLength: 1000,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => _change(() {}),
-          decoration: InputDecoration(labelText: l10n.cashNoteOptional, counterText: ''),
+        FieldLabel(
+          l10n.cashNoteOptional,
+          child: TextField(
+            key: const Key('handover-note'),
+            controller: _note,
+            enabled: !_saving,
+            maxLength: 1000,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => _change(() {}),
+            decoration: InputDecoration(counterText: ''),
+          ),
         ),
         if (_toTheBank) ...[
           const SizedBox(height: 16),

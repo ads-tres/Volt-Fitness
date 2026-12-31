@@ -3,14 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
-import '../../../core/design/brand.dart';
-import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/controls.dart';
+import '../../../core/design/widgets/dial.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
+import '../../../core/time/local_date.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../payments/presentation/pay_button.dart';
 import '../../payments/presentation/pay_owed.dart';
@@ -35,22 +35,25 @@ String classWhen(AppLocalizations l10n, DateText dates, GroupClass groupClass) =
   groupClass.minutes,
 );
 
-/// The Membership tab's group classes: the member's places still to come,
-/// and the way to the timetable. Nothing while it loads, and nothing at all
-/// at a gym with no classes where the member has no place.
+/// The member's places still to come, soonest first.
+List<ClassBooking> comingPlaces(List<ClassBooking> bookings, LocalDate today) => [
+  for (final booking in bookings)
+    if (booking.isComing && booking.groupClass != null && booking.groupClass!.startsAt.date.compareTo(today) >= 0)
+      booking,
+]..sort((a, b) => a.groupClass!.startsAt.compareTo(b.groupClass!.startsAt));
+
+/// The Plan tab's group classes: the next place, the way to the timetable
+/// and the class passes. Nothing while it loads, and nothing at all at a gym
+/// with no classes where the member has no place.
 class ClassesSection extends ConsumerWidget {
   const ClassesSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final today = ref.watch(todayProvider);
+    final dates = ref.watch(dateTextProvider);
     final hasClasses = ref.watch(timetableProvider).value?.isNotEmpty ?? false;
-    final coming = [
-      for (final booking in ref.watch(classBookingsProvider).value ?? const <ClassBooking>[])
-        if (booking.isComing && booking.groupClass != null && booking.groupClass!.startsAt.date.compareTo(today) >= 0)
-          booking,
-    ]..sort((a, b) => a.groupClass!.startsAt.compareTo(b.groupClass!.startsAt));
+    final coming = comingPlaces(ref.watch(classBookingsProvider).value ?? const [], ref.watch(todayProvider));
     // Passes in use or still owed on; used-up and ended ones are history.
     final passes = [
       for (final pass in ref.watch(classPassesProvider).value ?? const <ClassPass>[])
@@ -63,88 +66,59 @@ class ClassesSection extends ConsumerWidget {
       key: const Key('classes'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 28),
-        SectionHeader(l10n.classesTitle),
-        for (final booking in coming)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _PlaceCard(booking: booking),
-          ),
-        for (final pass in passes)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: ClassPassCard(pass: pass),
-          ),
         if (hasClasses || coming.isNotEmpty)
-          _LinkCard(
-            icon: Icons.calendar_month_rounded,
-            title: l10n.classesSeeTimetable,
-            hint: coming.isEmpty ? l10n.classesTimetableHint : null,
+          OpenRow(
+            title: l10n.classesTitle,
+            subtitle: coming.isEmpty ? l10n.classesTimetableHint : null,
+            below: coming.isEmpty ? null : _Places(coming: coming, dates: dates),
             onTap: () => context.go(AppRoutes.classes),
           ),
-        if (sellsPasses) ...[
-          const SizedBox(height: 10),
-          _LinkCard(
+        for (final pass in passes) ClassPassCard(pass: pass),
+        if (sellsPasses)
+          OpenRow(
             key: const Key('buy-class-pass'),
-            icon: Icons.add_rounded,
             title: l10n.classPassBuy,
-            hint: passes.isEmpty ? l10n.classPassNoneBody : null,
+            subtitle: passes.isEmpty ? l10n.classPassNoneBody : null,
             onTap: () => context.go(AppRoutes.buyClassPass),
           ),
-        ],
       ],
     );
   }
 }
 
-/// A place still to come: the class, when, and booked or waiting.
-class _PlaceCard extends ConsumerWidget {
-  const _PlaceCard({required this.booking});
+/// "Next: Yoga, Fri, Jan 1, 7:00 AM", and the places after it.
+class _Places extends StatelessWidget {
+  const _Places({required this.coming, required this.dates});
 
-  final ClassBooking booking;
+  final List<ClassBooking> coming;
+  final DateText dates;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    final dates = ref.watch(dateTextProvider);
-    final groupClass = booking.groupClass!;
-    final booked = booking.status == ClassBookingStatus.booked;
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      onTap: () => context.go(AppRoutes.classes),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClassBadge(
-            icon: booked ? Icons.event_available_rounded : Icons.hourglass_top_rounded,
-            color: booked ? context.brand.primary : AppColors.ink,
+    String when(GroupClass groupClass) =>
+        l10n.fromTogether(dates.weekdayDate(groupClass.startsAt.date), dates.time(groupClass.startsAt.wallClock));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, booking) in coming.indexed)
+          Text(
+            [
+              if (index == 0)
+                l10n.classesNext(booking.groupClass!.name, when(booking.groupClass!))
+              else
+                l10n.fromTogether(booking.groupClass!.name, when(booking.groupClass!)),
+              if (booking.status == ClassBookingStatus.waiting) placeStatusLabel(l10n, booking.status),
+            ].join(' · '),
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(groupClass.name, style: textTheme.titleSmall),
-                Text(classWhen(l10n, dates, groupClass), style: textTheme.bodySmall),
-                Text(
-                  placeStatusLabel(l10n, booking.status),
-                  style: textTheme.labelLarge?.copyWith(
-                    color: booked ? context.brand.primary : AppColors.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-/// A class pass at a glance: classes left to book, dates, what it covers,
-/// and what is still owed, with **Pay now**.
+/// A class pass at a glance: classes left to book as a dial, dates, what it
+/// covers, and what is still owed, with **Pay now**.
 class ClassPassCard extends ConsumerWidget {
   const ClassPassCard({super.key, required this.pass});
 
@@ -155,39 +129,37 @@ class ClassPassCard extends ConsumerWidget {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
-    final languageCode = ref.watch(languageCodeProvider);
-    return AppCard(
+    return LineRow(
       key: Key('class-pass-${pass.id}'),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(vertical: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClassBadge(
-                icon: Icons.confirmation_number_rounded,
-                color: pass.isCurrent ? context.brand.primary : AppColors.textTertiary,
+              Dial(
+                size: 60,
+                total: pass.classesCount,
+                left: pass.isCurrent ? pass.leftToBook : 0,
+                child: ExcludeSemantics(child: DialNumber('${pass.isCurrent ? pass.leftToBook : 0}', size: 20)),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: Text(pass.name, style: textTheme.titleSmall)),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            passStatusLabel(l10n, pass.status),
-                            textAlign: TextAlign.end,
-                            style: textTheme.labelLarge?.copyWith(color: AppColors.textSecondary),
-                          ),
-                        ),
-                      ],
-                    ),
+                    Text(pass.name, style: textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    if (pass.isCurrent)
+                      Text(
+                        [
+                          l10n.classPassLeftToBook(pass.leftToBook, pass.classesCount),
+                          if (pass.classesBooked > 0) l10n.classPassBooked(pass.classesBooked),
+                        ].join(' · '),
+                        style: textTheme.bodySmall,
+                      )
+                    else
+                      Text(passStatusLabel(l10n, pass.status), style: textTheme.bodySmall),
                     Text(
                       [
                         passCovers(l10n, everyClass: pass.coversEveryClass, classTypes: pass.classTypes),
@@ -196,31 +168,22 @@ class ClassPassCard extends ConsumerWidget {
                       ].join(' · '),
                       style: textTheme.bodySmall,
                     ),
-                    if (pass.isCurrent) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        [
-                          l10n.classPassLeftToBook(pass.leftToBook, pass.classesCount),
-                          if (pass.classesBooked > 0) l10n.classPassBooked(pass.classesBooked),
-                        ].join(' · '),
-                        style: textTheme.bodyMedium,
-                      ),
-                    ],
                     // Paid in parts, the amounts are below.
                     if (pass.owes && pass.parts == null)
-                      Text(
-                        l10n.trainingOwes(pass.balanceDue!.format(languageCode)),
-                        style: textTheme.bodySmall?.copyWith(color: AppColors.danger),
-                      ),
+                      StatusText.attention(l10n.trainingOwes(pass.balanceDue!.format(ref.watch(languageCodeProvider)))),
                   ],
                 ),
               ),
             ],
           ),
           if (pass.owes) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             if (pass.parts == null)
-              PayButton(label: l10n.payNow, start: (ref) => ref.read(classesRepositoryProvider).payPass(pass.id))
+              PayButton(
+                label: l10n.payNow,
+                tone: ButtonTone.second,
+                start: (ref) => ref.read(classesRepositoryProvider).payPass(pass.id),
+              )
             else
               PayOwed(
                 owed: pass.balanceDue!,
@@ -241,49 +204,3 @@ String passStatusLabel(AppLocalizations l10n, ClassPassStatus status) => switch 
   ClassPassStatus.cancelled => l10n.statusCancelled,
   ClassPassStatus.unknown => l10n.statusUnknown,
 };
-
-class _LinkCard extends StatelessWidget {
-  const _LinkCard({super.key, required this.icon, required this.title, required this.onTap, this.hint});
-
-  final IconData icon;
-  final String title;
-  final String? hint;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => AppCard(
-    padding: const EdgeInsets.all(14),
-    onTap: onTap,
-    child: Row(
-      children: [
-        ClassBadge(icon: icon, color: context.brand.primary),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleSmall),
-              if (hint case final hint?) Text(hint, style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-        ),
-        Icon(Icons.arrow_forward_rounded, color: context.brand.primary),
-      ],
-    ),
-  );
-}
-
-class ClassBadge extends StatelessWidget {
-  const ClassBadge({super.key, required this.icon, required this.color});
-
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 44,
-    height: 44,
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(AppRadii.tile)),
-    child: Icon(icon, color: color, size: 22),
-  );
-}

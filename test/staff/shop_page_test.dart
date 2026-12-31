@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/design/widgets/surfaces.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/desk_driver.dart';
@@ -32,7 +33,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> add(WidgetTester tester, int productId) => tapInView(tester, find.byKey(Key('product-$productId')));
+  Future<void> add(WidgetTester tester, int productId) => tapInView(tester, find.byKey(Key('line-more-$productId')));
 
   Future<void> save(WidgetTester tester, String name) => tapInView(tester, find.byKey(Key('save-$name')));
 
@@ -42,7 +43,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String totalOf(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('sale-total'))).data!;
+  String totalOf(WidgetTester tester) => textOf(tester, 'sale-total');
 
   Finder inStock(int id, String text) => find.descendant(of: find.byKey(Key('stock-$id')), matching: find.text(text));
 
@@ -52,25 +53,30 @@ void main() {
     await openShop(tester);
     await tester.tap(find.byKey(const Key('sell-products')));
     await tester.pumpAndSettle();
-    expect(find.text('Water 500 ml · 25.00 ETB · 22 left'), findsOneWidget);
-    expect(find.text('Walk-in'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('product-1')), matching: find.text('25 ETB · 22 left')),
+      findsOneWidget,
+    );
+    expect(inSheet(find.text('Walk-in')), findsOneWidget);
     expect(find.text('On an invoice, to pay later'), findsNothing, reason: 'only a member pays later');
-    expect(totalOf(tester), 'Add a product to see the total.');
+    expect(totalOf(tester), '0 ETB');
 
     await add(tester, 1);
     await add(tester, 1);
     await add(tester, 2);
-    expect(totalOf(tester), 'Total 170.00 ETB, 3 items');
+    expect(totalOf(tester), '170 ETB');
     await tapInView(tester, find.byKey(const Key('line-fewer-2')));
-    expect(totalOf(tester), 'Total 50.00 ETB, 2 items');
+    expect(totalOf(tester), '50 ETB');
     await add(tester, 4);
-    expect(tester.widget<ActionChip>(find.byKey(const Key('product-4'))).onPressed, isNull, reason: 'the last one');
+    expect(tester.widget<RoundButton>(find.byKey(const Key('line-more-4'))).onPressed, isNull, reason: 'the last one');
     await tapInView(tester, find.byKey(const Key('line-fewer-4')));
     await save(tester, 'sale');
 
-    expect(find.text('Sale SALE-3 of 50.00 ETB recorded.'), findsOneWidget);
+    expect(find.text('Sale SALE-3 of 50 ETB recorded.'), findsOneWidget);
     expect(find.text('2 × Water 500 ml'), findsNWidgets(2), reason: "with yesterday's");
-    expect(find.textContaining('SALE-3 · Walk-in · Oct 14, 2026'), findsOneWidget);
+    for (final text in ['Walk-in', 'Oct 14, 2026', 'SALE-3 · Main Branch · Cash']) {
+      expect(find.descendant(of: find.byKey(const Key('sale-953')), matching: find.text(text)), findsOneWidget);
+    }
     await openStock(tester);
     expect(inStock(1, 'Main Branch: 20 left'), findsOneWidget);
     expect(inStock(1, 'Bole Branch: 10 left'), findsOneWidget);
@@ -83,7 +89,7 @@ void main() {
     await tester.tap(find.byKey(const Key('sell-products')));
     await tester.pumpAndSettle();
     await add(tester, 2);
-    await tapInView(tester, find.byKey(const Key('choose-buyer')));
+    await tapInView(tester, find.text('Choose a member'));
     await tester.enterText(find.byKey(const Key('pick-member-search')), 'hana');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -97,11 +103,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Wed, Oct 21'), findsOneWidget, reason: 'a week from now unless another is picked');
     // Back to a walk-in, they pay now.
-    await tapInView(tester, find.byKey(const Key('clear-buyer')));
+    await tapInView(tester, find.text('Walk-in').last);
     expect(find.text('On an invoice, to pay later'), findsNothing);
     expect(find.byKey(const Key('sale-due')), findsNothing);
 
-    await tapInView(tester, find.byKey(const Key('choose-buyer')));
+    await tapInView(tester, find.text('Choose a member'));
     await tester.enterText(find.byKey(const Key('pick-member-search')), 'hana');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -110,7 +116,7 @@ void main() {
     await tapInView(tester, find.text('On an invoice, to pay later'));
     await save(tester, 'sale');
     expect(
-      find.text('Sale SALE-3 of 120.00 ETB recorded. It is on an invoice for Hana Girma to pay later.'),
+      find.text('Sale SALE-3 of 120 ETB recorded. It is on an invoice for Hana Girma to pay later.'),
       findsOneWidget,
     );
 
@@ -118,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('On invoice INV-13'), findsOneWidget);
     await tapInView(tester, find.byKey(const Key('sale-member')));
-    expect(find.text('Owes 120.00 ETB'), findsOneWidget);
+    expect(find.text('Owes 120 ETB'), findsOneWidget);
   });
 
   testWidgets('from a member\'s page, a sale by Telebirr needs its number and lists in their payments', (tester) async {
@@ -133,14 +139,14 @@ void main() {
     await tester.pumpAndSettle();
     await tapInView(tester, find.byKey(const Key('member-page-sell-products')));
     expect(find.textContaining('Products from the shop for Hana Girma.'), findsOneWidget);
-    expect(find.byKey(const Key('choose-buyer')), findsNothing);
+    expect(find.text('Choose a member'), findsNothing);
     await add(tester, 3);
     await tapInView(tester, find.text('telebirr'));
     await save(tester, 'sale');
     expect(find.text('Enter the transaction number from the payment confirmation.'), findsOneWidget);
     await type(tester, 'sale-reference', 'TB99');
     await save(tester, 'sale');
-    expect(find.text('Sale SALE-3 of 60.00 ETB recorded.'), findsOneWidget);
+    expect(find.text('Sale SALE-3 of 60 ETB recorded.'), findsOneWidget);
     await bringIntoView(tester, find.textContaining('Shop sale SALE-3'));
   });
 
@@ -152,7 +158,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sale SALE-1'), findsOneWidget);
     expect(find.text('Receipt 98'), findsOneWidget);
-    expect(find.text('Cash · 50.00 ETB'), findsOneWidget);
+    expect(find.text('Cash · 50 ETB'), findsOneWidget);
     await tapInView(tester, find.byKey(const Key('void-sale')));
     expect(find.text('Its payment is voided and the products go back into stock.'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('void-sale-reason')), 'Brought back');
@@ -164,8 +170,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('sales-voided')));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.byKey(const Key('sales-voided')));
     expect(find.byKey(const Key('sale-951')), findsOneWidget);
     await openStock(tester);
     expect(inStock(1, 'Main Branch: 24 left'), findsOneWidget);
@@ -199,7 +204,7 @@ void main() {
     await save(tester, 'count');
     expect(find.text('Enter how many there are, such as 12.'), findsOneWidget);
     await type(tester, 'stock-counted', '44');
-    expect(tester.widget<Text>(find.byKey(const Key('stock-difference'))).data, '2 missing');
+    expect(textOf(tester, 'stock-difference'), '2 missing');
     await save(tester, 'count');
     expect(find.text('Counted 44 · 2 missing'), findsOneWidget);
     expect(inStock(1, 'Main Branch: 44 left'), findsOneWidget);
@@ -246,7 +251,7 @@ void main() {
     await tester.tap(find.text('Numbers'));
     await tester.pumpAndSettle();
     await bringIntoView(tester, find.text('Products running low'));
-    expect(find.text('Of that, taken at the shop'), findsOneWidget);
+    expect(find.textContaining('Of that, taken at the shop'), findsOneWidget);
     await tapInView(tester, find.byKey(const Key('see-shop')));
     expect(find.byKey(const Key('sell-products')), findsOneWidget);
   });

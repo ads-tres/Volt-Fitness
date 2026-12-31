@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/photos/photo_picker.dart';
@@ -35,18 +38,20 @@ class DrawerAmountField extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const Key('cash-amount'),
-          controller: controller,
-          enabled: enabled,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
-          onChanged: (_) => onChanged(),
-          decoration: InputDecoration(
-            labelText: l10n.payAmountLabel,
-            suffixText: drawer.expected.currency,
-            errorText: error,
-            errorMaxLines: 3,
+        FieldLabel(
+          l10n.payAmountLabel,
+          child: TextField(
+            key: const Key('cash-amount'),
+            controller: controller,
+            enabled: enabled,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
+            onChanged: (_) => onChanged(),
+            decoration: InputDecoration(
+              suffixText: drawer.expected.unit(ref.watch(languageCodeProvider)),
+              errorText: error,
+              errorMaxLines: 3,
+            ),
           ),
         ),
         const SizedBox(height: 6),
@@ -58,7 +63,7 @@ class DrawerAmountField extends ConsumerWidget {
           Text(
             l10n.cashMoreThanHeld,
             key: const Key('more-than-held'),
-            style: textTheme.bodySmall?.copyWith(color: AppColors.danger),
+            style: textTheme.bodySmall?.copyWith(color: AppColors.attention),
           ),
       ],
     );
@@ -92,35 +97,41 @@ class PhotoField extends ConsumerWidget {
       children: [
         Text(label, style: textTheme.titleSmall),
         if (photo != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.check_circle_rounded),
-            title: Text(l10n.cashPhotoAdded),
-            trailing: IconButton(
-              tooltip: l10n.photoRemove,
-              onPressed: onChanged == null ? null : () => onChanged!(null),
-              icon: const Icon(Icons.close_rounded),
+          TileLine(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(VoltIcons.checkCircle),
+              title: Text(l10n.cashPhotoAdded),
+              trailing: IconButton(
+                tooltip: l10n.photoRemove,
+                onPressed: onChanged == null ? null : () => onChanged!(null),
+                icon: const Icon(VoltIcons.close),
+              ),
             ),
           )
         else
           Wrap(
             spacing: 8,
             children: [
-              TextButton.icon(
+              PrimaryButton(
                 key: const Key('take-photo'),
+                label: l10n.photoTake,
+                icon: VoltIcons.camera,
+                tone: ButtonTone.quiet,
+                compact: true,
                 onPressed: onChanged == null ? null : () => pick(picker.take),
-                icon: const Icon(Icons.photo_camera_rounded, size: 18),
-                label: Text(l10n.photoTake),
               ),
-              TextButton.icon(
+              PrimaryButton(
                 key: const Key('choose-photo'),
+                label: l10n.photoChoose,
+                icon: VoltIcons.photo,
+                tone: ButtonTone.quiet,
+                compact: true,
                 onPressed: onChanged == null ? null : () => pick(picker.choose),
-                icon: const Icon(Icons.photo_library_rounded, size: 18),
-                label: Text(l10n.photoChoose),
               ),
             ],
           ),
-        if (error case final error?) Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
+        if (error case final error?) Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.attention)),
       ],
     );
   }

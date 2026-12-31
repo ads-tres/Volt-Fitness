@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
 import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -19,6 +21,7 @@ import '../../referrals/data/desk_referrals_repository.dart';
 import '../../referrals/presentation/sent_by_field.dart';
 import '../data/member_search.dart';
 import '../data/new_member_repository.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// What came of the form: the member added, the edit saved, or a phone
 /// already registered that the desk wants to find instead.
@@ -37,13 +40,8 @@ Future<NewMemberOutcome?> showNewMemberSheet(
   DeskMemberProfile? editing,
 }) {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  return showModalBottomSheet<NewMemberOutcome>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
+  return showAppSheet<NewMemberOutcome>(
+    context,
     builder: (context) => NewMemberSheet(typed: typed, filledIn: filledIn, leadSentBy: leadSentBy, editing: editing),
   );
 }
@@ -204,27 +202,21 @@ class _NewMemberSheetState extends ConsumerState<NewMemberSheet> {
     }
   }
 
-  Widget _section(IconData icon, String title, String description, List<Widget> children) => Padding(
+  Widget _section(String title, String description, List<Widget> children) => Padding(
     padding: const EdgeInsets.only(top: 22),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Icon(icon, size: 20, color: AppColors.textSecondary),
-            const SizedBox(width: 8),
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
-          ],
-        ),
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 2),
-        Text(description, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+        Text(description, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 12),
         ...children,
       ],
     ),
   );
 
-  TextField _field(
+  Widget _field(
     TextEditingController controller, {
     required Key key,
     required String label,
@@ -234,21 +226,23 @@ class _NewMemberSheetState extends ConsumerState<NewMemberSheet> {
     Widget? icon,
     TextInputType? keyboard,
     TextCapitalization capitalization = TextCapitalization.none,
-  }) => TextField(
-    key: key,
-    controller: controller,
-    enabled: !_adding,
-    keyboardType: keyboard,
-    textCapitalization: capitalization,
-    inputFormatters: keyboard == TextInputType.phone ? [FilteringTextInputFormatter.allow(RegExp(r'[\d\s+]'))] : null,
-    onChanged: (_) => _changed(),
-    decoration: InputDecoration(
-      labelText: label,
-      helperText: helper,
-      prefixText: prefix,
-      prefixIcon: icon,
-      errorText: _fieldErrors[errorKey]?.firstOrNull,
-      errorMaxLines: 3,
+  }) => FieldLabel(
+    label,
+    child: TextField(
+      key: key,
+      controller: controller,
+      enabled: !_adding,
+      keyboardType: keyboard,
+      textCapitalization: capitalization,
+      inputFormatters: keyboard == TextInputType.phone ? [FilteringTextInputFormatter.allow(RegExp(r'[\d\s+]'))] : null,
+      onChanged: (_) => _changed(),
+      decoration: InputDecoration(
+        helperText: helper,
+        prefixText: prefix,
+        prefixIcon: icon,
+        errorText: _fieldErrors[errorKey]?.firstOrNull,
+        errorMaxLines: 3,
+      ),
     ),
   );
 
@@ -264,194 +258,160 @@ class _NewMemberSheetState extends ConsumerState<NewMemberSheet> {
     final language = _language ?? ref.watch(languageCodeProvider);
     final phoneTaken = _fieldErrors['phone']?.any((error) => error.contains(_phoneTaken)) ?? false;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.person_add_alt_1_rounded),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    switch (widget.editing) {
-                      final member? => l10n.editMemberTitle(member.name),
-                      null => l10n.newMemberTitle,
-                    },
-                    style: textTheme.titleLarge,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              widget.editing == null ? l10n.newMemberBody(branch) : l10n.editMemberBody,
-              style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            ),
-            _section(Icons.badge_outlined, l10n.newMemberWho, l10n.newMemberWhoHelp, [
-              _field(
-                _name,
-                key: const Key('new-member-name'),
-                label: l10n.newMemberName,
-                errorKey: 'full_name',
-                capitalization: TextCapitalization.words,
+    return SheetFrame(
+      title: switch (widget.editing) {
+        final member? => l10n.editMemberTitle(member.name),
+        null => l10n.newMemberTitle,
+      },
+      body: widget.editing == null ? l10n.newMemberBody(branch) : l10n.editMemberBody,
+      children: [
+        _section(l10n.newMemberWho, l10n.newMemberWhoHelp, [
+          _field(
+            _name,
+            key: const Key('new-member-name'),
+            label: l10n.newMemberName,
+            errorKey: 'full_name',
+            capitalization: TextCapitalization.words,
+          ),
+          const SizedBox(height: 12),
+          _field(
+            _phone,
+            key: const Key('new-member-phone'),
+            label: l10n.newMemberPhone,
+            errorKey: 'phone',
+            helper: l10n.newMemberPhoneHelp,
+            icon: const Icon(VoltIcons.call),
+            keyboard: TextInputType.phone,
+          ),
+          if (widget.editing case final member?
+              when (EthiopianPhone.normalize(_phone.text) ?? _phone.text.trim()) != member.phone &&
+                  _phone.text.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                l10n.editMemberPhoneNote,
+                key: const Key('phone-change-note'),
+                style: textTheme.bodySmall?.copyWith(color: AppColors.attention),
               ),
-              const SizedBox(height: 12),
-              _field(
-                _phone,
-                key: const Key('new-member-phone'),
-                label: l10n.newMemberPhone,
-                errorKey: 'phone',
-                helper: l10n.newMemberPhoneHelp,
-                icon: const Icon(Icons.phone_rounded),
-                keyboard: TextInputType.phone,
+            ),
+          if (phoneTaken)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PrimaryButton(
+                label: l10n.newMemberFindThem,
+                icon: VoltIcons.search,
+                tone: ButtonTone.quiet,
+                compact: true,
+                onPressed: () => Navigator.of(context).pop((added: null, saved: false, findPhone: _phone.text.trim())),
               ),
-              if (widget.editing case final member?
-                  when (EthiopianPhone.normalize(_phone.text) ?? _phone.text.trim()) != member.phone &&
-                      _phone.text.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    l10n.editMemberPhoneNote,
-                    key: const Key('phone-change-note'),
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.danger),
-                  ),
-                ),
-              if (phoneTaken)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => Navigator.of(context).pop((added: null, saved: false, findPhone: _phone.text.trim())),
-                    icon: const Icon(Icons.search_rounded, size: 18),
-                    label: Text(l10n.newMemberFindThem),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final (value, label) in [('female', l10n.newMemberFemale), ('male', l10n.newMemberMale)])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _gender == value,
-                      onSelected: _adding ? null : (selected) => setState(() => _gender = selected ? value : null),
+            ),
+          const SizedBox(height: 12),
+          PillChoice<String>(
+            options: [('female', l10n.newMemberFemale), ('male', l10n.newMemberMale)],
+            selected: _gender,
+            // Tapped again, it isn't said.
+            onSelected: _adding ? null : (value) => setState(() => _gender = _gender == value ? null : value),
+          ),
+          const SizedBox(height: 8),
+          TileLine(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(VoltIcons.cake),
+              title: Text(l10n.newMemberBirthday),
+              subtitle: _fieldErrors['date_of_birth'] == null
+                  ? null
+                  : Text(
+                      _fieldErrors['date_of_birth']!.first,
+                      style: textTheme.bodySmall?.copyWith(color: AppColors.attention),
                     ),
-                ],
+              trailing: Text(
+                _dateOfBirth == null ? l10n.newMemberOptional : dates.date(_dateOfBirth!),
+                style: textTheme.titleSmall,
               ),
-              const SizedBox(height: 8),
-              ListTile(
+              onTap: _adding ? null : _pickBirthday,
+            ),
+          ),
+        ]),
+        if (widget.editing != null)
+          _section(l10n.editMemberHomeBranch, l10n.editMemberHomeBranchHelp, [
+            switch (ref.watch(deskBranchesProvider)) {
+              AsyncData(:final value) => PillChoice<int>(
+                options: [for (final each in value) (each.id, each.name)],
+                selected: _homeBranchId,
+                onSelected: _adding ? null : (id) => setState(() => _homeBranchId = id),
+              ),
+              _ => Text(widget.editing?.homeBranchName ?? '', style: textTheme.bodyMedium),
+            },
+            if (_fieldErrors['home_branch_id']?.firstOrNull case final error?)
+              Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.attention)),
+          ]),
+        _section(l10n.newMemberMessages, l10n.newMemberMessagesHelp, [
+          PillChoice<String>(
+            options: const [('am', 'አማርኛ'), ('en', 'English')],
+            selected: language,
+            onSelected: _adding ? null : (value) => setState(() => _language = value),
+          ),
+          const SizedBox(height: 12),
+          _field(
+            _email,
+            key: const Key('new-member-email'),
+            label: l10n.newMemberEmail,
+            errorKey: 'email',
+            helper: l10n.newMemberOptional,
+            icon: const Icon(VoltIcons.at),
+            keyboard: TextInputType.emailAddress,
+          ),
+        ]),
+        if (widget.editing == null) ...[
+          const SizedBox(height: 16),
+          if (widget.leadSentBy case final name?)
+            TileLine(
+              child: ListTile(
+                key: const Key('lead-sent-by'),
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.cake_outlined),
-                title: Text(l10n.newMemberBirthday),
-                subtitle: _fieldErrors['date_of_birth'] == null
-                    ? null
-                    : Text(_fieldErrors['date_of_birth']!.first, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-                trailing: Text(
-                  _dateOfBirth == null ? l10n.newMemberOptional : dates.date(_dateOfBirth!),
-                  style: textTheme.titleSmall,
-                ),
-                onTap: _adding ? null : _pickBirthday,
+                leading: const Icon(VoltIcons.gift),
+                title: Text(l10n.leadSentBy),
+                subtitle: Text(name),
               ),
-            ]),
-            if (widget.editing != null)
-              _section(Icons.store_mall_directory_outlined, l10n.editMemberHomeBranch, l10n.editMemberHomeBranchHelp, [
-                switch (ref.watch(deskBranchesProvider)) {
-                  AsyncData(:final value) => Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final each in value)
-                        ChoiceChip(
-                          label: Text(each.name),
-                          selected: _homeBranchId == each.id,
-                          onSelected: _adding ? null : (_) => setState(() => _homeBranchId = each.id),
-                        ),
-                    ],
-                  ),
-                  _ => Text(widget.editing?.homeBranchName ?? '', style: textTheme.bodyMedium),
-                },
-                if (_fieldErrors['home_branch_id']?.firstOrNull case final error?)
-                  Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-              ]),
-            _section(Icons.sms_outlined, l10n.newMemberMessages, l10n.newMemberMessagesHelp, [
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final (value, label) in [('en', 'English'), ('am', 'አማርኛ')])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: language == value,
-                      onSelected: _adding ? null : (_) => setState(() => _language = value),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _field(
-                _email,
-                key: const Key('new-member-email'),
-                label: l10n.newMemberEmail,
-                errorKey: 'email',
-                helper: l10n.newMemberOptional,
-                icon: const Icon(Icons.alternate_email_rounded),
-                keyboard: TextInputType.emailAddress,
-              ),
-            ]),
-            if (widget.editing == null) ...[
-              const SizedBox(height: 16),
-              if (widget.leadSentBy case final name?)
-                ListTile(
-                  key: const Key('lead-sent-by'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.card_giftcard_rounded),
-                  title: Text(l10n.leadSentBy),
-                  subtitle: Text(name),
-                )
-              else
-                SentByField(
-                  sentBy: _sentBy,
-                  error: WhoSentThem.refusalIn(_fieldErrors),
-                  onChanged: _adding
-                      ? null
-                      : (sentBy) {
-                          _sentBy = sentBy;
-                          _changed();
-                        },
-                ),
-            ],
-            _section(Icons.contact_emergency_outlined, l10n.newMemberEmergency, l10n.newMemberEmergencyHelp, [
-              _field(
-                _contactName,
-                key: const Key('new-member-contact-name'),
-                label: l10n.newMemberContactName,
-                errorKey: 'emergency_contact_name',
-                capitalization: TextCapitalization.words,
-              ),
-              const SizedBox(height: 12),
-              _field(
-                _contactPhone,
-                key: const Key('new-member-contact-phone'),
-                label: l10n.newMemberContactPhone,
-                errorKey: 'emergency_contact_phone',
-                icon: const Icon(Icons.phone_rounded),
-                keyboard: TextInputType.phone,
-              ),
-            ]),
-            if (_error case final error?) ...[
-              const SizedBox(height: 16),
-              Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-            ],
-            const SizedBox(height: 24),
-            PrimaryButton(
-              label: widget.editing == null ? l10n.newMemberAdd : l10n.editMemberSave,
-              isLoading: _adding,
-              onPressed: _adding ? null : _add,
+            )
+          else
+            SentByField(
+              sentBy: _sentBy,
+              error: WhoSentThem.refusalIn(_fieldErrors),
+              onChanged: _adding
+                  ? null
+                  : (sentBy) {
+                      _sentBy = sentBy;
+                      _changed();
+                    },
             ),
-          ],
+        ],
+        _section(l10n.newMemberEmergency, l10n.newMemberEmergencyHelp, [
+          _field(
+            _contactName,
+            key: const Key('new-member-contact-name'),
+            label: l10n.newMemberContactName,
+            errorKey: 'emergency_contact_name',
+            capitalization: TextCapitalization.words,
+          ),
+          const SizedBox(height: 12),
+          _field(
+            _contactPhone,
+            key: const Key('new-member-contact-phone'),
+            label: l10n.newMemberContactPhone,
+            errorKey: 'emergency_contact_phone',
+            icon: const Icon(VoltIcons.call),
+            keyboard: TextInputType.phone,
+          ),
+        ]),
+        if (_error case final error?) ...[const SizedBox(height: 16), FormMessage(error)],
+        const SizedBox(height: 24),
+        PrimaryButton(
+          label: widget.editing == null ? l10n.newMemberAdd : l10n.editMemberSave,
+          isLoading: _adding,
+          onPressed: _adding ? null : _add,
         ),
-      ),
+      ],
     );
   }
 }

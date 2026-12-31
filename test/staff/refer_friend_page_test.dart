@@ -46,7 +46,7 @@ void main() {
   Future<void> addMember(WidgetTester tester) async {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    await tapInView(tester, find.widgetWithText(FilledButton, 'Add member'));
+    await tapInView(tester, inSheet(find.text('Add member')));
   }
 
   Finder within(String key, String text) => find.descendant(of: find.byKey(Key(key)), matching: find.text(text));
@@ -113,7 +113,8 @@ void main() {
 
     await openMember(tester, 'bethel', 15);
     await bringIntoView(tester, find.byKey(const Key('member-sent-by')));
-    expect(within('member-sent-by', 'Meron Bekele · Oct 14, 2026'), findsOneWidget);
+    expect(within('member-sent-by', 'Meron Bekele'), findsOneWidget);
+    expect(within('member-sent-by', 'Sent by · Oct 14, 2026'), findsOneWidget);
     expect(find.byKey(const Key('set-sender')), findsNothing, reason: 'the first one stays');
 
     // On to Meron's page, who has now sent two.
@@ -167,7 +168,8 @@ void main() {
     await tapInView(tester, save);
     expect(find.text('Abebe Kebede sent Bethel Alemu.'), findsOneWidget);
     await bringIntoView(tester, find.byKey(const Key('member-sent-by')));
-    expect(within('member-sent-by', 'Abebe Kebede · Oct 14, 2026'), findsOneWidget);
+    expect(within('member-sent-by', 'Abebe Kebede'), findsOneWidget);
+    expect(within('member-sent-by', 'Sent by · Oct 14, 2026'), findsOneWidget);
     expect(find.byKey(const Key('set-sender')), findsNothing);
   });
 
@@ -191,10 +193,11 @@ void main() {
     await openMember(tester, 'abe', 1);
     await bringIntoView(tester, find.text('abebe@example.com'));
     expect(find.byKey(const Key('invite-code'), skipOffstage: false), findsNothing);
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     await openMember(tester, 'rahel', 5);
     await bringIntoView(tester, find.byKey(const Key('member-sent-by')));
-    expect(within('member-sent-by', 'Meron Bekele · Oct 13, 2026'), findsOneWidget);
+    expect(within('member-sent-by', 'Meron Bekele'), findsOneWidget);
+    expect(within('member-sent-by', 'Sent by · Oct 13, 2026'), findsOneWidget);
   });
 }

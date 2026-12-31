@@ -10,6 +10,8 @@ import '../../../app/routes.dart';
 import '../../../core/config/env.dart';
 import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
+import '../../../core/design/widgets/controls.dart';
 import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
@@ -50,19 +52,15 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
         title: Text(l10n.leaveCheckoutTitle),
         content: Text(l10n.leaveCheckoutBody),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            style: TextButton.styleFrom(foregroundColor: AppColors.ink),
-            child: Text(l10n.stay),
-          ),
-          TextButton(
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.stay)),
+          PrimaryButton(
+            label: l10n.leave,
+            tone: ButtonTone.second,
+            compact: true,
             onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: Text(l10n.leave),
           ),
         ],
       ),
@@ -85,7 +83,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         if (!didPop) unawaited(_leave());
       },
       child: Scaffold(
-        backgroundColor: AppColors.canvas,
+        backgroundColor: AppColors.page,
         body: SafeArea(
           child: FutureBuilder<PaymentAttempt>(
             future: _attempt,
@@ -94,26 +92,25 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               return Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
                     child: Row(
                       children: [
-                        HeaderButton(
-                          tooltip: l10n.leave,
-                          onPressed: _leave,
-                          child: const Icon(Icons.close_rounded, color: AppColors.ink),
-                        ),
-                        const SizedBox(width: 12),
+                        RoundButton(icon: VoltIcons.close, tooltip: l10n.leave, onPressed: _leave),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(l10n.checkoutTitle, style: textTheme.titleMedium),
+                              Text(l10n.checkoutTitle, style: textTheme.titleLarge),
                               if (attempt != null)
-                                Text(attempt.amount.format(ref.watch(languageCodeProvider)), style: textTheme.bodySmall),
+                                Text(
+                                  attempt.amount.format(ref.watch(languageCodeProvider)),
+                                  style: textTheme.bodySmall,
+                                ),
                             ],
                           ),
                         ),
-                        Icon(Icons.lock_rounded, size: 18, color: context.brand.primary),
+                        const Icon(VoltIcons.lock, size: 18, color: AppColors.success),
                       ],
                     ),
                   ),

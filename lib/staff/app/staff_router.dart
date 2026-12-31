@@ -8,6 +8,7 @@ import '../core/desk_session.dart';
 import '../features/auth/presentation/desk_sign_in_page.dart';
 import '../features/gym/presentation/choose_branch_page.dart';
 import '../features/gym/presentation/choose_gym_page.dart';
+import '../features/menu/presentation/menu_page.dart';
 import '../features/messages/presentation/desk_notification_settings_page.dart';
 import '../features/messages/presentation/inbox_page.dart';
 import '../features/cash/presentation/cash_page.dart';
@@ -210,6 +211,7 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(path: StaffRoutes.scan, builder: (context, state) => const ScanPage()),
           GoRoute(path: StaffRoutes.desk, builder: (context, state) => const DeskPage()),
           GoRoute(path: StaffRoutes.today, builder: (context, state) => const TodayPage()),
+          GoRoute(path: StaffRoutes.menu, builder: (context, state) => const MenuPage()),
         ],
       ),
     ],

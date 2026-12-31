@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_mobile/staff/fake_front_desk.dart';
 import 'package:intl/intl.dart';
+import 'package:gym_mobile/staff/features/shifts/presentation/shift_tile.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/desk_driver.dart';
@@ -60,7 +61,7 @@ void main() {
   Future<void> choose(WidgetTester tester, String item) async {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text(item));
+    await bringIntoView(tester, find.text(item));
     await tester.pumpAndSettle();
     await tester.tap(find.text(item));
     await tester.pumpAndSettle();
@@ -68,8 +69,8 @@ void main() {
 
   /// Back to the scanner, then in as someone else at the same gym.
   Future<void> switchTo(WidgetTester tester, String phone) async {
-    while (find.byType(BackButton).evaluate().isNotEmpty) {
-      await tester.tap(find.byType(BackButton).last);
+    while (find.byTooltip('Back').evaluate().isNotEmpty) {
+      await tester.tap(find.byTooltip('Back').last);
       await tester.pumpAndSettle();
     }
     // What was just said covers the end of the menu for a moment.
@@ -92,6 +93,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The shift of a day in a list of them.
+  Finder shiftOn(String day) => find.byWidgetPredicate((widget) => widget is DayMark && widget.day.toIso() == day);
+
   bool isReady(WidgetTester tester, String name) =>
       tester
           .widget<FilledButton>(find.descendant(of: key('save-$name'), matching: find.byType(FilledButton)))
@@ -102,7 +106,7 @@ void main() {
     await openDeskAs(tester, receptionist);
     await choose(tester, 'My shifts');
     await bringIntoView(tester, key('my-leave-left'));
-    expect(find.text('Annual leave left until Dec 31, 2026: 11 of 16 days.'), findsOneWidget);
+    expect(within('my-leave-left', find.text('11 of 16 days, until Dec 31, 2026')), findsOneWidget);
     await tapInView(tester, key('ask-time-off'));
     expect(isReady(tester, 'ask-time-off'), isFalse, reason: 'not without saying what for');
     await tester.tap(find.widgetWithText(ChoiceChip, 'Annual leave'));
@@ -122,7 +126,7 @@ void main() {
 
     await tapInView(tester, key('withdraw-time-off'));
     await confirm(tester, 'withdraw');
-    expect(tester.widget<Text>(key('time-off-status')).data, 'Taken back');
+    expect(textOf(tester, 'time-off-status'), 'Taken back');
     expect(key('withdraw-time-off'), findsNothing);
     expect(find.text('What it means'), findsNothing);
   });
@@ -174,7 +178,7 @@ void main() {
     await tapInView(tester, key('approve-time-off'));
     await confirm(tester, 'approve');
     expect(find.text('Approved. They are told.'), findsOneWidget);
-    expect(tester.widget<Text>(key('time-off-status')).data, 'Approved');
+    expect(textOf(tester, 'time-off-status'), 'Approved');
     expect(find.text('Demo Owner'), findsOneWidget);
     expect(key('approve-time-off'), findsNothing);
   });
@@ -188,7 +192,7 @@ void main() {
     await tapInView(tester, key('refuse-time-off'));
     await tester.enterText(key('refuse-note'), 'Liya is off too');
     await confirm(tester, 'refuse');
-    expect(tester.widget<Text>(key('time-off-status')).data, 'Refused');
+    expect(textOf(tester, 'time-off-status'), 'Refused');
 
     await switchTo(tester, trainer);
     await choose(tester, 'Time off');
@@ -200,8 +204,7 @@ void main() {
   testWidgets('a trainer asks for time off from their hours', (tester) async {
     await openDeskAs(tester, trainer);
     await choose(tester, 'Personal training');
-    await tester.tap(key('trainer-hours'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, key('trainer-hours'));
     await bringIntoView(tester, key('open-requests'));
     expect(find.text('This gym plans shifts, so an owner or manager approves your time off.'), findsOneWidget);
     await tapInView(tester, key('ask-time-off'));
@@ -260,8 +263,8 @@ void main() {
     await choose(tester, 'My shifts');
     await bringIntoView(tester, find.text('${at(16)} – ${at(22)}'));
     expect(find.text('Swapped with Liya Mekonnen'), findsWidgets);
-    await bringIntoView(tester, find.text('Fri, Oct 16'));
-    expect(find.text('Thu, Oct 15'), findsNothing, reason: 'the day before it is free now');
+    await bringIntoView(tester, shiftOn('2026-10-16'));
+    expect(shiftOn('2026-10-15'), findsNothing, reason: 'the day before it is free now');
   });
 
   testWidgets('a swap asked for opens from the message, first in the list, and is declined', (tester) async {
@@ -338,7 +341,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Leave year from Jan 1, 2027 to Dec 31, 2027.'), findsOneWidget);
     expect(within('leave-3', find.text('Annual leave left: 16 of 16 days')), findsOneWidget);
-    expect(tester.widget<IconButton>(key('leave-year-after')).onPressed, isNull);
+    expect(canTap(tester, 'leave-year-after'), isFalse);
   });
 
   testWidgets('a gym finishing with shifts answers what waits, and starts nothing new', (tester) async {
@@ -346,9 +349,9 @@ void main() {
     await choose(tester, 'My shifts');
     await bringIntoView(tester, key('open-requests'));
     expect(key('ask-time-off'), findsNothing);
-    await bringIntoView(tester, find.text('Thu, Oct 15'));
+    await bringIntoView(tester, shiftOn('2026-10-15'));
     expect(find.text('Swap'), findsNothing);
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     await choose(tester, 'Time off and swaps');
     expect(key('ask-time-off'), findsNothing);

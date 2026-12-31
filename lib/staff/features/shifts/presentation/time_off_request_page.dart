@@ -2,10 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/date_text.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../data/requests_repository.dart';
 import '../domain/requests.dart';
@@ -65,12 +69,12 @@ class _TimeOffRequestPageState extends ConsumerState<TimeOffRequestPage> {
     final l10n = context.l10n;
     final provider = timeOffRequestProvider(widget.requestId);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.requestsTimeOff)),
+      appBar: PageBar(title: l10n.requestsTimeOff),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch (ref.watch(provider)) {
             AsyncData(:final value) => _content(value),
             AsyncError(:final error) => [
@@ -92,15 +96,25 @@ class _TimeOffRequestPageState extends ConsumerState<TimeOffRequestPage> {
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final (status, color) = leaveStatusText(l10n, request.status);
-    const wide = Size.fromHeight(48);
     return [
-      Text(request.staff.name, style: textTheme.headlineSmall),
-      Text(
-        status,
-        key: const Key('time-off-status'),
-        style: textTheme.titleSmall?.copyWith(color: color),
+      Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 10),
+        child: Row(
+          children: [
+            Initials(name: request.staff.name, size: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(request.staff.name, style: textTheme.titleMedium),
+                  StatusText(key: const Key('time-off-status'), status, color: color),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-      const Divider(height: 28, color: AppColors.line),
       RequestLine(l10n.timeOffDaysAsked, leaveDaysText(dates, request.startsOn, request.endsOn)),
       if (request.kind case final kind?) RequestLine(l10n.timeOffKind, leaveKindName(l10n, kind)),
       if (request.reason case final reason?) RequestLine(l10n.timeOffReason, reason),
@@ -108,19 +122,20 @@ class _TimeOffRequestPageState extends ConsumerState<TimeOffRequestPage> {
       if (request.answerNote case final note?) RequestLine(l10n.requestTheirAnswer, note),
       // Once it is approved, its days are already counted as taken.
       if (request.status == LeaveStatus.waiting) ...[
-        const SizedBox(height: 20),
-        Text(l10n.timeOffMeans, style: textTheme.titleMedium),
+        const SizedBox(height: AppSpace.section),
+        SectionHeader(l10n.timeOffMeans, space: 2),
         for (final (line, isWarning) in leaveMeaningLines(l10n, dates, meaning))
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(line, style: textTheme.bodyMedium?.copyWith(color: isWarning ? AppColors.danger : null)),
+            child: Text(line, style: textTheme.bodyMedium?.copyWith(color: isWarning ? AppColors.attention : null)),
           ),
       ],
       const SizedBox(height: 24),
       if (request.canAnswer) ...[
-        FilledButton.icon(
+        PrimaryButton(
           key: const Key('approve-time-off'),
-          style: FilledButton.styleFrom(minimumSize: wide),
+          label: l10n.requestApprove,
+          icon: VoltIcons.check,
           onPressed: () => _answer(
             name: 'approve',
             title: l10n.requestApproveTitle,
@@ -129,13 +144,12 @@ class _TimeOffRequestPageState extends ConsumerState<TimeOffRequestPage> {
             done: l10n.requestApprovedDone,
             send: (requests, _) => requests.approveTimeOff(request.id),
           ),
-          icon: const Icon(Icons.check_rounded, size: 18),
-          label: Text(l10n.requestApprove),
         ),
         const SizedBox(height: 8),
-        OutlinedButton.icon(
+        PrimaryButton(
           key: const Key('refuse-time-off'),
-          style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, minimumSize: wide),
+          label: l10n.requestRefuse,
+          tone: ButtonTone.quiet,
           onPressed: () => _answer(
             name: 'refuse',
             title: l10n.requestRefuseTitle,
@@ -145,14 +159,14 @@ class _TimeOffRequestPageState extends ConsumerState<TimeOffRequestPage> {
             isRefusal: true,
             send: (requests, note) => requests.refuseTimeOff(request.id, note: note),
           ),
-          icon: const Icon(Icons.close_rounded, size: 18),
-          label: Text(l10n.requestRefuse),
         ),
       ],
       if (request.canWithdraw)
-        OutlinedButton.icon(
+        PrimaryButton(
           key: const Key('withdraw-time-off'),
-          style: OutlinedButton.styleFrom(minimumSize: wide),
+          label: l10n.requestTakeBack,
+          icon: VoltIcons.undo,
+          tone: ButtonTone.quiet,
           onPressed: () => _answer(
             name: 'withdraw',
             title: l10n.requestTakeBackTitle,
@@ -161,8 +175,6 @@ class _TimeOffRequestPageState extends ConsumerState<TimeOffRequestPage> {
             done: l10n.requestTakenBackDone,
             send: (requests, _) => requests.withdrawTimeOff(request.id),
           ),
-          icon: const Icon(Icons.undo_rounded, size: 18),
-          label: Text(l10n.requestTakeBack),
         ),
     ];
   }

@@ -27,23 +27,22 @@ void main() {
     await tester.tap(find.byKey(const Key('sell-plan-2')));
     await tester.pumpAndSettle();
     expect(find.text('A plan for Tigist Haile'), findsOneWidget);
-    expect(find.text('Current plan'), findsOneWidget);
-    expect(find.text('10 visits · 2 months · Main Branch'), findsOneWidget);
+    expect(find.textContaining('Current plan'), findsOneWidget);
+    expect(find.textContaining('10 visits · 2 months · Main Branch'), findsOneWidget);
     expect(
-      find.text('Monthly for Tigist Haile · 1,500.00 ETB, or less with their discount group or promo code'),
+      find.text('Monthly for Tigist Haile · 1,500 ETB, or less with their discount group or promo code'),
       findsOneWidget,
     );
 
     await tapVisible(tester, find.text('Sell plan'));
     expect(find.textContaining('Monthly sold to Tigist Haile'), findsOneWidget);
-    expect(find.textContaining('· 1,500.00 ETB'), findsWidgets);
+    expect(find.textContaining('· 1,500 ETB'), findsWidgets);
     expect(find.text('Payment from Tigist Haile'), findsOneWidget);
-    expect(find.text('Up to 1,500.00 ETB is due'), findsOneWidget);
+    expect(find.text('Up to 1,500 ETB is due'), findsOneWidget);
     await tapVisible(tester, find.text('Record payment'));
-    expect(find.text('Receipt 100 · 1,500.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 1,500 ETB'), findsOneWidget);
 
-    final tigist = find.ancestor(of: find.text('Tigist Haile'), matching: find.byType(ListTile));
-    await tester.tap(find.descendant(of: tigist, matching: find.text('Check in')));
+    await tester.tap(onRowOf('Tigist Haile', find.text('Check in')));
     await tester.pumpAndSettle();
     expect(find.text('Let in'), findsOneWidget);
     await tester.tap(find.byKey(const Key('check-in-result')));
@@ -78,7 +77,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('sell-promo-code')), 'VOLT10');
     await tapVisible(tester, find.text('Sell plan'));
     expect(find.text('Payment from Abebe Kebede'), findsOneWidget);
-    expect(find.text('Up to 1,350.00 ETB is due'), findsOneWidget, reason: 'the new plan, not the older debt');
+    expect(find.text('Up to 1,350 ETB is due'), findsOneWidget, reason: 'the new plan, not the older debt');
   });
 
   testWidgets('owners can type a discount with its reason; receptionists can\'t', (tester) async {
@@ -136,6 +135,6 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('Sell plan'));
     await tapVisible(tester, find.text('Record payment'));
-    expect(find.text('Receipt 100 · 1,500.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 1,500 ETB'), findsOneWidget);
   });
 }

@@ -6,7 +6,10 @@ import 'package:gym_mobile/app/app.dart';
 import 'package:gym_mobile/app/bootstrap.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'finders.dart';
 import 'test_doubles.dart';
+
+export 'finders.dart';
 
 /// The app on a 360×780 phone, signed out, talking to the fake backend, or
 /// to [backend] when a test needs answers the fake doesn't give.
@@ -19,6 +22,9 @@ Future<void> startApp(
   String? language,
   double textScale = 1,
 }) async {
+  // A tap that misses would leave the rest of a test looking at the wrong
+  // screen.
+  WidgetController.hitTestWarningShouldBeFatal = true;
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -61,4 +67,10 @@ Future<void> pumpFor(WidgetTester tester, [Duration duration = const Duration(se
   for (var elapsed = Duration.zero; elapsed < duration; elapsed += const Duration(milliseconds: 100)) {
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// Shows the class with [id] on the timetable, by choosing its day.
+Future<void> showClass(WidgetTester tester, String id, {required String day}) async {
+  await tapInView(tester, find.byKey(Key('day-$day')));
+  await bringIntoView(tester, find.byKey(Key('class-$id')));
 }

@@ -26,11 +26,11 @@ void main() {
     await openNumbers(tester);
 
     final inside = find.byKey(const Key('inside-now'));
-    expect(find.descendant(of: inside, matching: find.text('About 1')), findsOneWidget);
+    expect(find.descendant(of: inside, matching: find.text('1')), findsOneWidget);
     await tester.tap(find.text('All my branches'));
     await tester.pumpAndSettle();
-    expect(find.descendant(of: inside, matching: find.text('Bole Branch')), findsOneWidget);
-    expect(find.descendant(of: inside, matching: find.text('Main Branch')), findsOneWidget);
+    await bringIntoView(tester, find.text('Inside now, Bole Branch'));
+    expect(find.text('Inside now, Main Branch'), findsOneWidget);
   });
 
   testWidgets('a turned-away message opens that member\'s page, and the topic can be chosen', (tester) async {
@@ -38,8 +38,7 @@ void main() {
     await openScanner(tester);
     await tester.tap(find.byKey(const Key('messages')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Turned away at the door'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.text('Turned away at the door'));
     await tester.tap(find.byKey(const Key('message-open')));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Tigist Haile'), findsOneWidget);
@@ -51,11 +50,11 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     // The menu is longer than the screen with everything on it.
-    await tester.ensureVisible(find.text('Notifications'));
+    await bringIntoView(tester, find.text('Notifications'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Members turned away at the door'), 200, scrollable: find.byType(Scrollable).first);
+    await bringIntoView(tester, find.text('Members turned away at the door'));
   });
 
   testWidgets('owners hand a member their data as a ZIP', (tester) async {

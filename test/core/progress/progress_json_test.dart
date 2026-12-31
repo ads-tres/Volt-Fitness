@@ -32,7 +32,8 @@ void main() {
       'goals': [goalOf()],
     });
     final weight = overview.measure('weight')!;
-    expect(weight.format(82), '82.0 kg');
+    expect(weight.format(82), '82 kg');
+    expect(weight.format(79.1), '79.1 kg');
     expect(weight.change(overview.latest['weight']!.change), '−2.9 kg');
     expect(overview.measure('resting_heart_rate')!.format(62), '62 bpm');
     expect(overview.latest['weight']!.firstTakenOn, LocalDate.parse('2026-10-25'));

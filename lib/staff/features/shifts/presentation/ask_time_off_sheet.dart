@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -28,7 +29,8 @@ Future<bool> showGiveTimeOffSheet(
   ShiftPerson person, {
   required LocalDate from,
   required bool mayBePast,
-}) async => await showFormSheet<bool>(context, _TimeOffSheet(person: person, from: from, mayBePast: mayBePast)) ?? false;
+}) async =>
+    await showFormSheet<bool>(context, _TimeOffSheet(person: person, from: from, mayBePast: mayBePast)) ?? false;
 
 /// One's own time off to ask for, or that of [person] to give.
 class _TimeOffSheet extends ConsumerStatefulWidget {
@@ -171,7 +173,7 @@ class _TimeOffSheetState extends ConsumerState<_TimeOffSheet> {
             l10n.leaveMineLeft(dates.date(balance.endsOn), balance.left, balance.allowed),
             key: const Key('ask-time-off-left'),
             style: textTheme.titleSmall?.copyWith(
-              color: kind == LeaveKind.annual && balance.left <= 0 ? AppColors.danger : null,
+              color: kind == LeaveKind.annual && balance.left <= 0 ? AppColors.attention : null,
             ),
           ),
         ],
@@ -192,16 +194,15 @@ class _TimeOffSheetState extends ConsumerState<_TimeOffSheet> {
           onTap: _asking ? null : () => _pick(first: false),
         ),
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('ask-time-off-reason'),
-          controller: _reason,
-          enabled: !_asking,
-          maxLength: 200,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            labelText: l10n.deskTimeOffReason,
-            helperText: l10n.timeOffReasonSeen,
-            counterText: '',
+        FieldLabel(
+          l10n.deskTimeOffReason,
+          child: TextField(
+            key: const Key('ask-time-off-reason'),
+            controller: _reason,
+            enabled: !_asking,
+            maxLength: 200,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(helperText: l10n.timeOffReasonSeen, counterText: ''),
           ),
         ),
       ],

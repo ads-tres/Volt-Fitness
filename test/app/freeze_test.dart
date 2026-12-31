@@ -12,7 +12,7 @@ import '../support/test_doubles.dart';
 Future<void> openMembership(WidgetTester tester, {required String phone, String? scrollTo}) async {
   await startApp(tester);
   await signInWith(tester, phone: phone);
-  await tester.tap(find.byTooltip('Membership'));
+  await tester.tap(find.byTooltip('Plan'));
   await tester.pumpAndSettle();
   if (scrollTo != null) await showInMiddle(tester, find.text(scrollTo));
 }
@@ -47,10 +47,10 @@ final class RefusesFreezes implements HttpClientAdapter {
 
 void main() {
   testWidgets('a member freezes for a week, the plan ends a week later, and "I\'m back" undoes it', (tester) async {
-    await openMembership(tester, phone: '0912345678', scrollTo: 'Freeze my membership');
+    await openMembership(tester, phone: '0912345678', scrollTo: 'Freeze');
     expect(find.text('7 of 7 left'), findsOneWidget);
 
-    await tester.tap(find.text('Freeze my membership'));
+    await tester.tap(find.byKey(const Key('freeze-membership')));
     await tester.pumpAndSettle();
     expect(find.text('Freeze your membership'), findsOneWidget);
     expect(find.text('Oct 14, 2026'), findsOneWidget, reason: 'from today');
@@ -58,18 +58,18 @@ void main() {
     expect(find.text('7 days · your plan will end on Nov 8, 2026'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Travelling');
-    await tester.tap(find.text('Freeze'));
+    await tester.tap(inSheet(find.text('Freeze')));
     await tester.pumpAndSettle();
 
     expect(find.text('Freeze your membership'), findsNothing);
     expect(find.text('Frozen from Oct 14, 2026 to Oct 20, 2026.'), findsOneWidget);
-    expect(find.text('Nov 8, 2026'), findsOneWidget, reason: 'the new end date');
+    expect(find.text('Ends Nov 8, 2026'), findsOneWidget, reason: 'the new end date');
     expect(find.text('Frozen'), findsOneWidget, reason: 'the status');
     await showInMiddle(tester, find.text("I'm back"));
     expect(find.text('Frozen from Oct 14, 2026 to Oct 20, 2026'), findsOneWidget);
     expect(find.text('7 days · you froze it in the app'), findsOneWidget);
     expect(find.text('0 of 7 left'), findsOneWidget);
-    expect(find.text('Freeze my membership'), findsNothing, reason: 'no freeze days left');
+    expect(find.byKey(const Key('freeze-membership')), findsNothing, reason: 'no freeze days left');
 
     await tester.tap(find.text("I'm back"));
     await tester.pumpAndSettle();
@@ -78,19 +78,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome back! Your freeze has ended.'), findsOneWidget);
-    expect(find.text('Nov 1, 2026'), findsOneWidget, reason: 'the end date moved back');
+    expect(find.text('Ends Nov 1, 2026'), findsOneWidget, reason: 'the end date moved back');
     expect(find.text('7 of 7 left'), findsOneWidget);
   });
 
   testWidgets('a frozen member sees the freeze and its days, and may freeze again after it', (tester) async {
-    await openMembership(tester, phone: '0944444444', scrollTo: 'Freeze my membership');
+    await openMembership(tester, phone: '0944444444', scrollTo: 'Freeze');
 
     expect(find.text('Frozen from Oct 14, 2026 to Oct 21, 2026'), findsOneWidget);
     expect(find.text('8 days · frozen by the gym'), findsOneWidget);
     expect(find.text('2 of 10 left'), findsOneWidget);
     expect(find.text("I'm back"), findsOneWidget);
 
-    await tester.tap(find.text('Freeze my membership'));
+    await tester.tap(find.byKey(const Key('freeze-membership')));
     await tester.pumpAndSettle();
     expect(find.text('Oct 22, 2026'), findsOneWidget, reason: 'the day after the current freeze');
     expect(find.text('Oct 23, 2026'), findsOneWidget, reason: 'the two days left');
@@ -99,13 +99,13 @@ void main() {
   testWidgets('the API\'s refusal shows under the day it is about, and the sheet stays open', (tester) async {
     await startApp(tester, backend: RefusesFreezes());
     await signInWith(tester, phone: '0912345678');
-    await tester.tap(find.byTooltip('Membership'));
+    await tester.tap(find.byTooltip('Plan'));
     await tester.pumpAndSettle();
-    await showInMiddle(tester, find.text('Freeze my membership'));
+    await showInMiddle(tester, find.byKey(const Key('freeze-membership')));
 
-    await tester.tap(find.text('Freeze my membership'));
+    await tester.tap(find.byKey(const Key('freeze-membership')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Freeze'));
+    await tester.tap(inSheet(find.text('Freeze')));
     await tester.pumpAndSettle();
 
     expect(find.text('Freeze your membership'), findsOneWidget);
@@ -115,6 +115,6 @@ void main() {
   testWidgets('an expired plan offers no freeze', (tester) async {
     await openMembership(tester, phone: '0933333333', scrollTo: 'Renew plan');
 
-    expect(find.text('Freeze my membership'), findsNothing);
+    expect(find.byKey(const Key('freeze-membership')), findsNothing);
   });
 }

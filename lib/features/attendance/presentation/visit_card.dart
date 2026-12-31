@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/localization/l10n.dart';
@@ -9,91 +8,57 @@ import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
 import '../../../core/time/local_date.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../membership/domain/membership.dart';
 import '../domain/visit.dart';
 
-/// One visit: the branch's photo, where and when, and whether the member
-/// was let in, with the reason when they weren't.
-class VisitCard extends ConsumerWidget {
-  const VisitCard({super.key, required this.visit, this.showDay = true});
+/// One visit: whether the member was let in, the day, the branch or why
+/// they weren't, and the time.
+class VisitRow extends ConsumerWidget {
+  const VisitRow({super.key, required this.visit, this.lineAbove = false});
 
   final Visit visit;
-
-  /// Off under a day heading, where the day would only repeat it.
-  final bool showDay;
+  final bool lineAbove;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
-    final time = dates.time(visit.checkedInAt);
-    final when = showDay
-        ? '${visitDayLabel(l10n, dates, LocalDate.of(visit.checkedInAt.toLocal()), ref.watch(todayProvider))} · $time'
-        : time;
+    final day = LocalDate.of(visit.checkedInAt.toLocal());
     final allowed = visit.result == VisitResult.allowed;
-    final statusColor = allowed ? context.brand.primary : AppColors.danger;
+    final result = allowed ? l10n.visitCheckedIn : l10n.visitDenied;
 
-    return AppCard(
-      padding: const EdgeInsets.all(14),
+    return LineRow(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      lineAbove: lineAbove,
       child: Row(
         children: [
-          BranchPhoto(branch: visit.branch),
+          Tooltip(
+            message: result,
+            child: Semantics(label: result, child: allowed ? const IconCircle.success() : const IconCircle.attention()),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(visit.branch.name, style: textTheme.titleMedium),
-                const SizedBox(height: 2),
-                Text(when, style: textTheme.bodySmall),
-                if (!allowed) ...[
-                  const SizedBox(height: 2),
-                  Text(denialReason(l10n, visit.reasonCode), style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-                ],
+                Text(visitDayLabel(l10n, dates, day, ref.watch(todayProvider)), style: textTheme.titleSmall),
+                const SizedBox(height: 1),
+                Text(visit.branch.name, style: textTheme.bodySmall),
+                if (!allowed)
+                  Text(
+                    l10n.visitDeniedFor(denialReason(l10n, visit.reasonCode)),
+                    style: textTheme.bodySmall?.copyWith(color: AppColors.attention),
+                  ),
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          Tooltip(
-            message: allowed ? l10n.visitCheckedIn : l10n.visitDenied,
-            child: Semantics(
-              label: allowed ? l10n.visitCheckedIn : l10n.visitDenied,
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.12), shape: BoxShape.circle),
-                child: Icon(allowed ? Icons.check_rounded : Icons.close_rounded, size: 20, color: statusColor),
-              ),
-            ),
+          const SizedBox(width: 12),
+          Text(
+            dates.time(visit.checkedInAt),
+            style: textTheme.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// The branch's own photo when the gym set one, otherwise a gym photo.
-class BranchPhoto extends StatelessWidget {
-  const BranchPhoto({super.key, required this.branch, this.size = 52});
-
-  final Branch branch;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Image.asset('assets/photos/branch.jpg', width: size, height: size, fit: BoxFit.cover);
-    return ClipOval(
-      child: switch (branch.photoUrl) {
-        final url? => Image.network(
-          url,
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stack) => fallback,
-        ),
-        null => fallback,
-      },
     );
   }
 }

@@ -22,11 +22,14 @@ final class Measure {
   final double most;
   final int decimals;
 
-  /// "79.1 kg", "62 bpm".
-  String format(double value) => '${number(value)} $unit';
+  /// "79.1 kg", "62 bpm", "24.5%".
+  String format(double value) => unit == '%' ? '${number(value)}%' : '${number(value)} $unit';
 
-  /// "79.1", "62".
-  String number(double value) => value.toStringAsFixed(decimals);
+  /// "79.1", "62", and "76" rather than "76.0".
+  String number(double value) {
+    final text = value.toStringAsFixed(decimals);
+    return text.contains('.') ? text.replaceFirst(RegExp(r'\.?0+$'), '') : text;
+  }
 
   /// "+1.5 kg", "−2.0 cm"; "±0" sign for no change.
   String change(double change) => switch (change) {
@@ -96,7 +99,13 @@ final class Goal {
 /// Where the member stands: the measures there are, the latest of each
 /// measured, the BMI and the open goals.
 final class ProgressOverview {
-  const ProgressOverview({required this.measures, required this.latest, this.bmi, this.goals = const [], this.canRecord = true});
+  const ProgressOverview({
+    required this.measures,
+    required this.latest,
+    this.bmi,
+    this.goals = const [],
+    this.canRecord = true,
+  });
 
   final List<Measure> measures;
 

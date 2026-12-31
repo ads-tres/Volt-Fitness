@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
@@ -12,6 +14,7 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../core/cancel_with_reason.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../data/drawer_repository.dart';
@@ -58,12 +61,12 @@ class HandoverPage extends ConsumerWidget {
     final l10n = context.l10n;
     final provider = cashHandoverProvider(handoverId);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.cashHandovers)),
+      appBar: PageBar(title: l10n.cashHandovers),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch (ref.watch(provider)) {
             AsyncData(:final value) => _content(context, ref, value),
             AsyncError(:final error) => [
@@ -82,29 +85,23 @@ class HandoverPage extends ConsumerWidget {
   List<Widget> _content(BuildContext context, WidgetRef ref, MyHandover mine) {
     final (:handover, :toMe, :fromMe) = mine;
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
+    final languageCode = ref.watch(languageCodeProvider);
     final dates = ref.watch(dateTextProvider);
 
-    Widget row(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(label, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.end, style: textTheme.bodyMedium),
-          ),
-        ],
-      ),
-    );
+    Widget row(String label, String value) => DetailRow(label: label, value: value);
 
     return [
-      Text(handover.amount.format(ref.watch(languageCodeProvider)), style: textTheme.headlineSmall),
-      Text(handoverStatusName(l10n, handover), key: const Key('handover-status'), style: textTheme.titleSmall),
-      const Divider(height: 28, color: AppColors.line),
+      BigAmount(number: handover.amount.number(languageCode), unit: handover.amount.unit(languageCode)),
+      StatusText(
+        key: const Key('handover-status'),
+        handoverStatusName(l10n, handover),
+        color: switch (handover.status) {
+          HandoverStatus.confirmed || HandoverStatus.banked => AppColors.success,
+          HandoverStatus.waiting => AppColors.attention,
+          _ => AppColors.textSecondary,
+        },
+      ),
+      const SizedBox(height: 16),
       row(l10n.cashGivenBy, handover.from.name),
       row(l10n.cashHandedTo, handover.to?.name ?? l10n.cashToTheBank),
       if (handover.bankReference case final reference?) row(l10n.cashBankReference, reference),
@@ -116,29 +113,27 @@ class HandoverPage extends ConsumerWidget {
       if (handover.cancelReason case final reason?) row(l10n.deskCancelReason, reason),
       const SizedBox(height: 16),
       if (toMe && handover.status == HandoverStatus.waiting)
-        FilledButton.icon(
+        PrimaryButton(
           key: const Key('confirm-handover'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          label: l10n.cashConfirmGotIt,
+          icon: VoltIcons.check,
           onPressed: () => _confirm(context, ref, handover),
-          icon: const Icon(Icons.check_rounded, size: 18),
-          label: Text(l10n.cashConfirmGotIt),
         ),
       if (handover.slipUrl case final slip?)
-        OutlinedButton.icon(
+        PrimaryButton(
           key: const Key('view-slip'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          label: l10n.cashViewSlip,
+          icon: VoltIcons.receipt,
+          tone: ButtonTone.quiet,
           onPressed: () => unawaited(launchUrl(Uri.parse(slip), mode: LaunchMode.externalApplication)),
-          icon: const Icon(Icons.receipt_long_rounded, size: 18),
-          label: Text(l10n.cashViewSlip),
         ),
       if (handover.canCancel && (fromMe || ref.watch(deskRolesProvider).mayCancel)) ...[
         const SizedBox(height: 8),
-        TextButton.icon(
+        PrimaryButton(
           key: const Key('cancel-handover'),
-          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          label: l10n.cashCancelHandover,
+          tone: ButtonTone.quiet,
           onPressed: () => _cancel(context, ref),
-          icon: const Icon(Icons.cancel_outlined, size: 18),
-          label: Text(l10n.cashCancelHandover),
         ),
       ],
     ];
@@ -197,7 +192,7 @@ class _ConfirmDialogState extends ConsumerState<_ConfirmDialog> {
           Text(l10n.cashConfirmBody),
           if (_error case final error?) ...[
             const SizedBox(height: 12),
-            Text(error, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
+            Text(error, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
           ],
         ],
       ),

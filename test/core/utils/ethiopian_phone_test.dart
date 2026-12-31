@@ -16,6 +16,6 @@ void main() {
   });
 
   test('numbers display in groups', () {
-    expect(EthiopianPhone.format('+251911234567'), '+251\u00A091\u00A0123\u00A04567');
+    expect(EthiopianPhone.format('+251911234567'), '0911\u00A023\u00A045\u00A067');
   });
 }

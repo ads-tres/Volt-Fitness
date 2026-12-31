@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
@@ -93,14 +94,17 @@ class _PayFromDrawerSheetState extends ConsumerState<_PayFromDrawerSheet> {
 
   Widget _text(TextEditingController controller, String key, String label, int maxLength) => Padding(
     padding: const EdgeInsets.only(top: 12),
-    child: TextField(
-      key: Key(key),
-      controller: controller,
-      enabled: !_saving,
-      maxLength: maxLength,
-      textCapitalization: TextCapitalization.sentences,
-      onChanged: (_) => _change(() {}),
-      decoration: InputDecoration(labelText: label, counterText: ''),
+    child: FieldLabel(
+      label,
+      child: TextField(
+        key: Key(key),
+        controller: controller,
+        enabled: !_saving,
+        maxLength: maxLength,
+        textCapitalization: TextCapitalization.sentences,
+        onChanged: (_) => _change(() {}),
+        decoration: InputDecoration(counterText: ''),
+      ),
     ),
   );
 

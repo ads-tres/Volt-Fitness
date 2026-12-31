@@ -6,8 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
 import '../../../../core/design/widgets/agreed_parts_list.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/dial.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
@@ -16,6 +20,7 @@ import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/cancel_with_reason.dart';
 import '../../../core/desk_settings.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../payments/data/desk_payments_repository.dart';
@@ -40,12 +45,12 @@ class MemberTrainingPage extends ConsumerWidget {
     final provider = deskTrainingProvider(trainingId);
     final loaded = ref.watch(provider);
     return Scaffold(
-      appBar: AppBar(title: Text(loaded.value?.training.name ?? l10n.trainingTitle)),
+      appBar: PageBar(title: loaded.value?.training.name ?? l10n.trainingTitle),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch (loaded) {
             AsyncData(:final value) => _content(context, ref, value),
             AsyncError(:final error) => [
@@ -102,46 +107,51 @@ class MemberTrainingPage extends ConsumerWidget {
     final languageCode = ref.watch(languageCodeProvider);
     final roles = ref.watch(deskRolesProvider);
 
-    Widget row(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(label, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.end, style: textTheme.bodyMedium),
-          ),
-        ],
-      ),
-    );
+    Widget row(String label, String value) => DetailRow(label: label, value: value);
 
     return [
-      ListTile(
+      LineRow(
         key: const Key('training-member'),
-        contentPadding: EdgeInsets.zero,
+        padding: const EdgeInsets.only(top: 6, bottom: 16),
+        line: false,
         onTap: () => unawaited(context.push(StaffRoutes.member(training.memberId))),
-        title: Text(training.memberName, style: textTheme.titleLarge),
-        subtitle: Text(EthiopianPhone.format(training.memberPhone)),
-        trailing: IconButton(
-          tooltip: l10n.numbersCall(EthiopianPhone.format(training.memberPhone)),
-          onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: training.memberPhone))),
-          icon: const Icon(Icons.phone_rounded),
+        child: Row(
+          children: [
+            Dial(
+              size: 72,
+              total: training.sessionsCount,
+              left: training.sessionsLeftToBook,
+              color: AppColors.ink,
+              child: ExcludeSemantics(child: DialNumber('${training.sessionsLeftToBook}', size: 22)),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(training.memberName, style: textTheme.titleMedium),
+                  Text(EthiopianPhone.format(training.memberPhone), style: textTheme.bodySmall),
+                  Text(
+                    '${l10n.trainingWith(training.trainerName)} · ${deskTrainingStatus(l10n, training.status)}',
+                    style: textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            RoundButton(
+              icon: VoltIcons.call,
+              tooltip: l10n.numbersCall(EthiopianPhone.format(training.memberPhone)),
+              onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: training.memberPhone))),
+            ),
+          ],
         ),
       ),
-      Text(
-        '${l10n.trainingWith(training.trainerName)} · ${deskTrainingStatus(l10n, training.status)}',
-        style: textTheme.titleSmall,
-      ),
-      const Divider(height: 28, color: AppColors.line),
       row(l10n.deskSessionsLeft, '${training.sessionsLeftToBook} / ${training.sessionsCount}'),
       row(l10n.deskClassPassUse, l10n.trainingUsedBooked(training.sessionsUsed, training.sessionsBooked)),
       row(l10n.deskClassPassRuns, '${dates.date(training.startsOn)} – ${dates.date(training.endsOn)}'),
       if (training.branchName case final branch?) row(l10n.invoiceBranch, branch),
       if (training.money case final money?) ...[
-        const Divider(height: 28, color: AppColors.line),
         row(l10n.sellPrice, money.price.format(languageCode)),
         if (money.discountReason case final reason?) row(l10n.sellDiscount, reason),
         row(l10n.invoicePaidSoFar, money.paid.format(languageCode)),
@@ -154,55 +164,51 @@ class MemberTrainingPage extends ConsumerWidget {
       if (training.cancelReason case final reason?) row(l10n.deskCancelReason, reason),
       const SizedBox(height: 16),
       if (roles.mayRunClasses && training.canBook)
-        FilledButton.icon(
+        PrimaryButton(
           key: const Key('book-session'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          label: l10n.deskBookSession,
+          icon: VoltIcons.calendar,
           onPressed: () => _book(context, ref, training),
-          icon: const Icon(Icons.event_available_rounded, size: 18),
-          label: Text(l10n.deskBookSession),
         ),
       // A trainer sees the progress of members whose training isn't cancelled.
       if (roles.mayTrackProgress &&
           ref.watch(deskPackageProvider).shows(DeskFeature.progress) &&
           (roles.mayCancel || training.status != DeskTrainingStatus.cancelled)) ...[
         const SizedBox(height: 8),
-        OutlinedButton.icon(
+        PrimaryButton(
           key: const Key('training-progress'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          label: l10n.deskProgressSee,
+          icon: VoltIcons.scale,
+          tone: ButtonTone.quiet,
           onPressed: () => unawaited(context.push(StaffRoutes.memberProgress(training.memberId))),
-          icon: const Icon(Icons.monitor_weight_outlined, size: 18),
-          label: Text(l10n.deskProgressSee),
         ),
       ],
       if (training.owes) ...[
         const SizedBox(height: 8),
-        OutlinedButton.icon(
+        PrimaryButton(
           key: const Key('pay-training'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          label: l10n.deskTakePayment,
+          icon: VoltIcons.cash,
+          tone: ButtonTone.quiet,
           onPressed: () => showTakePaymentSheet(
             context,
             (id: training.memberId, name: training.memberName, phone: training.memberPhone),
             payFor: (DueKind.training, training.id),
             onPaid: () => reloadTraining(ref.invalidate),
           ),
-          icon: const Icon(Icons.payments_rounded, size: 18),
-          label: Text(l10n.deskTakePayment),
         ),
       ],
-      Padding(
-        padding: const EdgeInsets.only(top: 24, bottom: 10),
-        child: Text(l10n.trainingSessionsTitle, style: textTheme.titleMedium),
-      ),
-      if (sessions.isEmpty) Text(l10n.trainingNoSessions, style: textTheme.bodyMedium),
+      const SizedBox(height: AppSpace.section),
+      SectionHeader(l10n.trainingSessionsTitle, space: 4),
+      if (sessions.isEmpty) EmptyNote(l10n.trainingNoSessions),
       for (final session in sessions) SessionCard(session: session, showDay: true, showMember: false),
       if (roles.mayCancel && training.status != DeskTrainingStatus.cancelled) ...[
-        const SizedBox(height: 12),
-        TextButton.icon(
+        const SizedBox(height: AppSpace.section),
+        PrimaryButton(
           key: const Key('cancel-training'),
-          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+          label: l10n.deskCancelTraining,
+          tone: ButtonTone.quiet,
           onPressed: () => _cancel(context, ref, training),
-          icon: const Icon(Icons.cancel_outlined, size: 18),
-          label: Text(l10n.deskCancelTraining),
         ),
       ],
     ];

@@ -34,31 +34,31 @@ void main() {
     await signInWith(tester, phone: '0933333333');
     expect(find.text('Expired'), findsOneWidget);
 
-    await tester.tap(find.text('Renew'));
+    await tester.tap(find.text('Renew plan'));
     await tester.pumpAndSettle();
     expect(find.text('Renew or change your plan'), findsOneWidget);
 
     await openPlan(tester, 'Quarterly');
-    await tester.tap(find.text('Pay 4,000.00 ETB'));
+    await tapInView(tester, find.text('Pay 4,000 ETB'));
     await payInFakeCheckout(tester);
 
     expect(find.text('Payment received'), findsOneWidget);
-    expect(find.text('4,000.00 ETB'), findsOneWidget);
+    expect(find.text('4,000 ETB'), findsOneWidget);
 
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     // The plan's sheet closed as the checkout opened.
     expect(find.byType(BottomSheet), findsNothing);
-    expect(find.text('89 days'), findsOneWidget);
+    expect(find.text('89'), findsOneWidget);
     expect(find.text('Quarterly'), findsOneWidget);
-    expect(find.text('Renew'), findsNothing);
+    expect(find.text('Renew plan'), findsNothing);
   });
 
   testWidgets('what is owed is paid from home and its receipt opens', (tester) async {
     await startApp(tester);
     await signInWith(tester, phone: '0922222222');
     expect(find.text('Payment due'), findsOneWidget);
-    expect(find.text('1,500.00 ETB'), findsOneWidget);
+    expect(find.text('1,500 ETB'), findsOneWidget);
 
     await tester.tap(find.text('Pay'));
     await payInFakeCheckout(tester);
@@ -66,7 +66,7 @@ void main() {
 
     await tester.tap(find.text('View receipt'));
     await tester.pumpAndSettle();
-    expect(find.text('Receipt 2001'), findsOneWidget);
+    expect(find.text('2001'), findsOneWidget);
     expect(find.text('Paid'), findsWidgets);
     expect(find.text('Chapa'), findsOneWidget);
 
@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.byTooltip('Payments'));
     await tester.pumpAndSettle();
     await openPlan(tester, 'Monthly');
-    await tester.tap(find.text('Pay 1,500.00 ETB'));
+    await tapInView(tester, find.text('Pay 1,500 ETB'));
     await payInFakeCheckout(tester);
     // Chapa never reports a declined payment as paid: the checks run out.
     await pumpFor(tester, const Duration(seconds: 60));
@@ -91,7 +91,7 @@ void main() {
     expect(find.text('Still confirming'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('18 days'), findsOneWidget);
+    expect(find.text('18'), findsOneWidget);
   });
 
   testWidgets('leaving the checkout reports the payment as not finished', (tester) async {
@@ -101,8 +101,7 @@ void main() {
     await tester.tap(find.byTooltip('Payments'));
     await tester.pumpAndSettle();
     await openPlan(tester, 'Annual');
-    await tester.tap(find.text('Pay 14,000.00 ETB'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.text('Pay 14,000 ETB'));
 
     await tester.tap(find.byTooltip('Leave'));
     await tester.pumpAndSettle();
@@ -122,11 +121,9 @@ void main() {
 
     await tester.tap(find.byTooltip('Payments'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Monthly plan'), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Monthly plan'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.text('Monthly plan'));
 
-    expect(find.text('Receipt 142'), findsOneWidget);
+    expect(find.text('142'), findsOneWidget);
     expect(find.text('Receipt'), findsWidgets);
     expect(find.text('Chapa'), findsOneWidget);
   });

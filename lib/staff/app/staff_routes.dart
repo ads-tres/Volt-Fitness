@@ -5,6 +5,7 @@ abstract final class StaffRoutes {
   static const scan = '/scan';
   static const desk = '/desk';
   static const today = '/today';
+  static const menu = '/menu';
   static const inbox = '/inbox';
   static const numbers = '/numbers';
   static const insights = '/insights';
@@ -54,12 +55,7 @@ abstract final class StaffRoutes {
   /// `/clock-ins?staff={id}&name={name}&month={YYYY-MM-DD}&status={status}`.
   static String staffTimes({int? staffId, String? name, String? month, String? status}) => Uri(
     path: '/clock-ins',
-    queryParameters: {
-      'staff': ?staffId?.toString(),
-      'name': ?name,
-      'month': ?month,
-      'status': ?status,
-    },
+    queryParameters: {'staff': ?staffId?.toString(), 'name': ?name, 'month': ?month, 'status': ?status},
   ).toString();
 
   /// One month they were paid for: `/my-pay/{id}`.

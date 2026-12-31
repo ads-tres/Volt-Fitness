@@ -6,7 +6,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -14,6 +17,7 @@ import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/desk_settings.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../gym/data/branches_repository.dart';
@@ -119,9 +123,9 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
     final isTrainer = roles.mayAddTimeOff && !roles.mayManageTrainers;
     final trainers = ref.watch(deskTrainersProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(isTrainer ? l10n.deskMyHours : l10n.deskTrainerHours)),
+      appBar: PageBar(title: isTrainer ? l10n.deskMyHours : l10n.deskTrainerHours),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: switch (trainers) {
           AsyncData(value: []) => [
             Text(isTrainer ? l10n.deskMyHoursNone : l10n.trainingNoTrainers, style: textTheme.bodyMedium),
@@ -164,8 +168,8 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
   }
 
   Widget _heading(String text) => Padding(
-    padding: const EdgeInsets.only(top: 24, bottom: 8),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    padding: const EdgeInsets.only(top: AppSpace.section),
+    child: SectionHeader(text, space: 4),
   );
 
   List<Widget> _of(DeskTrainer trainer) {
@@ -184,15 +188,16 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
       _heading(l10n.deskHoursWeek),
       ...switch (week) {
         AsyncData(:final value) => [
-          if (value.isEmpty) Text(l10n.deskHoursAlways, style: textTheme.bodyMedium) else ..._week(value),
+          if (value.isEmpty) EmptyNote.inSection(l10n.deskHoursAlways) else ..._week(value),
           if (roles.mayManageTrainers)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: OutlinedButton.icon(
+              child: PrimaryButton(
                 key: const Key('set-hours'),
+                label: l10n.deskSetHours,
+                icon: VoltIcons.calendar,
+                tone: ButtonTone.quiet,
                 onPressed: () => _setHours(trainer, value),
-                icon: const Icon(Icons.edit_calendar_rounded, size: 18),
-                label: Text(l10n.deskSetHours),
               ),
             ),
         ],
@@ -202,25 +207,27 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
       _heading(l10n.deskTimeOffAhead),
       ...switch (timeOff) {
         AsyncData(:final value) => [
-          if (value.isEmpty) Text(l10n.deskTimeOffNone, style: textTheme.bodyMedium),
+          if (value.isEmpty) EmptyNote.inSection(l10n.deskTimeOffNone),
           for (final off in value)
-            ListTile(
-              key: Key('time-off-${off.id}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                off.startsOn == off.endsOn
-                    ? dates.date(off.startsOn)
-                    : '${dates.date(off.startsOn)} – ${dates.date(off.endsOn)}',
+            TileLine(
+              child: ListTile(
+                key: Key('time-off-${off.id}'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  off.startsOn == off.endsOn
+                      ? dates.date(off.startsOn)
+                      : '${dates.date(off.startsOn)} – ${dates.date(off.endsOn)}',
+                ),
+                subtitle: off.reason == null ? null : Text(off.reason!),
+                trailing: mayAddTimeOff
+                    ? IconButton(
+                        key: Key('remove-time-off-${off.id}'),
+                        tooltip: l10n.deskTimeOffRemove,
+                        onPressed: () => _removeTimeOff(trainer, off),
+                        icon: const Icon(VoltIcons.close, size: 20),
+                      )
+                    : null,
               ),
-              subtitle: off.reason == null ? null : Text(off.reason!),
-              trailing: mayAddTimeOff
-                  ? IconButton(
-                      key: Key('remove-time-off-${off.id}'),
-                      tooltip: l10n.deskTimeOffRemove,
-                      onPressed: () => _removeTimeOff(trainer, off),
-                      icon: const Icon(Icons.close_rounded, size: 20),
-                    )
-                  : null,
             ),
           if (roles.mayAddTimeOff && mustAsk) ...[
             const SizedBox(height: 8),
@@ -228,13 +235,14 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
             const SizedBox(height: 4),
             Wrap(
               spacing: 8,
-              runSpacing: 4,
+              runSpacing: 8,
               children: [
-                OutlinedButton.icon(
+                PrimaryButton(
                   key: const Key('ask-time-off'),
+                  label: l10n.timeOffAsk,
+                  icon: VoltIcons.sun,
+                  tone: ButtonTone.quiet,
                   onPressed: () => askForTimeOff(context),
-                  icon: const Icon(Icons.beach_access_rounded, size: 18),
-                  label: Text(l10n.timeOffAsk),
                 ),
                 TextButton(
                   key: const Key('open-requests'),
@@ -247,11 +255,12 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
           if (mayAddTimeOff)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: OutlinedButton.icon(
+              child: PrimaryButton(
                 key: const Key('add-time-off'),
+                label: l10n.deskTimeOffAdd,
+                icon: VoltIcons.sun,
+                tone: ButtonTone.quiet,
                 onPressed: () => _addTimeOff(trainer),
-                icon: const Icon(Icons.beach_access_rounded, size: 18),
-                label: Text(l10n.deskTimeOffAdd),
               ),
             ),
         ],
@@ -265,7 +274,6 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
   /// where the staff member works at more than one.
   List<Widget> _week(List<TrainerWindow> week) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final languageCode = ref.watch(languageCodeProvider);
     final branches = ref.watch(deskBranchesProvider).value ?? const [];
@@ -279,26 +287,22 @@ class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
 
     return [
       for (var weekday = 1; weekday <= 7; weekday++)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 2, child: Text(weekdayName(languageCode, weekday), style: textTheme.bodyMedium)),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 3,
-                child: switch ([
-                  for (final window in week)
-                    if (window.weekday == weekday) line(window),
-                ]) {
-                  [] => Text(l10n.deskHoursOff, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-                  final lines => Text(lines.join('\n'), style: textTheme.titleSmall),
-                },
-              ),
-            ],
+        switch ([
+          for (final window in week)
+            if (window.weekday == weekday) line(window),
+        ]) {
+          [] => DetailRow(
+            label: weekdayName(languageCode, weekday),
+            value: l10n.deskHoursOff,
+            valueColor: AppColors.textSecondary,
+            line: weekday > 1,
           ),
-        ),
+          final lines => DetailRow(
+            label: weekdayName(languageCode, weekday),
+            value: lines.join('\n'),
+            line: weekday > 1,
+          ),
+        },
     ];
   }
 }

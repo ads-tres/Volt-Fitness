@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/design/widgets/member_photo.dart';
@@ -23,6 +26,7 @@ import '../../scan/data/scan_outbox.dart';
 import '../../scan/presentation/check_in_result.dart';
 import '../../scan/presentation/desk_app_bar.dart';
 import '../../scan/presentation/scan_page.dart';
+import '../../shop/presentation/sell_products_sheet.dart';
 import '../data/member_search.dart';
 import '../data/new_member_repository.dart';
 import 'member_photo_sheet.dart';
@@ -40,17 +44,13 @@ class DeskPage extends ConsumerStatefulWidget {
 }
 
 class _DeskPageState extends ConsumerState<DeskPage> {
-  /// The small actions under a member's name.
-  static final _rowAction = TextButton.styleFrom(
-    minimumSize: const Size(0, 36),
-    padding: EdgeInsets.zero,
-    alignment: Alignment.centerLeft,
-  );
-
   final _search = TextEditingController();
   var _typed = '';
   Timer? _debounce;
   int? _checkingIn;
+
+  /// Whose actions are out, of several found.
+  int? _open;
 
   @override
   void dispose() {
@@ -111,11 +111,11 @@ class _DeskPageState extends ConsumerState<DeskPage> {
       hide.cancel();
       if (openMember && mounted) await _openMember(member.id);
       if (endFreeze && mounted) {
-        await showMembershipSheet(
-          context,
-          (id: member.id, name: member.name, phone: member.phone),
-          onChanged: () => ref.invalidate(memberSearchProvider(_typed)),
-        );
+        await showMembershipSheet(context, (
+          id: member.id,
+          name: member.name,
+          phone: member.phone,
+        ), onChanged: () => ref.invalidate(memberSearchProvider(_typed)));
       }
       if (renew && mounted) {
         await showSellPlanSheet(
@@ -170,141 +170,73 @@ class _DeskPageState extends ConsumerState<DeskPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    final languageCode = ref.watch(languageCodeProvider);
     final results = ref.watch(memberSearchProvider(_typed));
     final roles = ref.watch(deskRolesProvider);
     final mayAdd = roles.mayAddMembers;
+    final mayAddLead = roles.mayWorkWithLeads && ref.watch(deskPackageProvider).starts(DeskFeature.leads);
     return Scaffold(
       appBar: const DeskAppBar(),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           TextField(
             controller: _search,
             autofocus: true,
             onChanged: _onTyped,
-            decoration: InputDecoration(labelText: l10n.deskSearchMembers, prefixIcon: const Icon(Icons.search_rounded)),
-          ),
-          if (mayAdd)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('add-member'),
-                onPressed: _addMember,
-                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                label: Text(l10n.deskAddMember),
-              ),
+            decoration: InputDecoration(
+              hintText: l10n.deskSearchMembers,
+              prefixIcon: const Icon(VoltIcons.search, size: 22),
             ),
-          const SizedBox(height: 8),
-          switch (results) {
-            AsyncData(value: []) when _typed.trim().length >= 2 => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          if (mayAdd || mayAddLead) ...[
+            const SizedBox(height: 14),
+            Row(
+              spacing: 8,
               children: [
-                Text(l10n.deskNoMembersFound, style: textTheme.bodyMedium),
                 if (mayAdd)
-                  TextButton(
-                    style: _rowAction,
-                    onPressed: _addMember,
-                    child: Text(l10n.deskNoMembersFoundAdd),
+                  Expanded(
+                    child: PrimaryButton(
+                      key: const Key('add-member'),
+                      label: l10n.deskAddMember,
+                      icon: VoltIcons.plus,
+                      tone: ButtonTone.second,
+                      compact: true,
+                      onPressed: _addMember,
+                    ),
                   ),
-                if (roles.mayWorkWithLeads && ref.watch(deskPackageProvider).starts(DeskFeature.leads))
-                  TextButton(
-                    key: const Key('add-lead-from-search'),
-                    style: _rowAction,
-                    onPressed: () => unawaited(addLead(context, typed: _search.text)),
-                    child: Text(l10n.leadAddFromSearch),
+                if (mayAddLead)
+                  Expanded(
+                    child: PrimaryButton(
+                      key: const Key('add-lead'),
+                      label: l10n.leadAdd,
+                      icon: VoltIcons.lead,
+                      tone: ButtonTone.quiet,
+                      compact: true,
+                      onPressed: () => unawaited(addLead(context, typed: _search.text)),
+                    ),
                   ),
               ],
             ),
-            AsyncData(value: []) => Text(l10n.deskSearchHint, style: textTheme.bodyMedium),
+          ],
+          const SizedBox(height: 8),
+          switch (results) {
+            AsyncData(value: []) when _typed.trim().length >= 2 => EmptyNote(l10n.deskNoMembersFound),
+            AsyncData(value: []) => EmptyNote(l10n.deskSearchHint),
             AsyncData(:final value) => Column(
               children: [
                 for (final member in value)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Semantics(
-                      button: true,
-                      label: l10n.deskMemberPhoto(member.name),
-                      excludeSemantics: true,
-                      child: InkWell(
-                        key: Key('member-photo-${member.id}'),
-                        customBorder: const CircleBorder(),
-                        onTap: () => showMemberPhotoSheet(context, member, onChanged: () => ref.invalidate(memberSearchProvider(_typed))),
-                        child: MemberPhoto(url: member.photoUrl, size: 44, fallback: InitialsCircle(name: member.name, size: 44)),
-                      ),
-                    ),
-                    title: InkWell(
-                      key: Key('open-member-${member.id}'),
-                      onTap: () => _openMember(member.id),
-                      child: Text(
-                        member.name,
-                        style: textTheme.titleMedium?.copyWith(decoration: TextDecoration.underline),
-                      ),
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          [
-                            EthiopianPhone.format(member.phone),
-                            ?member.planName,
-                            if (member.balanceDue case final owed? when owed.amountMinor > 0)
-                              l10n.deskOwes(owed.format(languageCode)),
-                          ].join(' · '),
-                        ),
-                        Wrap(
-                          spacing: 16,
-                          children: [
-                            if (member.balanceDue case final owed? when owed.amountMinor > 0)
-                              TextButton.icon(
-                                key: Key('take-payment-${member.id}'),
-                                style: _rowAction,
-                                onPressed: () => showTakePaymentSheet(
-                                  context,
-                                  (id: member.id, name: member.name, phone: member.phone),
-                                  onPaid: () => ref.invalidate(memberSearchProvider(_typed)),
-                                ),
-                                icon: const Icon(Icons.payments_rounded, size: 18),
-                                label: Text(l10n.deskTakePayment),
-                              ),
-                            if (roles.maySell)
-                            TextButton.icon(
-                              key: Key('sell-plan-${member.id}'),
-                              style: _rowAction,
-                              onPressed: () => showSellPlanSheet(
-                                context,
-                                (id: member.id, name: member.name, phone: member.phone),
-                                currentPlanName: member.planName,
-                                onSold: () => ref.invalidate(memberSearchProvider(_typed)),
-                              ),
-                              icon: const Icon(Icons.autorenew_rounded, size: 18),
-                              label: Text(l10n.deskSellPlan),
-                            ),
-                            if (roles.mayFreeze)
-                              TextButton.icon(
-                                key: Key('membership-${member.id}'),
-                                style: _rowAction,
-                                onPressed: () => showMembershipSheet(
-                                  context,
-                                  (id: member.id, name: member.name, phone: member.phone),
-                                  onChanged: () => ref.invalidate(memberSearchProvider(_typed)),
-                                ),
-                                icon: const Icon(Icons.card_membership_rounded, size: 18),
-                                label: Text(l10n.deskMembershipAction),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    trailing: _checkingIn == member.id
-                        ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                        : FilledButton(
-                            // The theme's buttons are full width; this one sits in a row.
-                            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-                            onPressed: _checkingIn == null ? () => _checkIn(member) : null,
-                            child: Text(l10n.deskCheckIn),
-                          ),
+                  _MemberRow(
+                    member: member,
+                    // Only one found is the one meant.
+                    isOpen: value.length == 1 || _open == member.id,
+                    // Again, or when only one was found: their page.
+                    onTap: () => value.length == 1 || _open == member.id
+                        ? _openMember(member.id)
+                        : setState(() => _open = member.id),
+                    isCheckingIn: _checkingIn == member.id,
+                    onCheckIn: _checkingIn == null ? () => _checkIn(member) : null,
+                    onOpenPage: () => _openMember(member.id),
+                    onChanged: () => ref.invalidate(memberSearchProvider(_typed)),
                   ),
               ],
             ),
@@ -312,11 +244,136 @@ class _DeskPageState extends ConsumerState<DeskPage> {
               failure: error is Failure ? error : const UnexpectedFailure(),
               onRetry: () => ref.invalidate(memberSearchProvider(_typed)),
             ),
-            _ => const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
-            ),
+            _ => const LoadingNote(),
           },
+        ],
+      ),
+    );
+  }
+}
+
+/// A member found: a button to check them in, and once tapped, what else the
+/// desk may do for them. Tapped again it opens their page.
+class _MemberRow extends ConsumerWidget {
+  const _MemberRow({
+    required this.member,
+    required this.isOpen,
+    required this.onTap,
+    required this.isCheckingIn,
+    required this.onCheckIn,
+    required this.onOpenPage,
+    required this.onChanged,
+  });
+
+  final DeskMember member;
+  final bool isOpen;
+  final VoidCallback onTap;
+  final bool isCheckingIn;
+  final VoidCallback? onCheckIn;
+  final VoidCallback onOpenPage;
+
+  /// Something about them changed: their plan, what they owe or their photo.
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final roles = ref.watch(deskRolesProvider);
+    final owed = switch (member.balanceDue) {
+      final owed? when owed.amountMinor > 0 => owed.format(ref.watch(languageCodeProvider)),
+      _ => null,
+    };
+    final PayingMember paying = (id: member.id, name: member.name, phone: member.phone);
+
+    Widget action(String key, IconData icon, String label, VoidCallback onPressed) => PrimaryButton(
+      key: Key('$key-${member.id}'),
+      icon: icon,
+      label: label,
+      tone: ButtonTone.quiet,
+      compact: true,
+      onPressed: onPressed,
+    );
+    final actions = [
+      if (owed != null)
+        action(
+          'take-payment',
+          VoltIcons.cash,
+          l10n.deskTakePayment,
+          () => showTakePaymentSheet(context, paying, onPaid: onChanged),
+        ),
+      if (roles.maySell)
+        action(
+          'sell-plan',
+          VoltIcons.card,
+          l10n.deskSellPlan,
+          () => showSellPlanSheet(context, paying, currentPlanName: member.planName, onSold: onChanged),
+        ),
+      action('open-member', VoltIcons.person, l10n.memberOpenPage, onOpenPage),
+      if (roles.maySeePayments && ref.watch(deskPackageProvider).starts(DeskFeature.shop))
+        action(
+          'sell-products',
+          VoltIcons.bag,
+          l10n.shopSell,
+          () => unawaited(sellProducts(context, member: paying, onSold: onChanged)),
+        ),
+      if (roles.mayFreeze)
+        action(
+          'membership',
+          VoltIcons.freeze,
+          l10n.deskMembershipAction,
+          () => showMembershipSheet(context, paying, onChanged: onChanged),
+        ),
+    ];
+
+    return LineRow(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Semantics(
+                button: true,
+                label: l10n.deskMemberPhoto(member.name),
+                excludeSemantics: true,
+                child: InkWell(
+                  key: Key('member-photo-${member.id}'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => showMemberPhotoSheet(context, member, onChanged: onChanged),
+                  child: MemberPhoto(
+                    url: member.photoUrl,
+                    size: 46,
+                    fallback: Initials(name: member.name, size: 46),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  expanded: isOpen,
+                  child: InkWell(
+                    key: Key('member-${member.id}'),
+                    onTap: onTap,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(member.name, style: textTheme.titleMedium),
+                        Text(EthiopianPhone.format(member.phone), style: textTheme.bodySmall),
+                        if (member.planName case final plan?) Text(plan, style: textTheme.bodySmall),
+                        if (owed != null)
+                          Text(l10n.deskOwes(owed), style: textTheme.bodySmall?.copyWith(color: AppColors.attention)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              PrimaryButton(label: l10n.deskCheckIn, compact: true, isLoading: isCheckingIn, onPressed: onCheckIn),
+            ],
+          ),
+          if (isOpen) ...[const SizedBox(height: 14), PairGrid(children: actions)],
         ],
       ),
     );

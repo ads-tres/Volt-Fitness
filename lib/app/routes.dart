@@ -21,10 +21,11 @@ abstract final class AppRoutes {
   static const progress = '/home/progress';
 
   /// Refer a friend (ADR 0076).
-  static const refer = '/home/refer';
+  static const refer = '/profile/refer';
   static const devices = '/profile/devices';
   static const branches = '/profile/branches';
   static const notificationSettings = '/profile/notifications';
+
   /// A receipt: a payment the member made.
   static String receipt(String id) => '/payments/receipts/$id';
 

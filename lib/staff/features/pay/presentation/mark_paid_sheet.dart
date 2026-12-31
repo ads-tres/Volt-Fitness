@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -124,19 +126,21 @@ class _MarkPaidSheetState extends ConsumerState<_MarkPaidSheet> {
           ),
           if (_method?.hasReference ?? false) ...[
             const SizedBox(height: 14),
-            TextField(
-              key: const Key('paid-reference'),
-              controller: _reference,
-              enabled: !_saving,
-              maxLength: 100,
-              autocorrect: false,
-              textCapitalization: TextCapitalization.characters,
-              onChanged: (_) => _change(() {}),
-              decoration: InputDecoration(
-                labelText: l10n.payReference,
-                helperText: l10n.payReferenceHelp,
-                counterText: '',
-                prefixIcon: const Icon(Icons.tag_rounded),
+            FieldLabel(
+              l10n.payReference,
+              child: TextField(
+                key: const Key('paid-reference'),
+                controller: _reference,
+                enabled: !_saving,
+                maxLength: 100,
+                autocorrect: false,
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (_) => _change(() {}),
+                decoration: InputDecoration(
+                  helperText: l10n.payReferenceHelp,
+                  counterText: '',
+                  prefixIcon: const Icon(VoltIcons.number),
+                ),
               ),
             ),
           ],

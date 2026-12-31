@@ -38,12 +38,12 @@ void main() {
   testWidgets('a Student sees their price beside the list price, and pays it', (tester) async {
     await openPayments(tester, phone: '0977777777');
 
-    expect(inPlans('1,500.00 ETB'), findsOneWidget, reason: 'struck through');
-    expect(inPlans('1,200.00 ETB'), findsOneWidget);
+    expect(inPlans('1,500 ETB'), findsOneWidget, reason: 'struck through');
+    expect(inPlans('1,200 ETB'), findsOneWidget);
     expect(inPlans('Student'), findsNWidgets(3));
 
     await openPlan(tester, 'Monthly');
-    expect(find.text('Pay 1,200.00 ETB'), findsOneWidget);
+    expect(find.text('Pay 1,200 ETB'), findsOneWidget);
   });
 
   testWidgets('NEWYEAR lowers Monthly but not Annual, and buying Monthly charges the code\'s price', (tester) async {
@@ -51,15 +51,15 @@ void main() {
     await applyCode(tester, 'newyear');
 
     expect(find.text('NEWYEAR applied'), findsOneWidget);
-    expect(inPlans('1,350.00 ETB'), findsOneWidget);
+    expect(inPlans('1,350 ETB'), findsOneWidget);
     expect(inPlans('NEWYEAR'), findsNWidgets(2), reason: 'Monthly and Quarterly');
-    expect(inPlans('14,000.00 ETB'), findsOneWidget, reason: 'Annual at its list price');
+    expect(inPlans('14,000 ETB'), findsOneWidget, reason: 'Annual at its list price');
 
     await openPlan(tester, 'Monthly');
-    await tester.tap(find.text('Pay 1,350.00 ETB'));
+    await tester.tap(find.text('Pay 1,350 ETB'));
     await tester.pumpAndSettle();
     expect(find.text('Pay with Chapa'), findsOneWidget);
-    expect(find.textContaining('1,350.00 ETB'), findsWidgets);
+    expect(find.textContaining('1,350 ETB'), findsWidgets);
   });
 
   testWidgets('a used code shows why and isn\'t applied; removing a code brings the list prices back', (tester) async {
@@ -72,12 +72,12 @@ void main() {
     await tester.enterText(find.byKey(const Key('promo-code')), 'NEWYEAR');
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
-    expect(inPlans('1,350.00 ETB'), findsOneWidget);
+    expect(inPlans('1,350 ETB'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Remove the code'));
     await tester.pumpAndSettle();
-    expect(inPlans('1,350.00 ETB'), findsNothing);
-    expect(inPlans('1,500.00 ETB'), findsOneWidget);
+    expect(inPlans('1,350 ETB'), findsNothing);
+    expect(inPlans('1,500 ETB'), findsOneWidget);
     expect(find.text('Have a promo code?'), findsOneWidget);
   });
 }

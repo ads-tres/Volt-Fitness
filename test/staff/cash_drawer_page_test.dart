@@ -36,15 +36,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String statusOf(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('handover-status'))).data!;
+  String statusOf(WidgetTester tester) => textOf(tester, 'handover-status');
 
   testWidgets('a receptionist pays from the drawer with a receipt, and it comes off what they should have', (
     tester,
   ) async {
     await startDesk(tester, extraOverrides: [photoPickerProvider.overrideWithValue(FakePicker())]);
     await openCashAsReceptionist(tester);
-    expect(inDrawer('You should have 1,000.00 ETB'), findsOneWidget);
-    for (final part in ['Opening float', '500.00 ETB', '+ 1,500.00 ETB', 'Handed over', '− 1,000.00 ETB']) {
+    expect(textOf(tester, 'expected-1'), '1,000 ETB');
+    for (final part in ['Opening float', '500 ETB', '+ 1,500 ETB', 'Handed over', '− 1,000 ETB']) {
       expect(inDrawer(part), findsOneWidget);
     }
     expect(inDrawer('Paid out'), findsNothing, reason: 'nothing was');
@@ -63,9 +63,10 @@ void main() {
     expect(find.text('Photo added'), findsOneWidget);
     await tapInView(tester, find.byKey(const Key('save-expense')));
 
-    expect(find.text('Expense recorded: 120.00 ETB.'), findsOneWidget);
-    expect(inDrawer('You should have 880.00 ETB'), findsOneWidget);
-    expect(inDrawer('− 120.00 ETB'), findsOneWidget);
+    expect(find.text('Expense recorded: 120 ETB.'), findsOneWidget);
+    expect(textOf(tester, 'expected-1'), '880 ETB');
+    expect(inDrawer('− 120 ETB'), findsOneWidget);
+    await waitForMessage(tester);
 
     await tapInView(tester, find.byKey(const Key('cash-spent')));
     final paid = find.byKey(const Key('expense-503'));
@@ -109,8 +110,8 @@ void main() {
     await tapInView(tester, find.widgetWithText(ChoiceChip, 'Demo Owner'));
     await type(tester, 'cash-amount', '400');
     await tapInView(tester, find.byKey(const Key('save-handover')));
-    expect(find.text('Handed over: 400.00 ETB. Demo Owner is asked to confirm.'), findsOneWidget);
-    expect(inDrawer('You should have 600.00 ETB'), findsOneWidget);
+    expect(find.text('Handed over: 400 ETB. Demo Owner is asked to confirm.'), findsOneWidget);
+    expect(textOf(tester, 'expected-1'), '600 ETB');
 
     await tapInView(tester, find.byKey(const Key('cash-handovers')));
     await tester.tap(find.byKey(const Key('handover-704')));
@@ -129,7 +130,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await scrollUp(tester);
-    expect(inDrawer('You should have 1,000.00 ETB'), findsOneWidget);
+    expect(textOf(tester, 'expected-1'), '1,000 ETB');
   });
 
   testWidgets('an owner banks cash with its reference and slip', (tester) async {
@@ -146,13 +147,12 @@ void main() {
     await type(tester, 'bank-reference', 'FT26287ABC');
     await tapInView(tester, find.byKey(const Key('choose-photo')));
     await tapInView(tester, find.byKey(const Key('save-handover')));
-    expect(find.text('Banked: 2,000.00 ETB.'), findsOneWidget);
+    expect(find.text('Banked: 2,000 ETB.'), findsOneWidget);
     await scrollUp(tester);
-    expect(inDrawer('You should have 500.00 ETB'), findsOneWidget);
+    expect(textOf(tester, 'expected-1'), '500 ETB');
 
     await tapInView(tester, find.byKey(const Key('cash-handovers')));
-    await tester.tap(find.byKey(const Key('handovers-banked')));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.byKey(const Key('handovers-banked')));
     expect(find.byKey(const Key('handover-703')), findsNothing);
     await tester.tap(find.byKey(const Key('handover-704')));
     await tester.pumpAndSettle();
@@ -179,7 +179,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('From the morning'), findsOneWidget);
     await tapInView(tester, find.byKey(const Key('confirm-handover')));
-    expect(find.text('Got 1,000.00 ETB from Demo Receptionist?'), findsOneWidget);
+    expect(find.text('Got 1,000 ETB from Demo Receptionist?'), findsOneWidget);
     await tester.tap(find.byKey(const Key('confirm-got-it')));
     await tester.pumpAndSettle();
     expect(find.text('Confirmed.'), findsOneWidget);
@@ -199,6 +199,6 @@ void main() {
     await openScanner(tester);
     await openCash(tester);
     await bringIntoView(tester, find.byKey(const Key('count-1')));
-    expect(find.textContaining('Float 500.00 ETB, paid out 120.00 ETB, handed over 2,000.00 ETB'), findsOneWidget);
+    expect(find.textContaining('Float 500 ETB, paid out 120 ETB, handed over 2,000 ETB'), findsOneWidget);
   });
 }

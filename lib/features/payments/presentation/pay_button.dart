@@ -5,8 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
-import '../../../core/design/brand.dart';
-import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/controls.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
@@ -32,13 +30,16 @@ class PayButton extends ConsumerStatefulWidget {
     this.promoCode,
     this.pay,
     this.compact = false,
-    this.outlined = false,
-  })
-    : assert(
-        (invoiceId == null ? 0 : 1) + (memberInvoiceId == null ? 0 : 1) + (planId == null ? 0 : 1) + (start == null ? 0 : 1) ==
-            1,
-        'Pay a membership, an invoice, a plan or something else: one of them',
-      );
+    this.tone = ButtonTone.main,
+    this.isSecondChoice = false,
+  }) : assert(
+         (invoiceId == null ? 0 : 1) +
+                 (memberInvoiceId == null ? 0 : 1) +
+                 (planId == null ? 0 : 1) +
+                 (start == null ? 0 : 1) ==
+             1,
+         'Pay a membership, an invoice, a plan or something else: one of them',
+       );
 
   final String label;
 
@@ -62,11 +63,12 @@ class PayButton extends ConsumerStatefulWidget {
   /// How much of what a membership owes, when it is paid in parts.
   final PayWhat? pay;
 
-  /// A small brand-coloured button for cards, instead of the full-width one.
+  /// As wide as its label, beside an amount.
   final bool compact;
+  final ButtonTone tone;
 
-  /// The second choice beside another button.
-  final bool outlined;
+  /// Under another button to pay, so it needn't repeat how to pay.
+  final bool isSecondChoice;
 
   @override
   ConsumerState<PayButton> createState() => _PayButtonState();
@@ -80,15 +82,16 @@ class _PayButtonState extends ConsumerState<PayButton> {
     try {
       final attempt = switch (widget.start) {
         final start? => await start(ref),
-        null => await ref
-            .read(billingRepositoryProvider)
-            .startPayment(
-              invoiceId: widget.invoiceId,
-              memberInvoiceId: widget.memberInvoiceId,
-              planId: widget.planId,
-              promoCode: widget.promoCode,
-              pay: widget.pay,
-            ),
+        null =>
+          await ref
+              .read(billingRepositoryProvider)
+              .startPayment(
+                invoiceId: widget.invoiceId,
+                memberInvoiceId: widget.memberInvoiceId,
+                planId: widget.planId,
+                promoCode: widget.promoCode,
+                pay: widget.pay,
+              ),
       };
       if (!mounted) return;
       final router = GoRouter.of(context);
@@ -112,7 +115,7 @@ class _PayButtonState extends ConsumerState<PayButton> {
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(gymShowsProvider(GymFeature.onlinePayments))) {
-      if (widget.compact || widget.outlined) return const SizedBox.shrink();
+      if (widget.compact || widget.isSecondChoice) return const SizedBox.shrink();
       return Text(
         context.l10n.payAtDesk,
         key: const Key('pay-at-desk'),
@@ -120,34 +123,12 @@ class _PayButtonState extends ConsumerState<PayButton> {
         style: Theme.of(context).textTheme.titleSmall,
       );
     }
-    if (widget.outlined) {
-      return OutlinedButton(
-        onPressed: _starting ? null : _pay,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          minimumSize: const Size.fromHeight(52),
-          side: const BorderSide(color: AppColors.line),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.control)),
-        ),
-        child: _starting
-            ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-            : Text(widget.label, textAlign: TextAlign.center),
-      );
-    }
-    if (!widget.compact) return PrimaryButton(label: widget.label, isLoading: _starting, onPressed: _pay);
-    final brand = context.brand;
-    return FilledButton(
-      onPressed: _starting ? () {} : _pay,
-      style: FilledButton.styleFrom(
-        backgroundColor: brand.primary,
-        foregroundColor: brand.onPrimary,
-        minimumSize: const Size(0, 40),
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      child: _starting
-          ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: brand.onPrimary))
-          : Text(widget.label),
+    return PrimaryButton(
+      label: widget.label,
+      isLoading: _starting,
+      tone: widget.tone,
+      compact: widget.compact,
+      onPressed: _pay,
     );
   }
 }

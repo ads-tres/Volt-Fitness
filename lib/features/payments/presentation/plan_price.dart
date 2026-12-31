@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
+import '../../../core/design/widgets/controls.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/locale_controller.dart';
@@ -15,56 +16,42 @@ import '../../../core/time/date_text.dart';
 import '../data/billing_repository.dart';
 import '../domain/billing.dart';
 
-/// What the member pays for [plan], bold; when that is less than the list
-/// price, the list price struck through and a tag naming why ("Student", or
-/// the code).
+/// What the member pays for [plan], and under it what [each] comes to, such
+/// as "50 ETB a day". When they pay less than the list price, that is struck
+/// through, with why under it: "Student", or the code.
 class PlanPrice extends ConsumerWidget {
-  const PlanPrice({super.key, required this.plan, this.style});
+  const PlanPrice({super.key, required this.plan, this.each});
 
   final Plan plan;
-  final TextStyle? style;
+
+  /// "50 ETB a day" or "350 ETB a session".
+  final String? each;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
     final languageCode = ref.watch(languageCodeProvider);
-    final pays = Text(
-      plan.pays.format(languageCode),
-      style: (style ?? textTheme.titleLarge)?.copyWith(fontWeight: FontWeight.w700),
-    );
-    if (plan.yourPrice == null) return pays;
+    const figures = [FontFeature.tabularFigures()];
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              plan.price.format(languageCode),
-              style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-                decoration: TextDecoration.lineThrough,
-              ),
-            ),
-            if (plan.discountName case final name?)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: context.brand.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  child: Text(
-                    name,
-                    style: textTheme.labelMedium?.copyWith(color: context.brand.primary, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        pays,
+        if (plan.yourPrice != null)
+          Text(
+            plan.price.format(languageCode),
+            style: textTheme.bodySmall?.copyWith(decoration: TextDecoration.lineThrough, fontFeatures: figures),
+          ),
+        Text(plan.pays.format(languageCode), style: textTheme.titleSmall?.copyWith(fontFeatures: figures)),
+        if (plan.yourPrice != null && plan.discountName != null)
+          StatusText.success(plan.discountName!, textAlign: TextAlign.end)
+        else if (each case final each?) ...[
+          const SizedBox(height: 1),
+          Text(
+            each,
+            textAlign: TextAlign.end,
+            style: textTheme.bodySmall?.copyWith(fontFeatures: figures),
+          ),
+        ],
       ],
     );
   }
@@ -125,7 +112,7 @@ class _PromoCodeFieldState extends ConsumerState<PromoCodeField> {
         alignment: Alignment.centerLeft,
         child: InputChip(
           key: const Key('promo-code-applied'),
-          avatar: const Icon(Icons.local_offer_rounded, size: 18),
+          avatar: const Icon(VoltIcons.offer, size: 18),
           label: Text(l10n.promoCodeApplied(applied)),
           onDeleted: ref.read(promoCodeProvider.notifier).remove,
           deleteButtonTooltipMessage: l10n.promoCodeRemove,
@@ -141,9 +128,9 @@ class _PromoCodeFieldState extends ConsumerState<PromoCodeField> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: () => setState(() => _open = true),
-              icon: const Icon(Icons.local_offer_outlined, size: 18),
+              icon: const Icon(VoltIcons.offer, size: 18),
               label: Text(l10n.promoCodeAsk),
-              style: TextButton.styleFrom(foregroundColor: AppColors.ink, padding: EdgeInsets.zero),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
             ),
           )
         : _typed(context);
@@ -164,7 +151,7 @@ class _PromoCodeFieldState extends ConsumerState<PromoCodeField> {
             for (final code in mine)
               ActionChip(
                 key: Key('my-code-${code.code}'),
-                avatar: const Icon(Icons.local_offer_rounded, size: 18),
+                avatar: const Icon(VoltIcons.offer, size: 18),
                 label: Text(
                   [
                     code.code,
@@ -178,7 +165,7 @@ class _PromoCodeFieldState extends ConsumerState<PromoCodeField> {
         ),
         if (_error case final error? when !_open) ...[
           const SizedBox(height: 6),
-          Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
+          Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.attention)),
         ],
         const SizedBox(height: 4),
         field,
@@ -204,11 +191,12 @@ class _PromoCodeFieldState extends ConsumerState<PromoCodeField> {
         ),
         const SizedBox(width: 10),
         Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: FilledButton(
+          padding: const EdgeInsets.only(top: 5),
+          child: PrimaryButton(
+            label: l10n.promoCodeApply,
+            tone: ButtonTone.second,
+            compact: true,
             onPressed: _applying ? null : () => unawaited(_apply()),
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-            child: Text(l10n.promoCodeApply),
           ),
         ),
       ],

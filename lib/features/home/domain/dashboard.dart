@@ -6,6 +6,9 @@ import '../../payments/domain/billing.dart';
 final class Dashboard {
   const Dashboard({this.membership, this.recentVisits = const [], this.outstanding, this.nextPart});
 
+  /// How many of the latest visits the API puts in [recentVisits].
+  static const recentVisitsSent = 5;
+
   /// Null when the member has no plan at this gym.
   final Membership? membership;
   final List<Visit> recentVisits;

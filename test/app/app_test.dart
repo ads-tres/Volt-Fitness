@@ -15,7 +15,6 @@ void main() {
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    expect(find.text('Skip'), findsNothing);
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
@@ -93,9 +92,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Language'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('አማርኛ').last);
+    await tapInView(tester, find.byKey(const Key('language')));
+    await tester.tap(inSheet(find.text('አማርኛ')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('መነሻ'));
     await tester.pumpAndSettle();
@@ -110,7 +108,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('+251\u00A091\u00A0234\u00A05678'), findsOneWidget);
+    expect(find.text('0912\u00A034\u00A056\u00A078'), findsOneWidget);
 
     // Below the settings, so scroll it clear of the navigation bar first.
     await tester.scrollUntilVisible(find.text('Sign out'), 200);

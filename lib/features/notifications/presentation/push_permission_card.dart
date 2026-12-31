@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/brand.dart';
-import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
+import '../../../core/design/widgets/controls.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/push/push_service.dart';
@@ -48,53 +48,38 @@ class PushPermissionCard extends ConsumerWidget {
 
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    final brand = context.brand;
     final controller = ref.read(pushPermissionProvider.notifier);
     return Padding(
       padding: padding,
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: LineRow(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                IconTile(
-                  icon: blocked ? Icons.notifications_off_rounded : Icons.notifications_active_rounded,
-                  size: 44,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            const IconCircle(icon: VoltIcons.bell),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(blocked ? l10n.pushBlockedTitle : l10n.pushPromptTitle, style: textTheme.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(blocked ? l10n.pushBlockedBody : l10n.pushPromptBody, style: textTheme.bodySmall),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Text(blocked ? l10n.pushBlockedTitle : l10n.pushPromptTitle, style: textTheme.titleSmall),
-                      const SizedBox(height: 2),
-                      Text(
-                        blocked ? l10n.pushBlockedBody : l10n.pushPromptBody,
-                        style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+                      PrimaryButton(
+                        label: blocked ? l10n.openSettings : l10n.turnOn,
+                        tone: ButtonTone.second,
+                        compact: true,
+                        onPressed: blocked ? controller.openSettings : controller.request,
                       ),
+                      if (onNotNow case final onNotNow?) TextButton(onPressed: onNotNow, child: Text(l10n.notNow)),
                     ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (onNotNow case final onNotNow?) TextButton(onPressed: onNotNow, child: Text(l10n.notNow)),
-                const SizedBox(width: 8),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    backgroundColor: brand.primary,
-                    foregroundColor: brand.onPrimary,
-                  ),
-                  onPressed: blocked ? controller.openSettings : controller.request,
-                  child: Text(blocked ? l10n.openSettings : l10n.turnOn),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -162,25 +164,29 @@ class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
     int maxLines = 1,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
-      key: Key(key),
-      controller: controller,
-      enabled: !_saving,
-      keyboardType: keyboard,
-      textCapitalization: capitalization,
-      inputFormatters: keyboard == TextInputType.phone ? [FilteringTextInputFormatter.allow(RegExp(r'[\d\s+]'))] : null,
-      maxLength: maxLength,
-      minLines: maxLines == 1 ? null : 2,
-      maxLines: maxLines,
-      onChanged: (_) => _change(() {}),
-      decoration: InputDecoration(
-        labelText: label,
-        helperText: helper,
-        helperMaxLines: 3,
-        prefixIcon: icon == null ? null : Icon(icon),
-        counterText: '',
-        errorText: _fieldErrors[errorKey]?.firstOrNull,
-        errorMaxLines: 3,
+    child: FieldLabel(
+      label,
+      child: TextField(
+        key: Key(key),
+        controller: controller,
+        enabled: !_saving,
+        keyboardType: keyboard,
+        textCapitalization: capitalization,
+        inputFormatters: keyboard == TextInputType.phone
+            ? [FilteringTextInputFormatter.allow(RegExp(r'[\d\s+]'))]
+            : null,
+        maxLength: maxLength,
+        minLines: maxLines == 1 ? null : 2,
+        maxLines: maxLines,
+        onChanged: (_) => _change(() {}),
+        decoration: InputDecoration(
+          helperText: helper,
+          helperMaxLines: 3,
+          prefixIcon: icon == null ? null : Icon(icon),
+          counterText: '',
+          errorText: _fieldErrors[errorKey]?.firstOrNull,
+          errorMaxLines: 3,
+        ),
       ),
     ),
   );
@@ -218,7 +224,7 @@ class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
             label: l10n.newMemberPhone,
             errorKey: 'phone',
             helper: l10n.newMemberPhoneHelp,
-            icon: Icons.phone_rounded,
+            icon: VoltIcons.call,
             keyboard: TextInputType.phone,
           ),
         _field(
@@ -276,7 +282,7 @@ class _LeadFormSheetState extends ConsumerState<_LeadFormSheet> {
           label: l10n.newMemberEmail,
           errorKey: 'email',
           helper: l10n.newMemberOptional,
-          icon: Icons.alternate_email_rounded,
+          icon: VoltIcons.at,
           keyboard: TextInputType.emailAddress,
           maxLength: 190,
         ),

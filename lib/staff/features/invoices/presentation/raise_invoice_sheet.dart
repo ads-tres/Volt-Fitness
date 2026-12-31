@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
 import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -20,19 +22,13 @@ import '../../payments/data/desk_payments_repository.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_invoices_repository.dart';
 import '../domain/desk_invoice.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// Charges [member] for anything besides plans, then offers to take the
 /// money. [onChanged] runs once the invoice is raised, and once it is paid.
 Future<void> showRaiseInvoiceSheet(BuildContext context, PayingMember member, {required VoidCallback onChanged}) async {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  final raised = await showModalBottomSheet<DeskInvoice>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-    builder: (context) => RaiseInvoiceSheet(member: member),
-  );
+  final raised = await showAppSheet<DeskInvoice>(context, builder: (context) => RaiseInvoiceSheet(member: member));
   if (raised == null) return;
   onChanged();
   if (!context.mounted) return;
@@ -179,15 +175,8 @@ class _RaiseInvoiceSheetState extends ConsumerState<RaiseInvoiceSheet> {
     final textTheme = Theme.of(context).textTheme;
     final languageCode = ref.watch(languageCodeProvider);
     final unitPrice = line.unitPrice;
-    return Container(
+    return LineRow(
       key: ObjectKey(line),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 6),
-      decoration: BoxDecoration(
-        color: AppColors.canvasTop,
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        border: Border.all(color: AppColors.line),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -195,27 +184,33 @@ class _RaiseInvoiceSheetState extends ConsumerState<RaiseInvoiceSheet> {
             Text(charge.name, style: textTheme.titleSmall)
           else
             Padding(
-              padding: const EdgeInsets.only(right: 8, top: 4),
+              padding: const EdgeInsets.only(bottom: 10),
               child: Column(
                 children: [
-                  TextField(
-                    key: Key('line-description-$index'),
-                    controller: line.description,
-                    enabled: !_raising,
-                    maxLength: 200,
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: (_) => setState(_clearErrors),
-                    decoration: InputDecoration(labelText: l10n.deskInvoiceLineFor, counterText: ''),
+                  FieldLabel(
+                    l10n.deskInvoiceLineFor,
+                    child: TextField(
+                      key: Key('line-description-$index'),
+                      controller: line.description,
+                      enabled: !_raising,
+                      maxLength: 200,
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: (_) => setState(_clearErrors),
+                      decoration: InputDecoration(counterText: ''),
+                    ),
                   ),
                   const SizedBox(height: 10),
-                  TextField(
-                    key: Key('line-price-$index'),
-                    controller: line.price,
-                    enabled: !_raising,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
-                    onChanged: (_) => setState(_clearErrors),
-                    decoration: InputDecoration(labelText: l10n.deskInvoiceLinePrice, suffixText: 'ETB'),
+                  FieldLabel(
+                    l10n.deskInvoiceLinePrice,
+                    child: TextField(
+                      key: Key('line-price-$index'),
+                      controller: line.price,
+                      enabled: !_raising,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
+                      onChanged: (_) => setState(_clearErrors),
+                      decoration: InputDecoration(suffixText: _total.unit(languageCode)),
+                    ),
                   ),
                 ],
               ),
@@ -227,7 +222,7 @@ class _RaiseInvoiceSheetState extends ConsumerState<RaiseInvoiceSheet> {
                   unitPrice == null
                       ? ''
                       : Money(unitPrice.amountMinor * line.quantity, unitPrice.currency).format(languageCode),
-                  style: textTheme.bodyMedium,
+                  style: textTheme.bodySmall,
                 ),
               ),
               QuantityStepper(
@@ -253,125 +248,114 @@ class _RaiseInvoiceSheetState extends ConsumerState<RaiseInvoiceSheet> {
     final charges = ref.watch(deskChargesProvider);
     final full = _lines.length >= _mostLines;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SheetFrame(
+      title: l10n.deskInvoiceFor(widget.member.name),
+      body: l10n.deskInvoiceBody,
+      children: [
+        Text(l10n.deskInvoicePriceList, style: textTheme.titleSmall),
+        const SizedBox(height: 8),
+        switch (charges) {
+          // Something can be typed without the list, so it is offered
+          // whether or not the list loads.
+          AsyncError(:final error) => LoadFailedCard(
+            failure: error is Failure ? error : const UnexpectedFailure(),
+            onRetry: () => ref.invalidate(deskChargesProvider),
+          ),
+          AsyncData(:final value) => Wrap(
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.request_quote_outlined),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(l10n.deskInvoiceFor(widget.member.name), style: textTheme.titleLarge)),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(l10n.deskInvoiceBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: 20),
-              Text(l10n.deskInvoicePriceList, style: textTheme.titleSmall),
-              const SizedBox(height: 8),
-              switch (charges) {
-                // Something can be typed without the list, so it is offered
-                // whether or not the list loads.
-                AsyncError(:final error) => LoadFailedCard(
-                  failure: error is Failure ? error : const UnexpectedFailure(),
-                  onRetry: () => ref.invalidate(deskChargesProvider),
-                ),
-                AsyncData(:final value) => Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final charge in value)
-                      ActionChip(
-                        key: Key('charge-${charge.id}'),
-                        label: Text('${charge.name} · ${charge.price.format(languageCode)}'),
-                        onPressed: _raising || (full && !_lines.any((line) => line.charge?.id == charge.id))
-                            ? null
-                            : () => _add(charge),
-                      ),
-                  ],
-                ),
-                _ => const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
-                ),
-              },
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: const Key('add-line'),
-                  onPressed: _raising || full
+              for (final charge in value)
+                ActionChip(
+                  key: Key('charge-${charge.id}'),
+                  label: Text('${charge.name} · ${charge.price.format(languageCode)}'),
+                  onPressed: _raising || (full && !_lines.any((line) => line.charge?.id == charge.id))
                       ? null
-                      : () => setState(() {
-                          _clearErrors();
-                          _lines.add(_Line.typed());
-                        }),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l10n.deskInvoiceSomethingElse),
+                      : () => _add(charge),
                 ),
-              ),
-              if (_lines.isNotEmpty) const SizedBox(height: 8),
-              for (final (index, line) in _lines.indexed) _lineCard(index, line),
-              ListTile(
-                key: const Key('invoice-due'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event_rounded),
-                title: Text(l10n.dueDate),
-                subtitle: switch (_fieldErrors['due_on']?.firstOrNull) {
-                  final error? => Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-                  null => Text(switch (_dueOn) {
-                    final day? => dates.date(day),
-                    null => l10n.deskInvoiceNoDueDate,
-                  }),
-                },
-                trailing: _dueOn == null
-                    ? const Icon(Icons.chevron_right_rounded)
-                    : IconButton(
-                        tooltip: l10n.deskInvoiceNoDueDate,
-                        onPressed: _raising ? null : () => setState(() => _dueOn = null),
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                      ),
-                onTap: _raising ? null : () => unawaited(_pickDay()),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                key: const Key('invoice-note'),
-                controller: _note,
-                enabled: !_raising,
-                maxLength: 500,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: l10n.invoiceNote,
-                  helperText: l10n.deskInvoiceNoteHelp,
-                  helperMaxLines: 2,
-                  counterText: '',
-                  errorText: _fieldErrors['note']?.firstOrNull,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(child: Text(l10n.total, style: textTheme.titleMedium)),
-                  Text(_total.format(languageCode), key: const Key('invoice-total'), style: textTheme.titleMedium),
-                ],
-              ),
-              if (_error case final error?) ...[
-                const SizedBox(height: 12),
-                Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-              ],
-              const SizedBox(height: 16),
-              PrimaryButton(
-                label: l10n.deskRaiseInvoice,
-                isLoading: _raising,
-                onPressed: _raising || _lines.isEmpty ? null : _raise,
-              ),
             ],
           ),
+          _ => const Padding(
+            padding: EdgeInsets.all(12),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
+          ),
+        },
+        Align(
+          alignment: Alignment.centerLeft,
+          child: PrimaryButton(
+            key: const Key('add-line'),
+            label: l10n.deskInvoiceSomethingElse,
+            icon: VoltIcons.plus,
+            tone: ButtonTone.quiet,
+            compact: true,
+            onPressed: _raising || full
+                ? null
+                : () => setState(() {
+                    _clearErrors();
+                    _lines.add(_Line.typed());
+                  }),
+          ),
         ),
-      ),
+        if (_lines.isNotEmpty) const SizedBox(height: 8),
+        for (final (index, line) in _lines.indexed) _lineCard(index, line),
+        TileLine(
+          child: ListTile(
+            key: const Key('invoice-due'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(VoltIcons.calendar),
+            title: Text(l10n.dueDate),
+            subtitle: switch (_fieldErrors['due_on']?.firstOrNull) {
+              final error? => Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.attention)),
+              null => Text(switch (_dueOn) {
+                final day? => dates.date(day),
+                null => l10n.deskInvoiceNoDueDate,
+              }),
+            },
+            trailing: _dueOn == null
+                ? const Icon(VoltIcons.forward)
+                : IconButton(
+                    tooltip: l10n.deskInvoiceNoDueDate,
+                    onPressed: _raising ? null : () => setState(() => _dueOn = null),
+                    icon: const Icon(VoltIcons.close, size: 18),
+                  ),
+            onTap: _raising ? null : () => unawaited(_pickDay()),
+          ),
+        ),
+        const SizedBox(height: 8),
+        FieldLabel(
+          l10n.invoiceNote,
+          child: TextField(
+            key: const Key('invoice-note'),
+            controller: _note,
+            enabled: !_raising,
+            maxLength: 500,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              helperText: l10n.deskInvoiceNoteHelp,
+              helperMaxLines: 2,
+              counterText: '',
+              errorText: _fieldErrors['note']?.firstOrNull,
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(child: Text(l10n.total, style: textTheme.titleMedium)),
+            Text(_total.format(languageCode), key: const Key('invoice-total'), style: textTheme.titleMedium),
+          ],
+        ),
+        if (_error case final error?) ...[
+          const SizedBox(height: 12),
+          Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
+        ],
+        const SizedBox(height: 16),
+        PrimaryButton(
+          label: l10n.deskRaiseInvoice,
+          isLoading: _raising,
+          onPressed: _raising || _lines.isEmpty ? null : _raise,
+        ),
+      ],
     );
   }
 }

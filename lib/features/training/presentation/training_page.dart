@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
-import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/controls.dart';
+import '../../../core/design/widgets/dial.dart';
 import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
@@ -37,38 +37,31 @@ class TrainingPage extends ConsumerWidget {
     final l10n = context.l10n;
     final training = ref.watch(trainingProvider(trainingId));
 
-    return SoftBackground(
+    return AppPage(
       child: SafeArea(
         bottom: false,
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(trainingProvider(trainingId).future),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
             children: [
               ScreenHeader(
-                leading: HeaderButton(
-                  tooltip: l10n.back,
-                  // Opened from a notification there may be nothing to go back to.
-                  onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.membership),
-                  child: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-                ),
+                // Opened from a notification there may be nothing to go back to.
+                onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.membership),
                 title: switch (training) {
                   AsyncData(:final value) => value.packageName,
                   _ => l10n.trainingTitle,
                 },
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 18),
               switch (training) {
                 AsyncData(:final value) => _Details(training: value),
                 AsyncError(:final error) => LoadFailedCard(
                   failure: error is Failure ? error : const UnexpectedFailure(),
                   onRetry: () => ref.invalidate(trainingProvider(trainingId)),
                 ),
-                _ => const Padding(
-                  padding: EdgeInsets.all(48),
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
-                ),
+                _ => const LoadingNote(),
               },
             ],
           ),
@@ -97,109 +90,76 @@ class _Details extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        Row(
+          children: [
+            Dial(
+              size: 136,
+              total: training.sessionsCount,
+              left: training.isCurrent ? training.leftToBook : 0,
+              semanticLabel: l10n.trainingLeftToBook(training.leftToBook, training.sessionsCount),
+              child: ExcludeSemantics(
+                child: DialNumber('${training.leftToBook}', size: 42, label: l10n.trainingLeftWord),
+              ),
+            ),
+            const SizedBox(width: 22),
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      training.trainerName.isEmpty ? training.packageName : l10n.trainingWith(training.trainerName),
-                      style: textTheme.titleMedium,
+                  Text(
+                    training.trainerName.isEmpty ? training.packageName : l10n.trainingWith(training.trainerName),
+                    style: textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    trainingStatusLabel(l10n, training.status),
+                    style: textTheme.labelLarge?.copyWith(
+                      color: training.status == TrainingStatus.active ? AppColors.success : AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      trainingStatusLabel(l10n, training.status),
-                      textAlign: TextAlign.end,
-                      style: textTheme.labelLarge?.copyWith(color: AppColors.textSecondary),
-                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.trainingLeftToBook(training.leftToBook, training.sessionsCount),
+                    style: textTheme.bodySmall,
+                  ),
+                  Text(
+                    l10n.trainingUsedBooked(training.sessionsUsed, training.sessionsBooked),
+                    style: textTheme.bodySmall,
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                [
-                  ?training.branchName,
-                  l10n.planDates(dates.date(training.startsOn), dates.date(training.endsOn)),
-                ].join(' · '),
-                style: textTheme.bodySmall,
-              ),
-              const SizedBox(height: 14),
-              _SessionsGauge(training: training),
-              const SizedBox(height: 8),
-              Text(
-                l10n.trainingLeftToBook(training.leftToBook, training.sessionsCount),
-                style: textTheme.titleSmall,
-              ),
-              Text(l10n.trainingUsedBooked(training.sessionsUsed, training.sessionsBooked), style: textTheme.bodySmall),
-            ],
-          ),
-        ),
-        if (training.owes) ...[
-          const SizedBox(height: 16),
-          AppCard(
-            padding: const EdgeInsets.all(18),
-            child: PayOwed(
-              owed: training.balanceDue!,
-              parts: training.parts,
-              start: (ref, pay) => ref.read(trainingRepositoryProvider).pay(training.id, pay: pay),
             ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        DetailRow(
+          label: l10n.trainingDates,
+          value: l10n.planDates(dates.date(training.startsOn), dates.date(training.endsOn)),
+        ),
+        if (training.branchName case final branch?) DetailRow(label: l10n.invoiceBranch, value: branch),
+        const Divider(),
+        if (training.owes) ...[
+          const SizedBox(height: 20),
+          PayOwed(
+            owed: training.balanceDue!,
+            parts: training.parts,
+            start: (ref, pay) => ref.read(trainingRepositoryProvider).pay(training.id, pay: pay),
           ),
         ],
         if (training.canAsk) ...[
           const SizedBox(height: 20),
           PrimaryButton(
             label: l10n.trainingAsk,
+            // Paying is the main thing to do while something is owed.
+            tone: training.owes ? ButtonTone.quiet : ButtonTone.main,
             onPressed: () => unawaited(showAskSessionSheet(context, training)),
           ),
         ],
         const SizedBox(height: 28),
-        SectionHeader(l10n.trainingSessionsTitle),
-        if (sessions.isEmpty)
-          AppCard(
-            padding: const EdgeInsets.all(20),
-            child: Text(
-              l10n.trainingNoSessions,
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            ),
-          ),
-        for (final session in [...coming, ...past])
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: _SessionRow(session: session)),
+        SectionHeader(l10n.trainingSessionsTitle, space: 0),
+        if (sessions.isEmpty) EmptyNote(l10n.trainingNoSessions),
+        for (final session in [...coming, ...past]) _SessionRow(session: session),
       ],
-    );
-  }
-}
-
-/// Used, booked and free sessions as one bar.
-class _SessionsGauge extends StatelessWidget {
-  const _SessionsGauge({required this.training});
-
-  final Training training;
-
-  @override
-  Widget build(BuildContext context) {
-    final brand = context.brand;
-    final count = training.sessionsCount < 1 ? 1 : training.sessionsCount;
-    final free = (count - training.sessionsUsed - training.sessionsBooked).clamp(0, count);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(99),
-      child: SizedBox(
-        height: 8,
-        child: Row(
-          children: [
-            if (training.sessionsUsed > 0) Expanded(flex: training.sessionsUsed, child: ColoredBox(color: brand.primary)),
-            if (training.sessionsBooked > 0)
-              Expanded(flex: training.sessionsBooked, child: ColoredBox(color: brand.primary.withValues(alpha: 0.45))),
-            if (free > 0) Expanded(flex: free, child: const ColoredBox(color: AppColors.line)),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -290,13 +250,12 @@ class _SessionRowState extends ConsumerState<_SessionRow> {
     final session = widget.session;
     final dates = ref.watch(dateTextProvider);
     final color = switch (session.status) {
-      TrainingSessionStatus.booked || TrainingSessionStatus.done => context.brand.primary,
+      TrainingSessionStatus.booked || TrainingSessionStatus.done => AppColors.success,
       TrainingSessionStatus.requested => AppColors.ink,
-      TrainingSessionStatus.declined || TrainingSessionStatus.noShow => AppColors.danger,
-      _ => AppColors.textTertiary,
+      TrainingSessionStatus.declined || TrainingSessionStatus.noShow => AppColors.attention,
+      _ => AppColors.textSecondary,
     };
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+    return LineRow(
       child: Row(
         children: [
           Expanded(
@@ -304,16 +263,10 @@ class _SessionRowState extends ConsumerState<_SessionRow> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(sessionWhen(l10n, dates, session), style: textTheme.titleSmall),
-                Text(
-                  sessionStatusLabel(l10n, session.status),
-                  style: textTheme.labelLarge?.copyWith(color: color, fontWeight: FontWeight.w600),
-                ),
+                const SizedBox(height: 2),
+                StatusText(sessionStatusLabel(l10n, session.status), color: color),
                 if (_terms(l10n, dates) case final terms?)
-                  Text(
-                    terms,
-                    key: Key('cancel-terms-${session.id}'),
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-                  ),
+                  Text(terms, key: Key('cancel-terms-${session.id}'), style: textTheme.bodySmall),
               ],
             ),
           ),
@@ -323,7 +276,12 @@ class _SessionRowState extends ConsumerState<_SessionRow> {
                     padding: EdgeInsets.all(12),
                     child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                   )
-                : TextButton(onPressed: () => unawaited(_cancel(session.cancelFeeNow)), child: Text(l10n.cancel)),
+                : PrimaryButton(
+                    label: l10n.cancel,
+                    tone: ButtonTone.quiet,
+                    compact: true,
+                    onPressed: () => unawaited(_cancel(session.cancelFeeNow)),
+                  ),
         ],
       ),
     );

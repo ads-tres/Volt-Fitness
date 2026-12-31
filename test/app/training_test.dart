@@ -7,26 +7,10 @@ import '../support/app_driver.dart';
 /// to 0054): `0920 20 20 20` trains with Dawit, 5 sessions left to book, one
 /// booked in two days and one asked for, and owes 2,000 ETB on it.
 void main() {
-  /// Scrolls [finder] to the middle of the screen, clear of the tab bar.
-  Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
-    // A list builds only what is near the screen: scroll until it is built.
-    if (finder.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
-    }
-    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> tapInView(WidgetTester tester, Finder finder) async {
-    await bringIntoView(tester, finder);
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
-
   Future<void> openTraining(WidgetTester tester) async {
     await startApp(tester);
     await signInWith(tester, phone: '0920202020');
-    await tester.tap(find.byTooltip('Membership'));
+    await tester.tap(find.byTooltip('Plan'));
     await tester.pumpAndSettle();
     await tapInView(tester, find.descendant(of: find.byKey(const Key('training')), matching: find.text('10 sessions')));
   }
@@ -42,15 +26,15 @@ void main() {
   testWidgets('the Membership tab shows the training, current first', (tester) async {
     await startApp(tester);
     await signInWith(tester, phone: '0920202020');
-    await tester.tap(find.byTooltip('Membership'));
+    await tester.tap(find.byTooltip('Plan'));
     await tester.pumpAndSettle();
 
     final training = find.byKey(const Key('training'));
     await bringIntoView(tester, training);
     expect(find.descendant(of: training, matching: find.text('Personal training')), findsOneWidget);
     expect(find.descendant(of: training, matching: find.text('5 of 10 sessions left to book')), findsOneWidget);
-    expect(find.descendant(of: training, matching: find.text('2,000.00 ETB still owed')), findsOneWidget);
-    expect(find.descendant(of: training, matching: find.text('Ended')), findsOneWidget);
+    expect(find.descendant(of: training, matching: find.text('2,000 ETB still owed')), findsOneWidget);
+    expect(find.descendant(of: training, matching: find.textContaining('Ended · ')), findsOneWidget);
     expect(find.descendant(of: training, matching: find.text('Buy personal training')), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('10 sessions')).dy,
@@ -110,7 +94,7 @@ void main() {
 
   testWidgets('what is owed on the training is paid, and its receipt names it', (tester) async {
     await openTraining(tester);
-    expect(find.text('2,000.00 ETB'), findsOneWidget);
+    expect(find.text('2,000 ETB'), findsOneWidget);
     await tapInView(tester, find.text('Pay now'));
     await payInFakeCheckout(tester);
 
@@ -121,28 +105,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('10 sessions'), findsWidgets);
 
-    await tester.tap(find.byTooltip('Membership'));
+    await tester.tap(find.byTooltip('Plan'));
     await tester.pumpAndSettle();
-    expect(find.text('2,000.00 ETB still owed'), findsNothing);
+    expect(find.text('2,000 ETB still owed'), findsNothing);
   });
 
   testWidgets('a member buys training with the trainer they choose', (tester) async {
     await startApp(tester);
     await signInWith(tester, phone: '0912345678');
-    await tester.tap(find.byTooltip('Membership'));
+    await tester.tap(find.byTooltip('Plan'));
     await tester.pumpAndSettle();
-    await tapInView(tester, find.text('Buy personal training'));
+    await tapInView(tester, find.text('Train one to one with a trainer of the gym.'));
 
     expect(find.text('5 sessions'), findsOneWidget);
-    expect(find.text('450.00 ETB a session'), findsOneWidget);
+    expect(find.text('450 ETB a session'), findsOneWidget);
     await tapInView(tester, find.text('10 sessions'));
 
     // Bole has two trainers: none is chosen for the member.
     expect(find.descendant(of: find.byKey(const Key('trainers')), matching: find.text('Dawit Tesfaye')), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pay 4,500.00 ETB')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pay 4,500 ETB')).onPressed, isNull);
     await tester.tap(find.text('Hana Girma'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pay 4,500.00 ETB'));
+    await tester.tap(find.text('Pay 4,500 ETB'));
     await payInFakeCheckout(tester);
     expect(find.text('Payment received'), findsOneWidget);
 
@@ -157,10 +141,9 @@ void main() {
   testWidgets('a session booked notification opens the training', (tester) async {
     await startApp(tester);
     await signInWith(tester, phone: '0920202020');
-    await tester.tap(find.byTooltip('Notifications'));
+    await tester.tap(find.byTooltip(RegExp('^Notifications')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Session booked'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.text('Session booked'));
     expect(find.text('With Dawit Tesfaye'), findsOneWidget);
   });
 }

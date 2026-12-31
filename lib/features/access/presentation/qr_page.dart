@@ -4,21 +4,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 
+import '../../../core/access/gq1.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/controls.dart';
+import '../../../core/design/widgets/dial.dart';
 import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/member_photo.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/l10n.dart';
-import '../../../core/localization/language_menu.dart';
 import '../../../core/time/clock.dart';
 import '../../profile/data/my_photo.dart';
 import '../data/access_card_controller.dart';
-import '../../../core/access/gq1.dart';
 import 'qr_code_view.dart';
 
 /// The member's check-in QR. A new code appears every 30 seconds, and the
@@ -91,14 +91,14 @@ class _QrPageState extends ConsumerState<QrPage> with WidgetsBindingObserver {
     final card = ref.watch(accessCardProvider);
     final controller = ref.read(accessCardProvider.notifier);
 
-    return SoftBackground(
+    return AppPage(
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
           children: [
-            ScreenHeader(title: l10n.navQr, trailing: const LanguageMenu()),
-            const SizedBox(height: 24),
+            ScreenHeader(title: l10n.navQr),
+            const SizedBox(height: 18),
             switch (card) {
               AsyncData(value: ActiveCard(:final credential)) => _QrCard(
                 payload: credential.payloadAt(ref.read(serverClockProvider).now()),
@@ -125,10 +125,7 @@ class _QrPageState extends ConsumerState<QrPage> with WidgetsBindingObserver {
                 body: l10n.qrSetupBody,
                 action: PrimaryButton(label: l10n.retry, onPressed: () => ref.invalidate(accessCardProvider)),
               ),
-              _ => const Padding(
-                padding: EdgeInsets.all(64),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
-              ),
+              _ => const LoadingNote(),
             },
           ],
         ),
@@ -137,6 +134,7 @@ class _QrPageState extends ConsumerState<QrPage> with WidgetsBindingObserver {
   }
 }
 
+/// Who it is and their gym, the code, and how long it still works.
 class _QrCard extends ConsumerWidget {
   const _QrCard({required this.payload, required this.secondsLeft});
 
@@ -156,70 +154,86 @@ class _QrCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  // The member's own photo, so the desk sees it's them; the
-                  // gym's logo until they add one.
-                  MemberPhoto(
-                    url: ref.watch(myPhotoUrlProvider).value,
-                    size: 42,
-                    fallback: GymAvatar(brand: brand, size: 42, round: true),
+        DecoratedBox(
+          decoration: BoxDecoration(color: brand.primary, borderRadius: BorderRadius.circular(28)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            child: Row(
+              children: [
+                // The member's own photo, so the desk sees it's them; their
+                // initials until they add one.
+                MemberPhoto(
+                  url: ref.watch(myPhotoUrlProvider).value,
+                  size: 48,
+                  fallback: Initials(
+                    name: name ?? brand.name,
+                    size: 48,
+                    background: Colors.white,
+                    color: AppColors.ink,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(brand.name, style: textTheme.titleMedium),
-                        if (name != null) Text(l10n.qrMember(name), style: textTheme.bodySmall),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name ?? brand.name, style: textTheme.titleLarge?.copyWith(color: brand.onPrimary)),
+                      if (name != null) ...[
+                        const SizedBox(height: 2),
+                        Text(brand.name, style: textTheme.bodySmall?.copyWith(color: brand.onPrimary)),
                       ],
-                    ),
+                    ],
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        // The code's own quiet zone is part of the space around it.
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: QrCodeView(
+              data: payload,
+              size: constraints.maxWidth.clamp(0, 300).toDouble(),
+              semanticLabel: l10n.qrImageLabel,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        LineRow(
+          lineAbove: true,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Row(
+            children: [
+              Dial(
+                size: 60,
+                total: Gq1.stepSeconds,
+                left: secondsLeft,
+                semanticLabel: l10n.qrNewCodeIn(secondsLeft),
+                child: ExcludeSemantics(child: DialNumber('$secondsLeft', size: 18, ticks: true)),
               ),
-              const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, constraints) => QrCodeView(
-                  data: payload,
-                  size: constraints.maxWidth.clamp(0, 280).toDouble(),
-                  semanticLabel: l10n.qrImageLabel,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.qrSecondsLeft, style: textTheme.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(l10n.qrNoScreenshots, style: textTheme.bodySmall),
+                  ],
                 ),
               ),
-              const SizedBox(height: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  value: secondsLeft / Gq1.stepSeconds,
-                  minHeight: 6,
-                  color: brand.primary,
-                  backgroundColor: const Color(0xFFE9E4DD),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(l10n.qrNewCodeIn(secondsLeft), style: textTheme.bodySmall),
             ],
           ),
         ),
         const SizedBox(height: 18),
+        Text(l10n.qrShowAtDesk, textAlign: TextAlign.center, style: textTheme.titleMedium),
+        const SizedBox(height: 4),
         Text(
-          l10n.qrHint,
+          l10n.qrWorksOffline,
           textAlign: TextAlign.center,
           style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.wifi_off_rounded, size: 16, color: brand.primary),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(l10n.qrWorksOffline, style: textTheme.labelLarge?.copyWith(color: brand.primary)),
-            ),
-          ],
         ),
       ],
     );

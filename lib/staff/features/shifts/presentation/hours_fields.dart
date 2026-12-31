@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../core/desk_session.dart';
@@ -58,21 +60,24 @@ class HoursFields extends ConsumerWidget {
     final dates = ref.watch(dateTextProvider);
 
     /// Every half hour of the day, and [value] when it is between two.
-    Widget time(String key, String label, String value, WorkHours Function(String) change) =>
-        DropdownButtonFormField<String>(
-          key: Key('$key-$index-$value'),
-          initialValue: value,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: label),
-          items: [
-            for (final minutes in <int>{
-              for (var minutes = 0; minutes < 24 * 60; minutes += 30) minutes,
-              minutesOfClock(value),
-            }.toList()..sort())
-              DropdownMenuItem(value: clockOfMinutes(minutes), child: Text(windowTime(dates, clockOfMinutes(minutes)))),
-          ],
-          onChanged: onChanged == null ? null : (chosen) => onChanged!(change(chosen!)),
-        );
+    Widget time(String key, String label, String value, WorkHours Function(String) change) => FieldLabel(
+      label,
+      child: DropdownButtonFormField<String>(
+        key: Key('$key-$index-$value'),
+        initialValue: value,
+        isExpanded: true,
+        icon: const Icon(VoltIcons.down, size: 18),
+        decoration: InputDecoration(),
+        items: [
+          for (final minutes in <int>{
+            for (var minutes = 0; minutes < 24 * 60; minutes += 30) minutes,
+            minutesOfClock(value),
+          }.toList()..sort())
+            DropdownMenuItem(value: clockOfMinutes(minutes), child: Text(windowTime(dates, clockOfMinutes(minutes)))),
+        ],
+        onChanged: onChanged == null ? null : (chosen) => onChanged!(change(chosen!)),
+      ),
+    );
 
     final isTheirs = branches.any((branch) => branch.id == hours.branchId);
     return Column(
@@ -101,7 +106,7 @@ class HoursFields extends ConsumerWidget {
               key: Key('remove-hours-$index'),
               tooltip: l10n.deskHoursRemove,
               onPressed: onRemove,
-              icon: const Icon(Icons.close_rounded, size: 20),
+              icon: const Icon(VoltIcons.close, size: 20),
             ),
           ],
         ),
@@ -115,16 +120,20 @@ class HoursFields extends ConsumerWidget {
           ),
         if (branches.length > 1 || (branches.isNotEmpty && !isTheirs)) ...[
           const SizedBox(height: 8),
-          DropdownButtonFormField<int>(
-            key: Key('branch-$index-${hours.branchId}'),
-            // Hours at a branch they left are moved to one of theirs.
-            initialValue: isTheirs ? hours.branchId : null,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l10n.invoiceBranch),
-            items: [for (final branch in branches) DropdownMenuItem(value: branch.id, child: Text(branch.name))],
-            onChanged: onChanged == null
-                ? null
-                : (id) => onChanged!((branchId: id!, startsAt: hours.startsAt, endsAt: hours.endsAt)),
+          FieldLabel(
+            l10n.invoiceBranch,
+            child: DropdownButtonFormField<int>(
+              key: Key('branch-$index-${hours.branchId}'),
+              // Hours at a branch they left are moved to one of theirs.
+              initialValue: isTheirs ? hours.branchId : null,
+              isExpanded: true,
+              icon: const Icon(VoltIcons.down, size: 18),
+              decoration: InputDecoration(),
+              items: [for (final branch in branches) DropdownMenuItem(value: branch.id, child: Text(branch.name))],
+              onChanged: onChanged == null
+                  ? null
+                  : (id) => onChanged!((branchId: id!, startsAt: hours.startsAt, endsAt: hours.endsAt)),
+            ),
           ),
         ],
       ],

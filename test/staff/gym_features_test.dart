@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/design/volt_icons.dart';
 import 'package:gym_mobile/staff/fake_front_desk.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,7 +41,7 @@ void main() {
       expect(find.text(item), findsOneWidget, reason: item);
     }
 
-    await tester.ensureVisible(find.text('Fewer features (demo)'));
+    await bringIntoView(tester, find.text('Fewer features (demo)'));
     await tester.tap(find.text('Fewer features (demo)'));
     await tester.pumpAndSettle();
     await openMenu(tester);
@@ -99,20 +100,18 @@ void main() {
       await tester.pumpAndSettle();
     }
     await choose(tester, 'Personal training');
-    await tester.tap(key('trainer-hours'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, key('trainer-hours'));
 
     await bringIntoView(tester, key('ask-time-off'));
     expect(key('add-time-off'), findsNothing);
-    expect(find.byIcon(Icons.close_rounded), findsNothing);
+    expect(find.byIcon(VoltIcons.close), findsNothing);
   });
 
   testWidgets('an owner still adds a trainer\'s time off there', (tester) async {
     await startDesk(tester);
     await openScanner(tester);
     await choose(tester, 'Personal training');
-    await tester.tap(key('trainer-hours'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, key('trainer-hours'));
     await bringIntoView(tester, key('add-time-off'));
     expect(key('ask-time-off'), findsNothing);
   });
@@ -158,7 +157,7 @@ void main() {
     // A focused field scrolls itself back into view; let go of it first.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    await tapInView(tester, find.widgetWithText(FilledButton, 'Add member'));
+    await tapInView(tester, inSheet(find.text('Add member')));
     expect(find.textContaining('allows 4 members with a running membership'), findsOneWidget);
   });
 

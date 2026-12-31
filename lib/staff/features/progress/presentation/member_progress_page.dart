@@ -8,6 +8,7 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/progress/progress_source.dart';
 import '../../../../core/progress/progress_view.dart';
 import '../../../core/desk_settings.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../member/data/member_profile_repository.dart';
@@ -38,7 +39,7 @@ class MemberProgressPage extends ConsumerWidget {
     final myId = mayDeleteAny ? null : ref.watch(memberTrainingProvider(memberId)).value?.firstOrNull?.trainerId;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.progressTitle)),
+      appBar: PageBar(title: l10n.progressTitle),
       body: RefreshIndicator(
         onRefresh: () {
           reload();
@@ -47,7 +48,7 @@ class MemberProgressPage extends ConsumerWidget {
         child: ListView(
           key: const Key('member-progress-page'),
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch ((profile, overview)) {
             (AsyncData(value: final member), AsyncData(value: final progress)) => [
               Text(member.name, style: textTheme.titleLarge),

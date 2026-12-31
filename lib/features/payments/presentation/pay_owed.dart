@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/agreed_parts_list.dart';
+import '../../../core/design/widgets/controls.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/money/agreed_parts.dart';
@@ -41,7 +42,7 @@ class PayOwed extends ConsumerWidget {
     final now = parts?.dueNow ?? owed;
     final details = [?this.details, if (inParts) l10n.partsInAll(owed.format(languageCode))].join(' · ');
 
-    PayButton button(String label, PayWhat? pay, {bool outlined = false}) => PayButton(
+    PayButton button(String label, PayWhat? pay, {bool second = false}) => PayButton(
       key: Key('pay-${pay?.name ?? 'owed'}'),
       label: label,
       invoiceId: membershipId,
@@ -50,28 +51,26 @@ class PayOwed extends ConsumerWidget {
         final start? => (ref) => start(ref, pay),
         null => null,
       },
-      outlined: outlined,
+      tone: second ? ButtonTone.quiet : ButtonTone.main,
+      isSecondChoice: second,
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          parts == null ? l10n.amountDue : l10n.partsDueNow,
-          style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-        ),
+        Text(parts == null ? l10n.amountDue : l10n.partsDueNow, style: textTheme.bodySmall),
         const SizedBox(height: 4),
-        Text(now.format(languageCode), style: textTheme.headlineMedium?.copyWith(fontSize: 30, letterSpacing: -0.6)),
+        BigAmount(number: now.number(languageCode), unit: now.unit(languageCode), small: true),
         if (details.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(details, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
+          const SizedBox(height: 4),
+          Text(details, style: textTheme.bodySmall?.copyWith(color: AppColors.attention)),
         ],
-        if (parts != null) ...[const Divider(height: 28, color: AppColors.line), AgreedPartsList(agreed: parts)],
+        if (parts != null) ...[const SizedBox(height: 20), AgreedPartsList(agreed: parts)],
         const SizedBox(height: 16),
         if (inParts) ...[
           button(l10n.payDueNow(now.format(languageCode)), PayWhat.dueNow),
           const SizedBox(height: 10),
-          button(l10n.payAllOfIt(owed.format(languageCode)), PayWhat.all, outlined: true),
+          button(l10n.payAllOfIt(owed.format(languageCode)), PayWhat.all, second: true),
         ] else
           // A link for less may be open from before the last part.
           button(l10n.payNow, parts == null ? null : PayWhat.all),

@@ -22,7 +22,7 @@ void main() {
   }
 
   Future<void> record(WidgetTester tester) async {
-    await tester.ensureVisible(find.text('Record payment'));
+    await bringIntoView(tester, find.text('Record payment'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Record payment'));
     await tester.pumpAndSettle();
@@ -31,25 +31,25 @@ void main() {
   testWidgets('the desk takes what a member owes in cash, and the balance is gone', (tester) async {
     await startDesk(tester);
     await findAbebe(tester);
-    expect(find.textContaining('Owes 1,000.00 ETB'), findsOneWidget);
+    expect(find.textContaining('Owes 1,000 ETB'), findsOneWidget);
     expect(find.byKey(const Key('take-payment-3')), findsNothing, reason: 'Hana owes nothing');
 
     await openPayment(tester);
     expect(find.text('Payment from Abebe Kebede'), findsOneWidget);
-    expect(find.text('Up to 1,000.00 ETB is due'), findsOneWidget);
-    expect(find.text('1,000.00 ETB by Cash from Abebe Kebede · paid in full'), findsOneWidget);
+    expect(find.text('Up to 1,000 ETB is due'), findsOneWidget);
+    expect(find.text('1,000 ETB by Cash from Abebe Kebede · paid in full'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('pay-amount')), '400');
     await tester.pump();
-    expect(find.text('400.00 ETB by Cash from Abebe Kebede · 600.00 ETB left'), findsOneWidget);
+    expect(find.text('400 ETB by Cash from Abebe Kebede · 600 ETB left'), findsOneWidget);
     await record(tester);
 
-    expect(find.text('Receipt 100 · 400.00 ETB'), findsOneWidget);
-    expect(find.textContaining('Owes 600.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 400 ETB'), findsOneWidget);
+    expect(find.textContaining('Owes 600 ETB'), findsOneWidget);
 
     await openPayment(tester);
     await record(tester);
-    expect(find.text('Receipt 101 · 600.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 101 · 600 ETB'), findsOneWidget);
     expect(find.textContaining('Owes'), findsNothing);
     expect(find.byKey(const Key('take-payment-1')), findsNothing);
   });
@@ -83,14 +83,14 @@ void main() {
     await openScanner(tester);
     camera.show('GQ1:OWES000000000000000000000:1:00');
     await tester.pumpAndSettle();
-    expect(find.text('Owes 1,000.00 ETB'), findsOneWidget);
+    expect(find.text('Owes 1,000 ETB'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('result-take-payment')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('check-in-result')), findsNothing);
     expect(find.text('Payment from Abebe Kebede'), findsOneWidget);
     await record(tester);
-    expect(find.text('Receipt 100 · 1,000.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 1,000 ETB'), findsOneWidget);
   });
 
   testWidgets('the desk texts a pay link, then can text it again later', (tester) async {
@@ -99,7 +99,7 @@ void main() {
     await findAbebe(tester);
     await openPayment(tester);
 
-    await tester.ensureVisible(find.text('Text a pay link instead'));
+    await bringIntoView(tester, find.text('Text a pay link instead'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Text a pay link instead'));
     await tester.pumpAndSettle();
@@ -107,7 +107,7 @@ void main() {
 
     await openPayment(tester);
     expect(find.text('A pay link for this is already open.'), findsOneWidget);
-    await tester.ensureVisible(find.text('Text the pay link again'));
+    await bringIntoView(tester, find.text('Text the pay link again'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Text the pay link again'));
     await tester.pumpAndSettle();
@@ -117,7 +117,7 @@ void main() {
     );
 
     now = now.add(const Duration(minutes: 6));
-    await tester.ensureVisible(find.text('Text the pay link again'));
+    await bringIntoView(tester, find.text('Text the pay link again'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Text the pay link again'));
     await tester.pumpAndSettle();
@@ -132,7 +132,7 @@ void main() {
     await findAbebe(tester, signIn: false);
     await openPayment(tester);
 
-    await tester.ensureVisible(find.text('Text a pay link instead'));
+    await bringIntoView(tester, find.text('Text a pay link instead'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Text a pay link instead'));
     await tester.pumpAndSettle();

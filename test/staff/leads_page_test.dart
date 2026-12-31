@@ -60,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String statusOf(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('lead-status'))).data!;
+  String statusOf(WidgetTester tester) => textOf(tester, 'lead-status');
 
   testWidgets('it opens on those to follow up today; the others and a search are one tap away', (tester) async {
     await startDesk(tester);
@@ -72,11 +72,11 @@ void main() {
     expect(find.text('New · Online sign-up · Main Branch'), findsOneWidget);
     expect(find.text('Group classes in the evening'), findsOneWidget);
     final due = tester.widget<Text>(find.text('Follow up on Wed, Oct 14').first);
-    expect(due.style?.color, AppColors.danger);
+    expect(due.style?.color, AppColors.attention);
 
     await tapInView(tester, find.byKey(const Key('leads-open')));
     final tomorrow = tester.widget<Text>(find.text('Follow up on Thu, Oct 15'));
-    expect(tomorrow.style?.color, isNot(AppColors.danger));
+    expect(tomorrow.style?.color, isNot(AppColors.attention));
     expect(find.text('Assigned to Demo Receptionist'), findsOneWidget);
 
     await tapInView(tester, find.byKey(const Key('leads-lost')));
@@ -85,7 +85,7 @@ void main() {
 
     await search(tester, 'yared');
     expect(lead(902), findsOneWidget, reason: 'a search looks through every lead');
-    expect(tester.widget<ChoiceChip>(find.byKey(const Key('leads-lost'))).selected, isFalse);
+    expect(isSelected(tester, 'leads-lost'), isFalse);
     await search(tester, 'nobody');
     expect(find.text('No leads here.'), findsOneWidget);
 
@@ -181,7 +181,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '0922334455');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    await tapInView(tester, find.text('Only asking about joining? Add a lead.'));
+    await tapInView(tester, find.byKey(const Key('add-lead')));
     expect(tester.widget<TextField>(find.byKey(const Key('lead-phone'))).controller!.text, '0922334455');
     await type(tester, 'lead-name', 'Biruk Tadesse');
     await tapInView(tester, find.text('Not sure yet'));
@@ -218,7 +218,7 @@ void main() {
     await tapInView(tester, find.byKey(const Key('sell-lead-plan')));
     expect(tester.widget<TextField>(find.byKey(const Key('new-member-name'))).controller!.text, 'Yared Mekonnen');
     expect(tester.widget<TextField>(find.byKey(const Key('new-member-phone'))).controller!.text, '0955000002');
-    await tapInView(tester, find.widgetWithText(FilledButton, 'Add member'));
+    await tapInView(tester, inSheet(find.text('Add member')));
     await tester.tap(find.text('Sell a plan'));
     await tester.pumpAndSettle();
     expect(find.text('Trial day'), findsNothing, reason: 'trials are never sold');
@@ -227,6 +227,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
+    await scrollUp(tester);
     expect(statusOf(tester), 'Joined');
     expect(find.byKey(const Key('log-lead')), findsNothing);
     expect(find.byKey(const Key('lose-lead')), findsNothing);
@@ -362,15 +363,13 @@ void main() {
       await openMenu(tester);
       expect(find.text('Personal training'), findsOneWidget);
       expect(find.text('Leads'), findsNothing);
-      await tester.tapAt(const Offset(10, 700));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Desk'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'nobody');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(find.text('No member of this gym matches.'), findsOneWidget);
-      expect(find.byKey(const Key('add-lead-from-search')), findsNothing);
+      expect(find.byKey(const Key('add-lead')), findsNothing);
     });
   }
 

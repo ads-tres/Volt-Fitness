@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/design/widgets/surfaces.dart';
 import 'package:gym_mobile/core/time/clock.dart';
 import 'package:gym_mobile/staff/fake_front_desk.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,31 +31,31 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String places(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('class-places'))).data!;
+  String places(WidgetTester tester) => textOf(tester, 'class-places');
 
   /// The tile of the member called [name], and [what] is on it.
   Finder onTileOf(String name, Finder what) => find.descendant(
-    of: find.ancestor(of: find.textContaining(name), matching: find.byType(ListTile)),
+    of: find.ancestor(of: find.textContaining(name), matching: find.byType(LineRow)),
     matching: what,
   );
 
-  bool isChosen(WidgetTester tester, String name, String mark) =>
-      tester.widget<ChoiceChip>(onTileOf(name, find.widgetWithText(ChoiceChip, mark))).selected;
+  /// Whether the desk marked that the member [name] came or didn't.
+  bool isMarked(String name, String mark) => onTileOf(name, find.text(mark)).evaluate().isNotEmpty;
 
   testWidgets('the menu opens today\'s classes at the branch, and any other day\'s', (tester) async {
     await startDesk(tester);
     await openScanner(tester);
     await openClasses(tester);
-    expect(find.text('Today · Wed, Oct 14'), findsOneWidget);
+    expect(isSelected(tester, 'day-2026-10-14'), isTrue);
     expect(find.text('Yoga'), findsOneWidget, reason: 'the one at Bole Branch is left out');
     expect(find.text('2 of 12 booked'), findsOneWidget);
     expect(find.text('Dawit Tesfaye · Bike room'), findsOneWidget);
     expect(find.text('2 of 2 booked · Full · 1 waiting'), findsOneWidget);
     expect(find.text('Cancelled'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('classes-day-after')));
+    await tester.tap(find.byKey(const Key('day-2026-10-15')));
     await tester.pumpAndSettle();
-    expect(find.text('Thu, Oct 15'), findsOneWidget);
+    expect(isSelected(tester, 'day-2026-10-15'), isTrue);
     expect(find.text('Cancelled'), findsOneWidget);
     await tester.tap(find.text('Yoga'));
     await tester.pumpAndSettle();
@@ -79,20 +80,20 @@ void main() {
     expect(places(tester), '0 of 2 came');
     expect(find.byKey(const Key('book-member')), findsNothing);
     expect(find.byTooltip('Give up the place'), findsNothing);
-    expect(isChosen(tester, 'Abebe Kebede', 'Came'), isFalse);
+    expect(isMarked('Abebe Kebede', 'Came'), isFalse);
 
-    await tester.tap(onTileOf('Abebe Kebede', find.text('Came')));
+    await tester.tap(onTileOf('Abebe Kebede', find.byTooltip('Came')));
     await tester.pumpAndSettle();
-    expect(isChosen(tester, 'Abebe Kebede', 'Came'), isTrue);
+    expect(isMarked('Abebe Kebede', 'Came'), isTrue);
     expect(places(tester), '1 of 2 came');
 
     await tapInView(tester, find.byKey(const Key('mark-rest')));
-    expect(isChosen(tester, 'Hana Girma', 'No-show'), isTrue);
-    expect(isChosen(tester, 'Abebe Kebede', 'Came'), isTrue, reason: 'already marked');
+    expect(isMarked('Hana Girma', 'No-show'), isTrue);
+    expect(isMarked('Abebe Kebede', 'Came'), isTrue, reason: 'already marked');
     expect(find.byKey(const Key('mark-rest')), findsNothing);
 
     // Hana walks in late.
-    await tester.tap(onTileOf('Hana Girma', find.text('Came')));
+    await tester.tap(onTileOf('Hana Girma', find.byTooltip('Came')));
     await tester.pumpAndSettle();
     expect(places(tester), '2 of 2 came');
   });
@@ -107,13 +108,14 @@ void main() {
     await openScanner(tester);
     await openClass(tester, 'Spinning');
     expect(find.byKey(const Key('book-member')), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byTooltip('Came'), findsNothing);
 
     now = DateTime(2026, 10, 14, 18, 0, 1);
     await tester.pump(const Duration(seconds: 61));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('book-member')), findsNothing);
-    expect(find.byType(ChoiceChip), findsNWidgets(2));
+    expect(find.byTooltip('Came'), findsOneWidget);
+    expect(find.byTooltip('No-show'), findsOneWidget);
   });
 
   testWidgets('a member whose plan leaves the class out is sold a pass, pays, and is booked', (tester) async {
@@ -133,7 +135,7 @@ void main() {
     expect(find.text('10 classes · use within 60 days\nOnly Spinning'), findsOneWidget);
     await tapInView(tester, find.byKey(const Key('confirm-sell-pass')));
     expect(find.textContaining('Drop-in sold to Tigist Haile'), findsOneWidget);
-    expect(find.text('Up to 250.00 ETB is due'), findsOneWidget);
+    expect(find.text('Up to 250 ETB is due'), findsOneWidget);
     await tapInView(tester, find.text('Record payment'));
 
     // Straight back to the class, with Tigist on it.
@@ -143,7 +145,7 @@ void main() {
     await tester.pumpAndSettle();
     final pass = find.byKey(const Key('class-pass-52'));
     await bringIntoView(tester, pass);
-    expect(find.descendant(of: pass, matching: find.text('Drop-in · Active')), findsOneWidget);
+    expect(find.descendant(of: pass, matching: find.text('Active')), findsOneWidget);
     expect(find.descendant(of: pass, matching: find.textContaining('0 of 1 classes left to book')), findsOneWidget);
   });
 
@@ -222,7 +224,7 @@ void main() {
     await startDesk(tester);
     await signInAtDesk(tester, phone: '0911 00 00 03');
     await openClass(tester, 'Yoga');
-    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byTooltip('Came'), findsNothing);
     expect(find.text('Not marked'), findsNWidgets(2));
     expect(find.byKey(const Key('mark-rest')), findsNothing);
   });
@@ -238,27 +240,27 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    String owes(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('member-owes'))).data!;
+    String owes(WidgetTester tester) => textOf(tester, 'member-owes');
 
     testWidgets('one shows its classes left, takes what is owed, and owners cancel it', (tester) async {
       await startDesk(tester);
       await openScanner(tester);
       await openMember(tester, 'Meron Bekele');
-      expect(owes(tester), 'Owes 3,050.00 ETB');
+      expect(owes(tester), 'Owes 3,050 ETB');
       final pass = find.byKey(const Key('class-pass-51'));
       await bringIntoView(tester, pass);
       expect(find.descendant(of: pass, matching: find.textContaining('3 of 5 classes left to book')), findsOneWidget);
-      expect(find.descendant(of: pass, matching: find.text('Owes 600.00 ETB')), findsOneWidget);
+      expect(find.descendant(of: pass, matching: find.text('Owes 600 ETB')), findsOneWidget);
 
       await tapInView(tester, pass);
       expect(find.text('2 used · 0 booked'), findsOneWidget);
       await tapInView(tester, find.text('Take payment').last);
-      expect(find.text('Up to 600.00 ETB is due'), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextField, 'Amount'), '100');
+      expect(find.text('Up to 600 ETB is due'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('pay-amount')), '100');
       await tapInView(tester, find.text('Record payment'));
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
       await tester.pumpAndSettle();
-      expect(owes(tester), 'Owes 2,950.00 ETB');
+      expect(owes(tester), 'Owes 2,950 ETB');
 
       await tapInView(tester, pass);
       await tapInView(tester, find.byKey(const Key('cancel-pass')));
@@ -267,10 +269,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('The class pass is cancelled.'), findsOneWidget);
       await bringIntoView(tester, pass);
-      expect(find.descendant(of: pass, matching: find.text('5 classes · Cancelled')), findsOneWidget);
+      expect(find.descendant(of: pass, matching: find.text('Cancelled')), findsOneWidget);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
       await tester.pumpAndSettle();
-      expect(owes(tester), 'Owes 2,450.00 ETB', reason: 'it owes nothing now');
+      expect(owes(tester), 'Owes 2,450 ETB', reason: 'it owes nothing now');
     });
 
     testWidgets('one is sold with a promo code or, by owners, a discount; receptionists can\'t', (tester) async {
@@ -294,7 +296,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('sell-discount-reason')), 'Her birthday');
       await tapInView(tester, find.byKey(const Key('confirm-sell-pass')));
       expect(find.textContaining('5 classes sold to Hana Girma'), findsOneWidget);
-      expect(find.text('Up to 800.00 ETB is due'), findsOneWidget);
+      expect(find.text('Up to 800 ETB is due'), findsOneWidget);
     });
 
     testWidgets('a receptionist sells one at its price, with no discount to type', (tester) async {

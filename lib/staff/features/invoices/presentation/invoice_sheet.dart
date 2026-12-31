@@ -13,6 +13,7 @@ import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_invoices_repository.dart';
 import '../domain/desk_invoice.dart';
 import 'invoice_tile.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 enum _Next { pay, cancelled }
 
@@ -20,14 +21,7 @@ enum _Next { pay, cancelled }
 /// managers cancel one nothing is paid on. [onChanged] runs after either.
 Future<void> showDeskInvoiceSheet(BuildContext context, DeskInvoice invoice, {required VoidCallback onChanged}) async {
   final l10n = context.l10n;
-  final next = await showModalBottomSheet<_Next>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-    builder: (context) => _InvoiceSheet(invoice: invoice),
-  );
+  final next = await showAppSheet<_Next>(context, builder: (context) => _InvoiceSheet(invoice: invoice));
   if (next == null) return;
   if (next == _Next.cancelled) onChanged();
   if (!context.mounted) return;
@@ -75,74 +69,52 @@ class _InvoiceSheet extends ConsumerWidget {
     final roles = ref.watch(deskRolesProvider);
     final faint = textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary);
 
-    Widget row(String label, String value, {TextStyle? style}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: Text(label, style: style ?? faint)),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.end, style: style ?? textTheme.bodyMedium),
+    Widget row(String label, String value, {bool strong = false}) =>
+        DetailRow(label: label, value: value, strong: strong);
+
+    return SheetFrame(
+      title: l10n.invoiceTitle(invoice.number),
+      children: [
+        Text(
+          '${invoice.memberName} · ${deskInvoiceStatusLabel(l10n, invoice)}',
+          style: textTheme.titleSmall?.copyWith(color: invoice.overdue ? AppColors.attention : null),
+        ),
+        for (final line in invoice.lines)
+          DetailRow(
+            label: line.description,
+            note: line.quantity == 1
+                ? null
+                : l10n.invoiceLineQuantity(line.quantity, line.unitPrice.format(languageCode)),
+            value: line.amount.format(languageCode),
+          ),
+        row(l10n.total, invoice.total.format(languageCode), strong: true),
+        if (invoice.amountPaid.amountMinor > 0) row(l10n.invoicePaidSoFar, invoice.amountPaid.format(languageCode)),
+        if (invoice.status.isOwing && invoice.amountPaid.amountMinor > 0)
+          row(l10n.invoiceBalanceDue, invoice.balanceDue.format(languageCode), strong: true),
+        const SizedBox(height: 12),
+        row(l10n.dueDate, switch (invoice.dueOn) {
+          final day? => dates.date(day),
+          null => l10n.deskInvoiceNoDueDate,
+        }),
+        row(l10n.issuedOn, [dates.date(invoice.issuedOn), invoice.issuedBy ?? l10n.deskInvoiceByItself].join(' · ')),
+        if (invoice.branchName case final branch?) row(l10n.invoiceBranch, branch),
+        if (invoice.note case final note?) row(l10n.invoiceNote, note),
+        if (invoice.repeats) Text(l10n.invoiceRepeating, style: faint),
+        if (invoice.cancelReason case final reason?) row(l10n.deskCancelReason, reason),
+        if (invoice.status.isOwing) ...[
+          const SizedBox(height: 20),
+          PrimaryButton(label: l10n.deskTakePayment, onPressed: () => Navigator.of(context).pop(_Next.pay)),
+        ],
+        if (roles.mayCancel && invoice.status == DeskInvoiceStatus.open) ...[
+          const SizedBox(height: 8),
+          PrimaryButton(
+            key: const Key('cancel-invoice'),
+            label: l10n.deskCancelInvoice,
+            tone: ButtonTone.quiet,
+            onPressed: () => _cancel(context, ref),
           ),
         ],
-      ),
-    );
-
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.invoiceTitle(invoice.number), style: textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              '${invoice.memberName} · ${deskInvoiceStatusLabel(l10n, invoice)}',
-              style: textTheme.titleSmall?.copyWith(color: invoice.overdue ? AppColors.danger : null),
-            ),
-            const Divider(height: 28, color: AppColors.line),
-            for (final line in invoice.lines)
-              row(
-                line.quantity == 1
-                    ? line.description
-                    : '${line.description}\n'
-                          '${l10n.invoiceLineQuantity(line.quantity, line.unitPrice.format(languageCode))}',
-                line.amount.format(languageCode),
-                style: textTheme.bodyMedium,
-              ),
-            const Divider(height: 28, color: AppColors.line),
-            row(l10n.total, invoice.total.format(languageCode), style: textTheme.titleSmall),
-            if (invoice.amountPaid.amountMinor > 0) row(l10n.invoicePaidSoFar, invoice.amountPaid.format(languageCode)),
-            if (invoice.status.isOwing && invoice.amountPaid.amountMinor > 0)
-              row(l10n.invoiceBalanceDue, invoice.balanceDue.format(languageCode), style: textTheme.titleSmall),
-            const SizedBox(height: 12),
-            row(l10n.dueDate, switch (invoice.dueOn) {
-              final day? => dates.date(day),
-              null => l10n.deskInvoiceNoDueDate,
-            }),
-            row(l10n.issuedOn, [dates.date(invoice.issuedOn), invoice.issuedBy ?? l10n.deskInvoiceByItself].join(' · ')),
-            if (invoice.branchName case final branch?) row(l10n.invoiceBranch, branch),
-            if (invoice.note case final note?) row(l10n.invoiceNote, note),
-            if (invoice.repeats) Text(l10n.invoiceRepeating, style: faint),
-            if (invoice.cancelReason case final reason?) row(l10n.deskCancelReason, reason),
-            if (invoice.status.isOwing) ...[
-              const SizedBox(height: 20),
-              PrimaryButton(label: l10n.deskTakePayment, onPressed: () => Navigator.of(context).pop(_Next.pay)),
-            ],
-            if (roles.mayCancel && invoice.status == DeskInvoiceStatus.open) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                key: const Key('cancel-invoice'),
-                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                onPressed: () => _cancel(context, ref),
-                icon: const Icon(Icons.cancel_outlined, size: 18),
-                label: Text(l10n.deskCancelInvoice),
-              ),
-            ],
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

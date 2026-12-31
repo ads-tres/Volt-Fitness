@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/dial.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/clock.dart';
@@ -11,6 +14,7 @@ import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/day_switcher.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../data/desk_classes_repository.dart';
 import '../domain/desk_class.dart';
@@ -28,24 +32,28 @@ class _ClassesPageState extends ConsumerState<ClassesPage> {
   /// Null is today, also once midnight has passed.
   LocalDate? _chosen;
 
+  void _choose(LocalDate? day) => setState(() => _chosen = day);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
     final LocalDate day = _chosen ?? ref.watch(todayProvider);
     final classes = ref.watch(deskClassesProvider(day));
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.classesTitle)),
+      appBar: PageBar(
+        title: l10n.classesTitle,
+        actions: [DayPicker(name: 'classes', day: _chosen, onChanged: _choose)],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(deskClassesProvider(day).future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
-            DaySwitcher(name: 'classes', day: _chosen, onChanged: (day) => setState(() => _chosen = day)),
+            DaySwitcher(day: _chosen, onChanged: _choose),
             const SizedBox(height: 8),
             ...switch (classes) {
-              AsyncData(value: []) => [Text(l10n.deskClassesNoneThisDay, style: textTheme.bodyMedium)],
+              AsyncData(value: []) => [EmptyNote(l10n.deskClassesNoneThisDay)],
               AsyncData(:final value) => [for (final groupClass in value) _ClassCard(groupClass: groupClass)],
               AsyncError(:final error) => [
                 LoadFailedCard(
@@ -73,47 +81,47 @@ class _ClassCard extends ConsumerWidget {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
-    final faint = textTheme.bodySmall?.copyWith(color: AppColors.textSecondary);
     final cancelled = groupClass.cancelled;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          side: const BorderSide(color: AppColors.line),
-        ),
-        child: InkWell(
-          key: Key('class-${groupClass.id}'),
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          onTap: () => context.push(StaffRoutes.groupClass(groupClass.id)),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+    return LineRow(
+      key: Key('class-${groupClass.id}'),
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      onTap: () => context.push(StaffRoutes.groupClass(groupClass.id)),
+      child: Row(
+        children: [
+          Dial(
+            size: 64,
+            total: groupClass.capacity,
+            left: cancelled ? 0 : groupClass.booked,
+            color: AppColors.ink,
+            child: ExcludeSemantics(child: DialNumber('${groupClass.booked}')),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${dates.time(groupClass.startsAt.wallClock)} · ${l10n.trainingMinutes(groupClass.minutes)}',
-                  style: faint,
-                ),
-                const SizedBox(height: 2),
                 Text(
                   groupClass.name,
                   style: textTheme.titleMedium?.copyWith(decoration: cancelled ? TextDecoration.lineThrough : null),
                 ),
                 Text(
-                  [groupClass.trainerName ?? l10n.deskClassNoTrainer, ?groupClass.room].join(' · '),
+                  '${dates.time(groupClass.startsAt.wallClock)} · ${l10n.trainingMinutes(groupClass.minutes)}',
                   style: textTheme.bodyMedium,
                 ),
-                const SizedBox(height: 6),
                 Text(
+                  [groupClass.trainerName ?? l10n.deskClassNoTrainer, ?groupClass.room].join(' · '),
+                  style: textTheme.bodySmall,
+                ),
+                StatusText(
                   cancelled ? l10n.memberStatusCancelled : deskClassPlaces(context, groupClass),
-                  style: textTheme.titleSmall?.copyWith(color: cancelled ? AppColors.danger : null),
+                  color: cancelled || groupClass.isFull ? AppColors.attention : AppColors.textSecondary,
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          const Chevron(),
+        ],
       ),
     );
   }

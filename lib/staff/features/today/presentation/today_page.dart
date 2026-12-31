@@ -3,8 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/member_photo.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../scan/data/scan_outbox.dart';
 import '../../scan/domain/desk_check_in.dart';
@@ -35,85 +38,51 @@ class TodayPage extends ConsumerWidget {
             return false;
           },
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              if (outbox.refused > 0 || outbox.toReview > 0)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.error_outline_rounded, color: CheckInResultView.turnedAwayColor),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          [
-                            if (outbox.refused > 0) l10n.deskOfflineRefused(outbox.refused),
-                            if (outbox.toReview > 0) l10n.deskOfflineToReview(outbox.toReview),
-                          ].join(' '),
-                          style: textTheme.bodyMedium,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.deskDismiss,
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: ref.read(scanOutboxProvider.notifier).dismissCounts,
-                      ),
-                    ],
+              if (outbox.refused > 0 || outbox.toReview > 0) ...[
+                NoticeBlock(
+                  icon: VoltIcons.alert,
+                  title: [
+                    if (outbox.refused > 0) l10n.deskOfflineRefused(outbox.refused),
+                    if (outbox.toReview > 0) l10n.deskOfflineToReview(outbox.toReview),
+                  ].join(' '),
+                  action: IconButton(
+                    tooltip: l10n.deskDismiss,
+                    icon: const Icon(VoltIcons.close),
+                    onPressed: ref.read(scanOutboxProvider.notifier).dismissCounts,
                   ),
                 ),
-              if (outbox.pending.isNotEmpty) ...[
-                Row(
-                  children: [
-                    Expanded(child: Text(l10n.deskWaitingTitle, style: textTheme.titleLarge)),
-                    if (outbox.isSending)
-                      const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
-                    else
-                      TextButton.icon(
-                        onPressed: ref.read(scanOutboxProvider.notifier).flush,
-                        icon: const Icon(Icons.cloud_upload_rounded),
-                        label: Text(l10n.deskSendNow),
-                        style: TextButton.styleFrom(foregroundColor: offlineColor),
-                      ),
-                  ],
-                ),
-                Text(l10n.deskWaitingBody, style: textTheme.bodySmall),
-                for (final scan in outbox.pending)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.cloud_off_rounded, color: offlineColor),
-                    title: Text(l10n.deskWaitingRow(DateFormat.Hm().format(scan.scannedAt.toLocal()))),
-                  ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
               ],
-              Text(l10n.deskTodayTitle, style: textTheme.titleLarge),
-              const SizedBox(height: 12),
-              if (state.checkIns.isEmpty && !state.isLoading && state.failure == null)
-                Text(l10n.deskTodayEmpty, style: textTheme.bodyMedium),
-              for (final checkIn in state.checkIns)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: _RowLeading(checkIn: checkIn),
-                  title: Text(checkIn.memberName ?? l10n.deskUnknownMember),
-                  subtitle: switch ([
-                    if (!checkIn.letIn) deskReason(l10n, checkIn.reasonCode),
-                    if (checkIn.offline) l10n.deskOfflineChip,
-                    if (checkIn.serverDisagrees)
-                      l10n.deskServerDisagrees(
-                        checkIn.serverReasonCode == null ? l10n.deskLetIn : deskReason(l10n, checkIn.serverReasonCode),
-                      ),
-                  ]) {
-                    [] => null,
-                    final parts => Text(parts.join(' · ')),
-                  },
-                  trailing: Text(DateFormat.Hm().format(checkIn.checkedInAt.toLocal()), style: textTheme.bodySmall),
+              if (outbox.pending.isNotEmpty) ...[
+                NoticeBlock(
+                  icon: VoltIcons.upload,
+                  title: l10n.deskWaitingBadge(outbox.pending.length),
+                  body: l10n.deskWaitingBody,
+                  action: PrimaryButton(
+                    label: l10n.deskSendNow,
+                    tone: ButtonTone.second,
+                    compact: true,
+                    isLoading: outbox.isSending,
+                    onPressed: ref.read(scanOutboxProvider.notifier).flush,
+                  ),
                 ),
+                for (final scan in outbox.pending)
+                  LineRow(
+                    child: Text(
+                      l10n.deskWaitingRow(DateFormat.Hm().format(scan.scannedAt.toLocal())),
+                      style: textTheme.titleSmall,
+                    ),
+                  ),
+              ],
+              SizedBox(height: outbox.pending.isEmpty ? 8 : AppSpace.section),
+              SectionHeader(l10n.deskTodayTitle, space: 4),
+              if (state.checkIns.isEmpty && !state.isLoading && state.failure == null) EmptyNote(l10n.deskTodayEmpty),
+              for (final checkIn in state.checkIns) _CheckInRow(checkIn: checkIn),
               if (state.failure case final failure?) LoadFailedCard(failure: failure, onRetry: controller.refresh),
-              if (state.isLoading)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
-                ),
+              if (state.isLoading) const LoadingNote(),
             ],
           ),
         ),
@@ -122,36 +91,72 @@ class TodayPage extends ConsumerWidget {
   }
 }
 
-/// The member's photo with the door's answer in its corner, or just the
-/// answer when there is no photo.
-class _RowLeading extends StatelessWidget {
-  const _RowLeading({required this.checkIn});
+/// Who came when, with the door's answer in the corner of their photo.
+class _CheckInRow extends StatelessWidget {
+  const _CheckInRow({required this.checkIn});
 
   final DeskCheckIn checkIn;
 
   @override
   Widget build(BuildContext context) {
-    final icon = Icon(
-      checkIn.letIn ? Icons.check_circle_rounded : Icons.block_rounded,
-      color: checkIn.letIn ? CheckInResultView.letInColor : CheckInResultView.turnedAwayColor,
-      size: checkIn.memberPhotoUrl == null ? null : 16,
-    );
-    final photo = checkIn.memberPhotoUrl;
-    if (photo == null) return icon;
-    return SizedBox(
-      width: 40,
-      height: 40,
-      child: Stack(
-        clipBehavior: Clip.none,
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final name = checkIn.memberName ?? l10n.deskUnknownMember;
+    final about = [
+      if (!checkIn.letIn) deskReason(l10n, checkIn.reasonCode),
+      if (checkIn.offline) l10n.deskOfflineChip,
+      if (checkIn.serverDisagrees)
+        l10n.deskServerDisagrees(
+          checkIn.serverReasonCode == null ? l10n.deskLetIn : deskReason(l10n, checkIn.serverReasonCode),
+        ),
+    ];
+    return LineRow(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
         children: [
-          MemberPhoto(url: photo, size: 40, fallback: InitialsCircle(name: checkIn.memberName ?? '', size: 40)),
-          Positioned(
-            right: -4,
-            bottom: -4,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-              child: Padding(padding: const EdgeInsets.all(1), child: icon),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              MemberPhoto(
+                url: checkIn.memberPhotoUrl,
+                size: 44,
+                fallback: Initials(name: checkIn.memberName ?? '?'),
+              ),
+              PositionedDirectional(
+                end: -3,
+                bottom: -3,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: checkIn.letIn ? AppColors.success : AppColors.attention,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.page, width: 2),
+                  ),
+                  child: Icon(checkIn.letIn ? VoltIcons.check : VoltIcons.close, size: 11, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: textTheme.titleSmall),
+                Text(
+                  about.isEmpty ? l10n.deskLetIn : about.join(' · '),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: checkIn.letIn && !checkIn.serverDisagrees ? null : AppColors.attention,
+                  ),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            DateFormat.Hm().format(checkIn.checkedInAt.toLocal()),
+            style: textTheme.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ],
       ),
