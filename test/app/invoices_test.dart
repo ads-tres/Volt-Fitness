@@ -71,7 +71,7 @@ void main() {
 
     await tester.tap(find.text('View receipt'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Receipt R-'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'Receipt \d+')), findsOneWidget);
     expect(find.text('Invoice INV-9'), findsWidgets);
 
     await tester.tap(find.byTooltip('Back'));

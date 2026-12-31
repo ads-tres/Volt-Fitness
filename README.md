@@ -1122,7 +1122,7 @@ to 11:00 and 15:00 to 19:00 and Saturday mornings, with three days off in
 three weeks; Sara has no set hours. The packages are 5 sessions (3,000 ETB)
 and 10 (5,000 ETB). Nobody has a photo until one is taken; the fake keeps it
 until the app restarts and refuses one over 5 MB. Abebe's 1,000 ETB can be
-paid a bit at a time, with receipts from R-000001. Meron pays the 600 ETB
+paid a bit at a time, with receipts from 100. Meron pays the 600 ETB
 left of the class pass in two parts, as agreed with the owner 10 days ago:
 300 ETB was due 3 days ago, and 300 is due in 11 days. Demo Gym has Chapa connected, so
 pay links work and a second text within 5 minutes is refused; Bole Fitness

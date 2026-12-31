@@ -77,7 +77,7 @@ void main() {
           'status': status,
           'amount': money(250000),
           'checkout_url': null,
-          'payment': {'id': 88, 'receipt_number': 'DG-000088', 'paid_on': '2026-10-14'},
+          'payment': {'id': 88, 'receipt_number': 88, 'paid_on': '2026-10-14'},
         },
       }),
     );
@@ -110,7 +110,7 @@ void main() {
           'data': [
             {
               'id': 88,
-              'receipt_number': 'DG-000088',
+              'receipt_number': 88,
               'type': 'payment',
               'amount': money(250000),
               'method': 'telebirr',
@@ -133,7 +133,7 @@ void main() {
 
     expect(plan.durationDays, 31);
     expect(adapter.requests.last.path, '/me/gyms/bole-iron-gym/payments');
-    expect(receipt.number, 'DG-000088');
+    expect(receipt.number, '88');
     expect(receipt.description, 'Monthly plan');
     expect(receipt.status, InvoiceStatus.voided);
     expect(receipt.receipt?.method, 'telebirr');
@@ -344,7 +344,7 @@ void main() {
     test('receipts name the invoice, class pass or shop sale they paid', () {
       Map<String, Object?> payment(Map<String, Object?> about) => {
         'id': 90,
-        'receipt_number': 'R-2026-0158',
+        'receipt_number': 158,
         'type': 'payment',
         'amount': money(10000),
         'method': 'cash',
@@ -369,7 +369,7 @@ void main() {
     test('money moved between plans is neither a payment nor a refund', () {
       Map<String, Object?> moved(String type, String plan, {String method = 'plan_change'}) => {
         'id': 91,
-        'receipt_number': 'R-2026-0159',
+        'receipt_number': 159,
         'type': type,
         'amount': money(90000),
         'method': method,

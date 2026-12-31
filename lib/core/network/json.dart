@@ -13,6 +13,13 @@ extension JsonObject on Map<String, dynamic> {
     _ => null,
   };
 
+  /// A number shown as text, such as a receipt's, which the API may send as
+  /// either.
+  String numberText(String key) => switch (this[key]) {
+    final int number => '$number',
+    _ => field<String>(key),
+  };
+
   /// A list of objects, skipping entries that aren't objects.
   List<Map<String, dynamic>> objects(String key) => [
     for (final item in optional<List<dynamic>>(key) ?? const <dynamic>[])

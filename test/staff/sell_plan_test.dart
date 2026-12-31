@@ -40,7 +40,7 @@ void main() {
     expect(find.text('Payment from Tigist Haile'), findsOneWidget);
     expect(find.text('Up to 1,500.00 ETB is due'), findsOneWidget);
     await tapVisible(tester, find.text('Record payment'));
-    expect(find.text('Receipt R-000001 · 1,500.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 1,500.00 ETB'), findsOneWidget);
 
     final tigist = find.ancestor(of: find.text('Tigist Haile'), matching: find.byType(ListTile));
     await tester.tap(find.descendant(of: tigist, matching: find.text('Check in')));
@@ -136,6 +136,6 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('Sell plan'));
     await tapVisible(tester, find.text('Record payment'));
-    expect(find.text('Receipt R-000001 · 1,500.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 1,500.00 ETB'), findsOneWidget);
   });
 }

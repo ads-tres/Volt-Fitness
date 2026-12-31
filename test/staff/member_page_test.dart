@@ -29,7 +29,7 @@ void main() {
     expect(find.text('Student'), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('member-owes'))).data, 'Owes 1,000.00 ETB');
 
-    await scrollTo(tester, find.byKey(const Key('receipt-R-2026-0090')));
+    await scrollTo(tester, find.byKey(const Key('receipt-90')));
     expect(find.textContaining('Cash'), findsWidgets);
     await scrollTo(tester, find.text('Visits'));
     await scrollTo(tester, find.text('Almaz Kebede · +251 91 199 8877'));
@@ -48,7 +48,7 @@ void main() {
     await tester.tap(find.text('Record payment'));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const Key('member-owes'))).data, 'Owes 750.00 ETB');
-    await scrollTo(tester, find.byKey(const Key('receipt-R-000001')));
+    await scrollTo(tester, find.byKey(const Key('receipt-100')));
 
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
     await tester.pumpAndSettle();

@@ -110,7 +110,7 @@ void main() {
     expect(find.text('A plan for Selam Tesfaye'), findsOneWidget);
     await tapVisible(tester, find.text('Sell plan'));
     await tapVisible(tester, find.text('Record payment'));
-    expect(find.text('Receipt R-000001 · 1,500.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 1,500.00 ETB'), findsOneWidget);
 
     final selam = find.ancestor(of: find.text('Selam Tesfaye'), matching: find.byType(ListTile));
     expect(find.descendant(of: selam, matching: find.byKey(const Key('member-photo'))), findsOneWidget);

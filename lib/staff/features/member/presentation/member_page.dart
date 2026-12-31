@@ -672,7 +672,7 @@ class _Payments extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(
               [
-                receipt.receiptNumber,
+                l10n.receiptNumberTitle(receipt.receiptNumber),
                 if (receipt.isRefund) l10n.memberRefund,
                 if (receipt.voided) l10n.memberVoided,
               ].join(' · '),

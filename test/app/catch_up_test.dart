@@ -43,7 +43,7 @@ void main() {
   test('a receipt for training is named by its package', () {
     final invoice = invoiceFromJson({
       'id': 9,
-      'receipt_number': 'R-2026-0300',
+      'receipt_number': 300,
       'type': 'payment',
       'amount': {'amount_minor': 300000, 'currency': 'ETB', 'formatted': '3,000.00 ETB'},
       'method': 'telebirr',

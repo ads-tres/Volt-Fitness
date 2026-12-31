@@ -259,7 +259,7 @@ void main() {
         }
 
         await visit(tester, errors, AppRoutes.payments);
-        final receipt = find.textContaining('R-2026');
+        final receipt = find.textContaining(RegExp('^${am.receiptNumberTitle('')}\\d'));
         if (receipt.evaluate().isNotEmpty) {
           errors.screen = 'receipt';
           await Scrollable.ensureVisible(tester.element(receipt.first), alignment: 0.5);

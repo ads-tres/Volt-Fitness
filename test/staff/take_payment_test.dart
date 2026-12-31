@@ -44,12 +44,12 @@ void main() {
     expect(find.text('400.00 ETB by Cash from Abebe Kebede · 600.00 ETB left'), findsOneWidget);
     await record(tester);
 
-    expect(find.text('Receipt R-000001 · 400.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 400.00 ETB'), findsOneWidget);
     expect(find.textContaining('Owes 600.00 ETB'), findsOneWidget);
 
     await openPayment(tester);
     await record(tester);
-    expect(find.text('Receipt R-000002 · 600.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 101 · 600.00 ETB'), findsOneWidget);
     expect(find.textContaining('Owes'), findsNothing);
     expect(find.byKey(const Key('take-payment-1')), findsNothing);
   });
@@ -90,7 +90,7 @@ void main() {
     expect(find.byKey(const Key('check-in-result')), findsNothing);
     expect(find.text('Payment from Abebe Kebede'), findsOneWidget);
     await record(tester);
-    expect(find.text('Receipt R-000001 · 1,000.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 1,000.00 ETB'), findsOneWidget);
   });
 
   testWidgets('the desk texts a pay link, then can text it again later', (tester) async {

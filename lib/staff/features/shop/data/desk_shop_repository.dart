@@ -54,7 +54,7 @@ ShopSale shopSaleFromJson(Map<String, dynamic> json) {
     payments: [
       for (final payment in json.objects('payments'))
         (
-          receiptNumber: payment.optional<String>('receipt_number') ?? '',
+          receiptNumber: payment.numberText('receipt_number'),
           method: payment.optional<String>('method') ?? '',
           amount: _money(payment, 'amount'),
           voided: payment.optional<bool>('voided') ?? false,

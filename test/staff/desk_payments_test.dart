@@ -164,7 +164,7 @@ void main() {
   test('each thing owed is paid, and texted a link, at its own path', () async {
     final adapter = StubAdapter(
       (_) => jsonResponse(201, {
-        'data': {'id': 9, 'receipt_number': 'R-000042', 'amount': money(10000)},
+        'data': {'id': 9, 'receipt_number': 42, 'amount': money(10000)},
       }),
     );
     final payments = await desk(adapter: adapter);
@@ -191,7 +191,7 @@ void main() {
   test('sends a payment as the API reads it, at the desk\'s branch', () async {
     final adapter = StubAdapter(
       (_) => jsonResponse(201, {
-        'data': {'id': 1, 'receipt_number': 'R-000042', 'amount': money(50050)},
+        'data': {'id': 1, 'receipt_number': 42, 'amount': money(50050)},
       }),
     );
     final payments = await desk(adapter: adapter);
@@ -205,7 +205,7 @@ void main() {
       paidOn: LocalDate(2026, 10, 13),
     );
 
-    expect(cash.receiptNumber, 'R-000042');
+    expect(cash.receiptNumber, '42');
     expect(adapter.requests.first.path, '/organizations/demo-gym/memberships/7/payments');
     expect(adapter.requests.first.data, {'amount': '500.50', 'method': 'cash', 'branch_id': 1});
     expect(adapter.requests.last.data, {
@@ -232,7 +232,7 @@ void main() {
     );
 
     final receipt = await payments.record(DueKind.membership, abebe.id, amount: const Money(40000, 'ETB'), method: DeskPaymentMethod.cash);
-    expect(receipt.receiptNumber, 'R-000001');
+    expect(receipt.receiptNumber, '100');
     expect((await payments.owing(1)).single.balanceDue, const Money(60000, 'ETB'));
 
     await payments.record(DueKind.membership, abebe.id, amount: const Money(60000, 'ETB'), method: DeskPaymentMethod.cbeBirr, reference: 'FT1');

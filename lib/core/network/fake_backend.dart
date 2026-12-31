@@ -993,26 +993,26 @@ final class FakeBackend implements HttpClientAdapter {
       DateTime day(int offset) => _today.add(Duration(days: offset));
       // What was moved is two receipts, off one plan and onto the other.
       return [
-        _receiptFor(gym, 'R-2026-0153', 'Quarterly', 310000, day(-3)),
-        _receiptFor(gym, 'R-2026-0152', 'Quarterly', 90000, day(-3))
+        _receiptFor(gym, 153, 'Quarterly', 310000, day(-3)),
+        _receiptFor(gym, 152, 'Quarterly', 90000, day(-3))
           ..['method'] = 'plan_change'
           ..['reference'] = null,
-        _receiptFor(gym, 'R-2026-0151', 'Monthly', 90000, day(-3))
+        _receiptFor(gym, 151, 'Monthly', 90000, day(-3))
           ..['type'] = 'refund'
           ..['method'] = 'plan_change'
           ..['reference'] = null,
-        _receiptFor(gym, 'R-2026-0142', 'Monthly', 150000, day(-15)),
+        _receiptFor(gym, 142, 'Monthly', 150000, day(-15)),
       ];
     }
     if (phone == partsPhone && gym == _boleIronGym['id']) {
-      return [_receiptFor(gym, 'R-2026-0131', 'Quarterly', 140000, _today.subtract(const Duration(days: 33)))];
+      return [_receiptFor(gym, 131, 'Quarterly', 140000, _today.subtract(const Duration(days: 33)))];
     }
     final invoiceReceipts = [
       for (final invoice in _invoicesFor(phone, gym))
         for (final paid in invoice.payments) _invoiceReceipt(gym, invoice, paid.$1, paid.$2, paid.$3),
     ];
     final paidDaysAgo = phone == expiredPhone ? 36 : 12;
-    final receipt = _receiptFor(gym, 'R-2026-0142', 'Monthly', 150000, _today.subtract(Duration(days: paidDaysAgo)));
+    final receipt = _receiptFor(gym, 142, 'Monthly', 150000, _today.subtract(Duration(days: paidDaysAgo)));
     // The expired member was brought in with the gym's members, so their
     // plan was paid before the gym joined the platform (ADR 0044).
     if (phone == expiredPhone) {
@@ -1026,7 +1026,7 @@ final class FakeBackend implements HttpClientAdapter {
 
   var _receiptCount = 0;
 
-  Map<String, Object?> _receiptFor(String gym, String number, String planName, int amountMinor, DateTime paidOn) => {
+  Map<String, Object?> _receiptFor(String gym, int number, String planName, int amountMinor, DateTime paidOn) => {
     'id': 500 + _receiptCount++,
     'receipt_number': number,
     'type': 'payment',
@@ -1043,7 +1043,7 @@ final class FakeBackend implements HttpClientAdapter {
   };
 
   /// A receipt for a payment on [invoice], as `GET payments` gives it.
-  Map<String, Object?> _invoiceReceipt(String gym, _Invoice invoice, String number, int amountMinor, DateTime paidOn) => {
+  Map<String, Object?> _invoiceReceipt(String gym, _Invoice invoice, int number, int amountMinor, DateTime paidOn) => {
     'id': 500 + _receiptCount++,
     'receipt_number': number,
     'type': 'payment',
@@ -1092,7 +1092,7 @@ final class FakeBackend implements HttpClientAdapter {
         branch: branch,
         lines: [('Towel', 2, 5000), ('Padlock', 1, 15000)],
         note: 'Two towels not given back on Tuesday.',
-        payments: [('R-2026-0158', 10000, day(-15))],
+        payments: [(158, 10000, day(-15))],
       ),
       _Invoice(
         id: 304,
@@ -1101,7 +1101,7 @@ final class FakeBackend implements HttpClientAdapter {
         dueOn: day(-33),
         branch: branch,
         lines: [('Lost key', 1, 20000)],
-        payments: [('R-2026-0131', 20000, day(-38))],
+        payments: [(131, 20000, day(-38))],
       ),
     ];
   });
@@ -1948,7 +1948,7 @@ final class FakeBackend implements HttpClientAdapter {
     pass.paidMinor += link.amountMinor;
     final receipt = {
       'id': 500 + _receiptCount++,
-      'receipt_number': 'R-${_now().year}-${2000 + receipts.length}',
+      'receipt_number': 2000 + receipts.length,
       'type': 'payment',
       'amount': _money(link.amountMinor),
       'method': 'chapa',
@@ -1993,7 +1993,7 @@ final class FakeBackend implements HttpClientAdapter {
     training.paidMinor += link.amountMinor;
     final receipt = {
       'id': 500 + _receiptCount++,
-      'receipt_number': 'R-${_now().year}-${2000 + receipts.length}',
+      'receipt_number': 2000 + receipts.length,
       'type': 'payment',
       'amount': _money(link.amountMinor),
       'method': 'chapa',
@@ -2317,7 +2317,7 @@ final class FakeBackend implements HttpClientAdapter {
       return;
     }
     if (_invoiceOf(link.phone, link.gym, '${link.invoiceId}') case final invoice?) {
-      final number = 'R-${_now().year}-${2000 + receipts.length}';
+      final number = 2000 + receipts.length;
       invoice.payments.add((number, link.amountMinor, _now()));
       final receipt = _invoiceReceipt(link.gym, invoice, number, link.amountMinor, _now())..['method'] = 'chapa';
       receipts.insert(0, receipt);
@@ -2330,7 +2330,7 @@ final class FakeBackend implements HttpClientAdapter {
     }
     final held = _held(link.phone, link.gym);
     final planName = (link.plan?['name'] as String?) ?? held?.name ?? 'Monthly';
-    final receipt = _receiptFor(link.gym, 'R-${_now().year}-${2000 + receipts.length}', planName, link.amountMinor, _now());
+    final receipt = _receiptFor(link.gym, 2000 + receipts.length, planName, link.amountMinor, _now());
     receipts.insert(0, receipt);
     link
       ..state = 'paid'
@@ -3081,7 +3081,7 @@ final class _Invoice {
     this.dueOn,
     this.note,
     this.repeating = false,
-    List<(String, int, DateTime)>? payments,
+    List<(int, int, DateTime)>? payments,
   }) : payments = payments ?? [];
 
   final int id;
@@ -3096,7 +3096,7 @@ final class _Invoice {
   final bool repeating;
 
   /// Receipt number, amount and day of each payment.
-  final List<(String, int, DateTime)> payments;
+  final List<(int, int, DateTime)> payments;
 
   int get totalMinor => lines.fold(0, (total, line) => total + line.$2 * line.$3);
   int get paidMinor => payments.fold(0, (paid, payment) => paid + payment.$2);

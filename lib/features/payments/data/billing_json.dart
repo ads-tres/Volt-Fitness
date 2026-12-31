@@ -49,19 +49,19 @@ Invoice invoiceFromJson(Map<String, dynamic> json) {
     (final name?, _, _) => '$name plan',
     (null, final other?, 'refund') => '$other refund',
     (null, final other?, _) => other,
-    (null, null, _) => json.field<String>('receipt_number'),
+    (null, null, _) => 'Receipt ${json.numberText('receipt_number')}',
   };
   final paidOn = LocalDate.parse(json.field<String>('paid_on'));
   return Invoice(
     id: '${json.field<Object>('id')}',
-    number: json.field<String>('receipt_number'),
+    number: json.numberText('receipt_number'),
     description: description,
     total: amount,
     status: json.optional<bool>('voided') == true ? InvoiceStatus.voided : InvoiceStatus.paid,
     issuedOn: paidOn,
     lines: [InvoiceLine(description: description, amount: amount)],
     receipt: Receipt(
-      number: json.field<String>('receipt_number'),
+      number: json.numberText('receipt_number'),
       paidAt: DateTime(paidOn.year, paidOn.month, paidOn.day),
       method: json.optional<String>('method'),
       reference: json.optional<String>('reference'),

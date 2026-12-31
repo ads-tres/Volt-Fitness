@@ -736,7 +736,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
   DateTime _inDays(int days) => _todayDate.add(Duration(days: days));
 
   List<_Payable> get _payables => [..._sold, ..._otherDues];
-  var _receipts = 0;
+  /// The last receipt's number.
+  var _receipts = 99;
 
   /// Pay-online links not paid yet, by id: what each pays for and when the
   /// link was last texted.
@@ -938,7 +939,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
           _receiptJson(
             due,
             id: 900 + _receipts,
-            number: 'R-${(++_receipts).toString().padLeft(6, '0')}',
+            number: ++_receipts,
             amountMinor: moved,
             method: 'plan_change',
             paidOn: _iso(_todayDate),
@@ -1002,7 +1003,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     final refund = _receiptJson(
       membership,
       id: 900 + _receipts,
-      number: 'R-${(++_receipts).toString().padLeft(6, '0')}',
+      number: ++_receipts,
       amountMinor: amount,
       method: '${body['method']}',
       reference: reference.isEmpty ? null : reference,
@@ -1466,7 +1467,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     final payment = _receiptJson(
       due,
       id: 900 + _receipts,
-      number: 'R-${(++_receipts).toString().padLeft(6, '0')}',
+      number: ++_receipts,
       amountMinor: amount,
       method: '$method',
       reference: method == 'cash' ? null : reference,
@@ -1481,19 +1482,19 @@ final class FakeFrontDesk implements HttpClientAdapter {
   /// Every payment, oldest first: one from before for each demo member
   /// (Tigist's brought in with the gym's members), then those taken here.
   late final _paid = <Map<String, Object?>>[
-    _receiptJson(_sold[0], id: 890, number: 'R-2026-0090', amountMinor: 50000, method: 'cash', paidOn: _iso(_inDays(-12))),
-    _receiptJson(_sold[1], id: 891, number: 'R-2026-0061', amountMinor: 150000, method: 'brought_in', paidOn: _iso(_inDays(-35))),
-    _receiptJson(_sold[2], id: 892, number: 'R-2026-0091', amountMinor: 150000, method: 'telebirr', reference: 'TB7781', paidOn: _iso(_inDays(-12))),
-    _receiptJson(_sold[3], id: 893, number: 'R-2026-0052', amountMinor: 400000, method: 'cash', paidOn: _iso(_inDays(-43))),
-    _receiptJson(_otherDues[2], id: 894, number: 'R-2026-0070', amountMinor: 30000, method: 'cash', paidOn: _iso(_inDays(-40))),
-    _receiptJson(_otherDues[0], id: 895, number: 'R-2026-0084', amountMinor: 300000, method: 'telebirr', reference: 'TB6120', paidOn: _iso(_inDays(-20))),
-    _receiptJson(_otherDues[3], id: 896, number: 'R-2026-0096', amountMinor: 10000, method: 'cash', paidOn: _iso(_inDays(-12))),
+    _receiptJson(_sold[0], id: 890, number: 90, amountMinor: 50000, method: 'cash', paidOn: _iso(_inDays(-12))),
+    _receiptJson(_sold[1], id: 891, number: 61, amountMinor: 150000, method: 'brought_in', paidOn: _iso(_inDays(-35))),
+    _receiptJson(_sold[2], id: 892, number: 91, amountMinor: 150000, method: 'telebirr', reference: 'TB7781', paidOn: _iso(_inDays(-12))),
+    _receiptJson(_sold[3], id: 893, number: 52, amountMinor: 400000, method: 'cash', paidOn: _iso(_inDays(-43))),
+    _receiptJson(_otherDues[2], id: 894, number: 70, amountMinor: 30000, method: 'cash', paidOn: _iso(_inDays(-40))),
+    _receiptJson(_otherDues[0], id: 895, number: 84, amountMinor: 300000, method: 'telebirr', reference: 'TB6120', paidOn: _iso(_inDays(-20))),
+    _receiptJson(_otherDues[3], id: 896, number: 96, amountMinor: 10000, method: 'cash', paidOn: _iso(_inDays(-12))),
   ];
 
   Map<String, Object?> _receiptJson(
     _Payable due, {
     required int id,
-    required String number,
+    required int number,
     required int amountMinor,
     required String method,
     required String paidOn,
@@ -4560,7 +4561,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       phone: twoGymsPhone,
       soldOn: _inDays(-1),
       lines: [(product: _products[3], quantity: 2)],
-      payment: (method: 'cash', receipt: 'R-2026-0098'),
+      payment: (method: 'cash', receipt: 98),
     )..counted = true,
     _FakeSale(
       id: 952,
@@ -4569,7 +4570,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       phone: staffPhone,
       soldOn: _inDays(-1),
       lines: [(product: _products[2], quantity: 1)],
-      payment: (method: 'telebirr', receipt: 'R-2026-0099'),
+      payment: (method: 'telebirr', receipt: 99),
     )..voidReason = 'Brought back unopened',
   ];
 
@@ -4734,7 +4735,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
         return _refuse('lines', '${left == 0 ? 'No' : 'Only $left'} ${line.product.name} left at ${branch['name']}.');
       }
     }
-    final receipt = how == 'invoice' ? null : 'R-${(++_receipts).toString().padLeft(6, '0')}';
+    final receipt = how == 'invoice' ? null : ++_receipts;
     final number = _sales.last.number + 1;
     final sale = _FakeSale(
       id: 950 + number,
@@ -6955,7 +6956,7 @@ final class _FakeSale {
   final int? memberId;
 
   /// Null when it is on [invoice].
-  final ({String method, String receipt})? payment;
+  final ({String method, int receipt})? payment;
   _FakeInvoice? invoice;
   String? voidReason;
 
