@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_mobile/core/errors/failure.dart';
 import 'package:gym_mobile/features/auth/data/auth_repository.dart';
@@ -63,6 +64,42 @@ void main() {
       container.read(authRepositoryProvider).verifyCode(phone: '+251922345678', code: '000000'),
       throwsA(isA<ValidationFailure>().having((f) => f.fieldErrors.keys, 'fields', contains('code'))),
     );
+  });
+
+  test('reads who is signed in, and their gyms', () async {
+    final adapter = StubAdapter(
+      (request) => switch (request.path) {
+        '/me' => jsonResponse(200, {
+          'data': {
+            'user': {'id': 7, 'name': 'Tigist Haile', 'email': null, 'phone': '+251922345678'},
+          },
+        }),
+        '/me/gyms' => jsonResponse(200, {
+          'data': [
+            {'slug': 'demo-gym', 'name': 'Demo Gym', 'member': {'id': 2}, 'membership': null},
+          ],
+        }),
+        _ => jsonResponse(404, {'message': 'Not found.'}),
+      },
+    );
+    final container = await containerWithAdapter(adapter, signedInAs: memberOf([boleGym]));
+
+    final profile = await container.read(authRepositoryProvider).fetchProfile();
+
+    expect(profile.user.name, 'Tigist Haile');
+    expect(profile.organizations.single.id, 'demo-gym');
+  });
+
+  test('reading the profile fails like anything else, both offline and on a server error', () async {
+    final offline = StubAdapter(
+      (request) => throw DioException.connectionError(requestOptions: request, reason: 'offline'),
+    );
+    final failing = StubAdapter((_) => jsonResponse(500, {'message': 'Server Error'}));
+
+    for (final adapter in [offline, failing]) {
+      final container = await containerWithAdapter(adapter, signedInAs: memberOf([boleGym]));
+      await expectLater(container.read(authRepositoryProvider).fetchProfile(), throwsA(isA<Failure>()));
+    }
   });
 
   test('signs out by revoking this phone\'s token', () async {

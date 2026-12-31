@@ -55,7 +55,8 @@ final class AuthRepository {
   }
 
   Future<Profile> fetchProfile() async {
-    final (me, gyms) = await (_api.get('/me'), _gyms()).wait;
+    // Not `.wait` on a record, which hides the Failure in a ParallelWaitError.
+    final [me, gyms as List<Map<String, dynamic>>] = await Future.wait([_api.get('/me'), _gyms()]);
     final user = dataObject(me);
     return readResponse(() => profileFromApi(user: user.field<Map<String, dynamic>>('user'), gyms: gyms));
   }
