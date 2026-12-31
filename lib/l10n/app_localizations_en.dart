@@ -5369,4 +5369,562 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hoursNone => 'No shifts or hours in this month';
+
+  @override
+  String get myPayTitle => 'My pay';
+
+  @override
+  String get myPayOpen => 'Open my pay';
+
+  @override
+  String get myPayMonths => 'Months you were paid for';
+
+  @override
+  String get myPayNone =>
+      'Nothing paid yet. A month shows here once it is paid.';
+
+  @override
+  String myPayAdvanceLeft(String amount) {
+    return 'You have $amount of an advance left to give back.';
+  }
+
+  @override
+  String get payslipTitle => 'Payslip';
+
+  @override
+  String get payslipOpen => 'Open the payslip';
+
+  @override
+  String get payslipGone =>
+      'This payslip isn\'t here. The month may no longer be marked paid.';
+
+  @override
+  String get payslipPrint => 'To print it, open My pay in the staff panel.';
+
+  @override
+  String get staffPayTitle => 'Staff pay';
+
+  @override
+  String get staffPayOpen => 'Open staff pay';
+
+  @override
+  String get staffPayTopic => 'Pay';
+
+  @override
+  String get staffPayNobody => 'Nobody\'s pay to show for this month.';
+
+  @override
+  String get staffPayNobodyWith => 'Nobody\'s pay stands so this month.';
+
+  @override
+  String get staffPayGone => 'They aren\'t paid here in this month.';
+
+  @override
+  String get staffPayPeople => 'People';
+
+  @override
+  String get staffPayEarned => 'Earned';
+
+  @override
+  String get staffPayDeductions => 'Deductions';
+
+  @override
+  String get staffPayToPay => 'To pay';
+
+  @override
+  String get staffPayPaid => 'Paid';
+
+  @override
+  String staffPayApprovedOf(int count, int all) {
+    return '$count of $all';
+  }
+
+  @override
+  String get staffPayIncomeTax => 'Income tax';
+
+  @override
+  String get staffPayPension => 'Pension';
+
+  @override
+  String get staffPayGymPension => 'The gym\'s part of the pension';
+
+  @override
+  String staffPayGymAdds(String amount) {
+    return 'The gym adds $amount to their pension.';
+  }
+
+  @override
+  String payslipGymAdds(String amount) {
+    return 'The gym adds $amount to your pension.';
+  }
+
+  @override
+  String get staffPayPreparing => 'Preparing';
+
+  @override
+  String get staffPayWaiting => 'Waiting for approval';
+
+  @override
+  String get staffPayApproved => 'Approved';
+
+  @override
+  String get staffPayNotSet => 'Pay not set';
+
+  @override
+  String get staffPayNotSetHelp =>
+      'What someone is paid is set in the staff panel.';
+
+  @override
+  String staffPayToDecide(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count to decide',
+      one: '1 to decide',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String staffPayClockOuts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clock-outs to check',
+      one: '1 clock-out to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get staffPayOverAThird => 'Over a third off';
+
+  @override
+  String staffPaySalaryExpense(String amount) {
+    return 'Salary expense: $amount';
+  }
+
+  @override
+  String staffPayToDecideLong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions aren\'t decided yet, so they don\'t count.',
+      one: '1 suggestion isn\'t decided yet, so it doesn\'t count.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String staffPayClockOutsLong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clock-outs still need checking, so the hours may change.',
+      one: '1 clock-out still needs checking, so the hours may change.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get staffPayOverAThirdLong =>
+      'The gym takes more than a third of the pay off. That needs the person\'s agreement in writing.';
+
+  @override
+  String staffPaySalaryExpenseLong(String amount) {
+    return 'Salary expenses this month already name them, for $amount. Check they aren\'t paid twice.';
+  }
+
+  @override
+  String get staffPayNothing => 'There is nothing to pay for this month.';
+
+  @override
+  String get staffPayTooMuchOff =>
+      'More is taken off than the pay comes to. Leave some of it for next month, in the staff panel.';
+
+  @override
+  String get staffPaySuggested => 'Suggested, not counted';
+
+  @override
+  String get staffPaySuggestedHelp =>
+      'Decide on them in the staff panel, before the pay is approved.';
+
+  @override
+  String get staffPayLeftOut => 'Left out';
+
+  @override
+  String get staffPayDecideAgain => 'Changed: decide again';
+
+  @override
+  String staffPaySentBy(String name, String when) {
+    return 'Sent by $name, $when';
+  }
+
+  @override
+  String staffPayApprovedBy(String name, String when) {
+    return 'Approved by $name, $when';
+  }
+
+  @override
+  String staffPayPaidOn(String date) {
+    return 'Paid on $date';
+  }
+
+  @override
+  String get staffPayAgreed => 'They agreed to it in writing';
+
+  @override
+  String staffPayApproveTitle(String name, String month) {
+    return 'Approve the pay of $name for $month';
+  }
+
+  @override
+  String get staffPayApproveBody =>
+      'This fixes the amounts, and they can be paid. What changes in the month afterwards is suggested in the next one.';
+
+  @override
+  String get staffPayApproveEarly =>
+      'This month isn\'t over. Approving fixes the amounts now; what still changes is suggested in the next month.';
+
+  @override
+  String staffPayApproveDone(String amount, String name) {
+    return 'Approved: $amount for $name.';
+  }
+
+  @override
+  String get staffPayMarkPaid => 'Mark paid';
+
+  @override
+  String staffPayMarkTitle(String name, String month) {
+    return 'Pay $name for $month';
+  }
+
+  @override
+  String staffPayMarkBody(String amount) {
+    return '$amount to pay. It is recorded as a Salaries expense of the whole gym, without their name. No money is sent from here.';
+  }
+
+  @override
+  String get staffPayMarkNothing =>
+      'Nothing is left to pay out: an advance took it all. It is only marked paid, with no expense.';
+
+  @override
+  String staffPayMarkDone(String amount, String name) {
+    return 'Marked paid: $amount to $name.';
+  }
+
+  @override
+  String get staffPayHow => 'How you paid';
+
+  @override
+  String staffPayPerMonth(String amount) {
+    return '$amount a month';
+  }
+
+  @override
+  String staffPayPerHour(String amount) {
+    return '$amount an hour';
+  }
+
+  @override
+  String get staffPaySessionsOnly => 'Sessions only';
+
+  @override
+  String get staffPayNotPaidHere => 'Not paid here';
+
+  @override
+  String get payLineSalary => 'Salary';
+
+  @override
+  String get payLineHours => 'Hours worked';
+
+  @override
+  String get payLineSessions => 'Training sessions';
+
+  @override
+  String get payLineExtraHours => 'Extra hours';
+
+  @override
+  String get payLineCarried => 'Changes to the month before';
+
+  @override
+  String get payLineAllowance => 'Allowance';
+
+  @override
+  String get payLineAddition => 'Addition';
+
+  @override
+  String get payLineMissed => 'Missed shifts';
+
+  @override
+  String get payLineLate => 'Late or gone early';
+
+  @override
+  String get payLineUnpaid => 'Unpaid leave';
+
+  @override
+  String get payLineRepeatingDeduction => 'Repeating deduction';
+
+  @override
+  String get payLineDeduction => 'Deduction';
+
+  @override
+  String get payLineAdvance => 'Advance taken back';
+
+  @override
+  String payFromDays(int days, int all) {
+    return '$days of the month\'s $all days';
+  }
+
+  @override
+  String payFromHours(String time, String amount) {
+    return '$time at $amount an hour';
+  }
+
+  @override
+  String payFromSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+      zero: 'None marked yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payFromExtra(String time, int percent) {
+    return '$time past their shifts, at $percent% of an hour\'s pay';
+  }
+
+  @override
+  String payFromMissed(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count shifts, $time',
+      one: '1 shift, $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payFromLate(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times, $time in all',
+      one: '1 time, $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payFromUnpaid(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days, $time',
+      one: '1 day, $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payFromAdvance(String amount) {
+    return '$amount was left to take back';
+  }
+
+  @override
+  String payFromTax(String amount) {
+    return 'On $amount';
+  }
+
+  @override
+  String payFromPension(int percent, String amount) {
+    return '$percent% of $amount';
+  }
+
+  @override
+  String payFromUntaxed(String amount) {
+    return '$amount untaxed';
+  }
+
+  @override
+  String payChangeSessions(String change) {
+    return 'sessions $change';
+  }
+
+  @override
+  String payChangeWorked(String change) {
+    return 'hours worked $change';
+  }
+
+  @override
+  String payChangeExtra(String change) {
+    return 'extra hours $change';
+  }
+
+  @override
+  String payChangeMissed(String change) {
+    return 'missed shifts $change';
+  }
+
+  @override
+  String payChangeLate(String change) {
+    return 'late or gone early $change';
+  }
+
+  @override
+  String payChangeUnpaid(String change) {
+    return 'unpaid leave $change';
+  }
+
+  @override
+  String get payAccountTitle => 'Bank account';
+
+  @override
+  String get payAccountBody =>
+      'Where your pay is sent, when the gym pays by bank transfer.';
+
+  @override
+  String get payAccountInUse => 'Pay goes to';
+
+  @override
+  String get payAccountNone => 'None yet';
+
+  @override
+  String get payAccountWaiting => 'Waiting for an owner to confirm';
+
+  @override
+  String payAccountRefusedFor(String reason) {
+    return 'Refused: $reason';
+  }
+
+  @override
+  String get payAccountEnter => 'Enter account';
+
+  @override
+  String get payAccountChange => 'Change account';
+
+  @override
+  String get payAccountRemove => 'Remove account';
+
+  @override
+  String get payAccountRemoveTitle => 'Remove this account?';
+
+  @override
+  String get payAccountRemoveBody =>
+      'Your pay isn\'t sent to it any more. You can enter another one.';
+
+  @override
+  String get payAccountRemoved => 'Removed.';
+
+  @override
+  String get payAccountSheetTitle => 'The account you are paid to';
+
+  @override
+  String get payAccountSheetBody =>
+      'An owner confirms it before pay goes to it. Until then the one before is used.';
+
+  @override
+  String get payAccountSheetOwner =>
+      'It is used from now on, instead of the one before.';
+
+  @override
+  String get payAccountBank => 'Bank';
+
+  @override
+  String get payAccountOtherBank => 'Name of the bank';
+
+  @override
+  String get payAccountHolder => 'Name on the account';
+
+  @override
+  String get payAccountHolderHelp =>
+      'As the bank has it, or the transfer may come back.';
+
+  @override
+  String get payAccountNumber => 'Account number';
+
+  @override
+  String get payAccountNumberAgain => 'Account number again';
+
+  @override
+  String get payAccountNotTheSame => 'The two numbers aren\'t the same.';
+
+  @override
+  String get payAccountSaved => 'Saved. It waits for an owner to confirm it.';
+
+  @override
+  String get payAccountsTitle => 'Bank accounts to confirm';
+
+  @override
+  String get payAccountsOpen => 'Open the bank accounts';
+
+  @override
+  String payAccountsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bank accounts to confirm',
+      one: '1 bank account to confirm',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payAccountsNone => 'No bank account waits for you to confirm it.';
+
+  @override
+  String payAccountEnteredBy(String name, String when) {
+    return 'Entered by $name, $when';
+  }
+
+  @override
+  String get payAccountNow => 'Now it goes to';
+
+  @override
+  String payAccountConfirmTitle(String name) {
+    return 'Pay $name to this account?';
+  }
+
+  @override
+  String payAccountAt(String number, String bank, String holder) {
+    return '$number at $bank, in the name of $holder.';
+  }
+
+  @override
+  String payAccountInstead(String account) {
+    return 'Now it goes to: $account';
+  }
+
+  @override
+  String get payAccountAsk =>
+      'Ask them yourself if you are not sure they entered it.';
+
+  @override
+  String payAccountConfirmed(String name) {
+    return 'Confirmed. $name\'s pay goes to it from now on.';
+  }
+
+  @override
+  String payAccountRefuseTitle(String name) {
+    return 'Refuse $name\'s account?';
+  }
+
+  @override
+  String get payAccountRefuseBody =>
+      'They are told, and read why under My pay. The account in use stays.';
+
+  @override
+  String get payAccountRefuseHelp => 'Such as: the name isn\'t theirs';
+
+  @override
+  String get payAccountRefusedDone => 'Refused.';
+
+  @override
+  String get payAccountChanged =>
+      'This account no longer waits: it was changed or answered since. Look again.';
 }

@@ -60,6 +60,29 @@ final class StaffMessage {
     'staff_swap_refused',
   };
 
+  /// Staff pay sent to an owner to approve (ADR 0080); `data.pay_to_approve`
+  /// is the month, as `YYYY-MM`.
+  static const payToApprove = 'staff_pay_to_approve';
+
+  /// A month they were paid for; `data.month_pay_id` says which. It never
+  /// says how much.
+  static const paid = 'staff_paid';
+
+  /// What else happens to their own pay: a payment undone, an advance, and
+  /// someone else's change to the bank account it goes to (ADR 0086).
+  static const aboutMyPay = {
+    'staff_payment_undone',
+    'staff_advance_given',
+    'staff_pay_account_entered',
+    'staff_pay_account_set',
+    'staff_pay_account_confirmed',
+    'staff_pay_account_refused',
+    'staff_pay_account_removed',
+  };
+
+  /// To owners: someone's bank account waits to be confirmed.
+  static const payAccountToConfirm = 'staff_pay_account_to_confirm';
+
   final String id;
   final String type;
   final String title;
@@ -75,6 +98,12 @@ final class StaffMessage {
   /// A day in [data], as `YYYY-MM-DD`.
   String? dayOf(String key) => switch (data[key]) {
     final String day when RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day) => day,
+    _ => null,
+  };
+
+  /// A month in [data], as `YYYY-MM`.
+  String? monthOf(String key) => switch (data[key]) {
+    final String month when RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(month) => month,
     _ => null,
   };
 
@@ -100,7 +129,8 @@ enum StaffTopic {
   offers('offers'),
   cash('cash'),
   leads('leads'),
-  shifts('shifts');
+  shifts('shifts'),
+  pay('pay');
 
   const StaffTopic(this.apiName);
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/time/clock.dart';
 import '../../core/time/local_date.dart';
 import '../core/desk_session.dart';
 import '../features/auth/presentation/desk_sign_in_page.dart';
@@ -23,6 +24,11 @@ import '../features/numbers/presentation/insights_page.dart';
 import '../features/numbers/presentation/numbers_page.dart';
 import '../features/desk/presentation/desk_page.dart';
 import '../features/progress/presentation/member_progress_page.dart';
+import '../features/pay/presentation/my_pay_page.dart';
+import '../features/pay/presentation/pay_accounts_page.dart';
+import '../features/pay/presentation/payslip_page.dart';
+import '../features/pay/presentation/person_pay_page.dart';
+import '../features/pay/presentation/staff_pay_page.dart';
 import '../features/scan/presentation/scan_page.dart';
 import '../features/shifts/domain/rota.dart';
 import '../features/shifts/presentation/leave_page.dart';
@@ -58,6 +64,12 @@ String? deskRedirect(DeskSession session, String location) {
   const setUp = [StaffRoutes.signIn, StaffRoutes.chooseGym, StaffRoutes.chooseBranch];
   return setUp.contains(location) ? StaffRoutes.scan : null;
 }
+
+/// The first day of the month in `?month=2026-11`, or null.
+LocalDate? _monthIn(Uri uri) => switch (uri.queryParameters['month']) {
+  final month? when RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(month) => LocalDate.parse('$month-01'),
+  _ => null,
+};
 
 final staffRouterProvider = Provider<GoRouter>((ref) {
   final gate = ValueNotifier(ref.read(deskSessionProvider));
@@ -155,6 +167,26 @@ final staffRouterProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+      GoRoute(path: StaffRoutes.myPay, builder: (context, state) => const MyPayPage()),
+      GoRoute(
+        path: '/my-pay/:id',
+        builder: (context, state) => PayslipPage(payslipId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: StaffRoutes.staffPay,
+        builder: (context, state) => StaffPayPage(month: _monthIn(state.uri)),
+      ),
+      GoRoute(
+        path: '/staff-pay/:id',
+        builder: (context, state) => PersonPayPage(
+          staffId: int.parse(state.pathParameters['id']!),
+          month: switch ((_monthIn(state.uri), ref.read(todayProvider))) {
+            (final month?, _) => month,
+            (_, final today) => LocalDate(today.year, today.month, 1),
+          },
+        ),
+      ),
+      GoRoute(path: StaffRoutes.payAccounts, builder: (context, state) => const PayAccountsPage()),
       GoRoute(path: StaffRoutes.leads, builder: (context, state) => const LeadsPage()),
       GoRoute(
         path: '/leads/:id',

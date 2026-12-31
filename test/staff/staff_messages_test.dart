@@ -92,13 +92,13 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10), () {});
     }
 
-    expect(container.read(staffInboxProvider).messages, hasLength(11));
-    expect(container.read(staffInboxProvider).unreadCount, 11);
+    expect(container.read(staffInboxProvider).messages, hasLength(13));
+    expect(container.read(staffInboxProvider).unreadCount, 13);
 
     await inbox.markRead(container.read(staffInboxProvider).messages.first.id);
-    expect(container.read(staffInboxProvider).unreadCount, 10);
+    expect(container.read(staffInboxProvider).unreadCount, 12);
     await inbox.refresh();
-    expect(container.read(staffInboxProvider).unreadCount, 10, reason: 'the API kept it read');
+    expect(container.read(staffInboxProvider).unreadCount, 12, reason: 'the API kept it read');
 
     await inbox.markAllRead();
     await inbox.refresh();

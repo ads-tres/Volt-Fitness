@@ -143,6 +143,7 @@ class _MessageSheet extends ConsumerWidget {
     final leadId = message.type == StaffMessage.newLead ? message.idOf('lead_id') : null;
     final handoverId = message.type == StaffMessage.cashHandedOver ? message.idOf('cash_handover_id') : null;
     final timeOffId = StaffMessage.aboutTimeOff.contains(message.type) ? message.idOf('leave_request_id') : null;
+    final payslipId = message.type == StaffMessage.paid ? message.idOf('month_pay_id') : null;
     final opens = switch ((message.type, message.idOf('member_id'), message.idOf('group_class_id'))) {
       _ when trainingId != null => (
         l10n.deskOpenTraining,
@@ -172,6 +173,25 @@ class _MessageSheet extends ConsumerWidget {
         l10n.swapOpen,
         Icons.swap_horiz_rounded,
         StaffRoutes.swaps(message.idOf('shift_swap_id')),
+      ),
+      _ when message.type == StaffMessage.payToApprove => (
+        l10n.staffPayOpen,
+        Icons.payments_rounded,
+        switch (message.monthOf('pay_to_approve')) {
+          final month? => StaffRoutes.staffPayIn(month),
+          null => StaffRoutes.staffPay,
+        },
+      ),
+      _ when message.type == StaffMessage.payAccountToConfirm => (
+        l10n.payAccountsOpen,
+        Icons.account_balance_rounded,
+        StaffRoutes.payAccounts,
+      ),
+      _ when payslipId != null => (l10n.payslipOpen, Icons.receipt_long_rounded, StaffRoutes.payslip(payslipId)),
+      _ when message.type == StaffMessage.paid || StaffMessage.aboutMyPay.contains(message.type) => (
+        l10n.myPayOpen,
+        Icons.account_balance_wallet_rounded,
+        StaffRoutes.myPay,
       ),
       // That shift is on the rota, which the desk doesn't have; who is in
       // says whether they came meanwhile.

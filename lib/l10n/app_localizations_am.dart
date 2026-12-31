@@ -5283,4 +5283,554 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get hoursNone => 'በዚህ ወር ፈረቃም የተሰራ ሰዓትም የላቸውም';
+
+  @override
+  String get myPayTitle => 'የእኔ ደመወዝ';
+
+  @override
+  String get myPayOpen => 'የእኔን ደመወዝ ክፈት';
+
+  @override
+  String get myPayMonths => 'የተከፈለዎት ወራት';
+
+  @override
+  String get myPayNone => 'እስካሁን የተከፈለ የለም። ወሩ ከተከፈለ በኋላ እዚህ ይታያል።';
+
+  @override
+  String myPayAdvanceLeft(String amount) {
+    return 'ገና ያልመለሱት $amount የደመወዝ ቅድሚያ አለዎት።';
+  }
+
+  @override
+  String get payslipTitle => 'የደመወዝ ወረቀት';
+
+  @override
+  String get payslipOpen => 'የደመወዝ ወረቀቱን ክፈት';
+
+  @override
+  String get payslipGone =>
+      'ይህ የደመወዝ ወረቀት እዚህ የለም። ወሩ እንደተከፈለ የተደረገበት ምልክት ተነስቶ ሊሆን ይችላል።';
+
+  @override
+  String get payslipPrint => 'ለማተም በሰራተኞች ፓነል ላይ «የእኔ ደመወዝ»ን ይክፈቱ።';
+
+  @override
+  String get staffPayTitle => 'የሰራተኞች ደመወዝ';
+
+  @override
+  String get staffPayOpen => 'የሰራተኞች ደመወዝን ክፈት';
+
+  @override
+  String get staffPayTopic => 'ደመወዝ';
+
+  @override
+  String get staffPayNobody => 'ለዚህ ወር የሚታይ ደመወዝ የለም።';
+
+  @override
+  String get staffPayNobodyWith => 'በዚህ ወር በዚህ ሁኔታ ላይ ያለ ደመወዝ የለም።';
+
+  @override
+  String get staffPayGone => 'በዚህ ወር እዚህ አይከፈላቸውም።';
+
+  @override
+  String get staffPayPeople => 'ሰራተኞች';
+
+  @override
+  String get staffPayEarned => 'ገቢ';
+
+  @override
+  String get staffPayDeductions => 'ቅነሳዎች';
+
+  @override
+  String get staffPayToPay => 'የሚከፈል';
+
+  @override
+  String get staffPayPaid => 'የተከፈለ';
+
+  @override
+  String staffPayApprovedOf(int count, int all) {
+    return 'ከ$all $count';
+  }
+
+  @override
+  String get staffPayIncomeTax => 'የገቢ ግብር';
+
+  @override
+  String get staffPayPension => 'ጡረታ';
+
+  @override
+  String get staffPayGymPension => 'የጂሙ የጡረታ ድርሻ';
+
+  @override
+  String staffPayGymAdds(String amount) {
+    return 'ጂሙ ለጡረታቸው $amount ይጨምራል።';
+  }
+
+  @override
+  String payslipGymAdds(String amount) {
+    return 'ጂሙ ለጡረታዎ $amount ይጨምራል።';
+  }
+
+  @override
+  String get staffPayPreparing => 'በዝግጅት ላይ';
+
+  @override
+  String get staffPayWaiting => 'ማጽደቅ በመጠበቅ ላይ';
+
+  @override
+  String get staffPayApproved => 'የጸደቀ';
+
+  @override
+  String get staffPayNotSet => 'ደመወዝ ያልተወሰነላቸው';
+
+  @override
+  String get staffPayNotSetHelp => 'የእያንዳንዱ ሰው ደመወዝ በሰራተኞች ፓነል ላይ ይወሰናል።';
+
+  @override
+  String staffPayToDecide(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count መወሰን ያለባቸው',
+      one: '1 መወሰን ያለበት',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String staffPayClockOuts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count መታየት ያለባቸው መውጫዎች',
+      one: '1 መታየት ያለበት መውጫ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get staffPayOverAThird => 'ከሲሶ በላይ ተቀንሷል';
+
+  @override
+  String staffPaySalaryExpense(String amount) {
+    return 'የደመወዝ ወጪ፦ $amount';
+  }
+
+  @override
+  String staffPayToDecideLong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count የታሰቡ ማስተካከያዎች ገና ስላልተወሰኑ አይቆጠሩም።',
+      one: '1 የታሰበ ማስተካከያ ገና ስላልተወሰነ አይቆጠርም።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String staffPayClockOutsLong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count መውጫዎች ገና መታየት ስላለባቸው ሰዓቶቹ ሊቀየሩ ይችላሉ።',
+      one: '1 መውጫ ገና መታየት ስላለበት ሰዓቶቹ ሊቀየሩ ይችላሉ።',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get staffPayOverAThirdLong =>
+      'ጂሙ ከደመወዙ ከሲሶ በላይ እየቀነሰ ነው። ይህ የሰውየውን የጽሑፍ ስምምነት ይፈልጋል።';
+
+  @override
+  String staffPaySalaryExpenseLong(String amount) {
+    return 'በዚህ ወር የተመዘገቡ የደመወዝ ወጪዎች በስማቸው $amount አላቸው። ሁለት ጊዜ እንዳይከፈሉ ያረጋግጡ።';
+  }
+
+  @override
+  String get staffPayNothing => 'ለዚህ ወር የሚከፈል ነገር የለም።';
+
+  @override
+  String get staffPayTooMuchOff =>
+      'የሚቀነሰው ከደመወዙ ይበልጣል። የተወሰነውን በሰራተኞች ፓነል ላይ ለቀጣዩ ወር ያቆዩ።';
+
+  @override
+  String get staffPaySuggested => 'የታሰቡ፣ የማይቆጠሩ';
+
+  @override
+  String get staffPaySuggestedHelp => 'ደመወዙ ከመጽደቁ በፊት በሰራተኞች ፓነል ላይ ይወስኑባቸው።';
+
+  @override
+  String get staffPayLeftOut => 'የተተወ';
+
+  @override
+  String get staffPayDecideAgain => 'ተቀይሯል፦ እንደገና ይወስኑ';
+
+  @override
+  String staffPaySentBy(String name, String when) {
+    return 'የላከው $name፣ $when';
+  }
+
+  @override
+  String staffPayApprovedBy(String name, String when) {
+    return 'ያጸደቀው $name፣ $when';
+  }
+
+  @override
+  String staffPayPaidOn(String date) {
+    return 'የተከፈለበት ቀን $date';
+  }
+
+  @override
+  String get staffPayAgreed => 'በጽሑፍ ተስማምተዋል';
+
+  @override
+  String staffPayApproveTitle(String name, String month) {
+    return 'የ$nameን የ$month ደመወዝ አጽድቅ';
+  }
+
+  @override
+  String get staffPayApproveBody =>
+      'ይህ መጠኖቹን ይቆልፋል፣ ከዚያም መከፈል ይችላሉ። በወሩ ውስጥ ከዚህ በኋላ የሚቀየር ነገር በሚቀጥለው ወር ማስተካከያ ሆኖ ይቀርባል።';
+
+  @override
+  String get staffPayApproveEarly =>
+      'ይህ ወር አላለቀም። ማጽደቅ መጠኖቹን አሁን ይቆልፋል፤ ከዚህ በኋላ የሚቀየር ነገር በሚቀጥለው ወር ማስተካከያ ሆኖ ይቀርባል።';
+
+  @override
+  String staffPayApproveDone(String amount, String name) {
+    return 'ጸድቋል፦ $amount ለ$name።';
+  }
+
+  @override
+  String get staffPayMarkPaid => 'እንደተከፈለ ምልክት አድርግ';
+
+  @override
+  String staffPayMarkTitle(String name, String month) {
+    return 'የ$nameን የ$month ደመወዝ ክፈል';
+  }
+
+  @override
+  String staffPayMarkBody(String amount) {
+    return 'የሚከፈል $amount። ያለ ስማቸው እንደ መላው ጂሙ የደመወዝ ወጪ ይመዘገባል። ገንዘቡ ከዚህ አይላክም።';
+  }
+
+  @override
+  String get staffPayMarkNothing =>
+      'የሚከፈል ቀሪ የለም፦ የደመወዝ ቅድሚያ ሁሉንም ወስዶታል። ያለ ወጪ እንደተከፈለ ምልክት ብቻ ይደረግበታል።';
+
+  @override
+  String staffPayMarkDone(String amount, String name) {
+    return 'እንደተከፈለ ምልክት ተደርጓል፦ $amount ለ$name።';
+  }
+
+  @override
+  String get staffPayHow => 'እንዴት ከፈሉ';
+
+  @override
+  String staffPayPerMonth(String amount) {
+    return 'በወር $amount';
+  }
+
+  @override
+  String staffPayPerHour(String amount) {
+    return 'በሰዓት $amount';
+  }
+
+  @override
+  String get staffPaySessionsOnly => 'ለክፍለ ጊዜዎች ብቻ';
+
+  @override
+  String get staffPayNotPaidHere => 'እዚህ አይከፈለውም';
+
+  @override
+  String get payLineSalary => 'ደመወዝ';
+
+  @override
+  String get payLineHours => 'የተሰሩ ሰዓቶች';
+
+  @override
+  String get payLineSessions => 'የግል ስልጠና ክፍለ ጊዜዎች';
+
+  @override
+  String get payLineExtraHours => 'ተጨማሪ ሰዓት';
+
+  @override
+  String get payLineCarried => 'ባለፈው ወር ላይ የተደረጉ ለውጦች';
+
+  @override
+  String get payLineAllowance => 'አበል';
+
+  @override
+  String get payLineAddition => 'ጭማሪ';
+
+  @override
+  String get payLineMissed => 'ያልመጣባቸው ፈረቃዎች';
+
+  @override
+  String get payLineLate => 'ያረፈደበት ወይም ቀድሞ የወጣበት';
+
+  @override
+  String get payLineUnpaid => 'ያለ ክፍያ ፈቃድ';
+
+  @override
+  String get payLineRepeatingDeduction => 'በየወሩ የሚደጋገም ቅነሳ';
+
+  @override
+  String get payLineDeduction => 'ቅነሳ';
+
+  @override
+  String get payLineAdvance => 'የተመለሰ የደመወዝ ቅድሚያ';
+
+  @override
+  String payFromDays(int days, int all) {
+    return 'ከወሩ $all ቀናት $days';
+  }
+
+  @override
+  String payFromHours(String time, String amount) {
+    return '$time፣ በሰዓት $amount';
+  }
+
+  @override
+  String payFromSessions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ክፍለ ጊዜዎች',
+      one: '1 ክፍለ ጊዜ',
+      zero: 'እስካሁን ምንም አልተመዘገበም',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payFromExtra(String time, int percent) {
+    return 'ከፈረቃቸው ውጪ $time፣ በአንድ ሰዓት ክፍያ $percent%';
+  }
+
+  @override
+  String payFromMissed(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ፈረቃዎች፣ $time',
+      one: '1 ፈረቃ፣ $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payFromLate(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ጊዜ፣ በድምሩ $time',
+      one: '1 ጊዜ፣ $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payFromUnpaid(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ቀን፣ $time',
+      one: '1 ቀን፣ $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payFromAdvance(String amount) {
+    return 'ሳይመለስ የቀረው $amount ነበር';
+  }
+
+  @override
+  String payFromTax(String amount) {
+    return 'በ$amount ላይ';
+  }
+
+  @override
+  String payFromPension(int percent, String amount) {
+    return 'የ$amount $percent%';
+  }
+
+  @override
+  String payFromUntaxed(String amount) {
+    return '$amount ግብር የማይከፈልበት';
+  }
+
+  @override
+  String payChangeSessions(String change) {
+    return 'ክፍለ ጊዜዎች $change';
+  }
+
+  @override
+  String payChangeWorked(String change) {
+    return 'የተሰሩ ሰዓቶች $change';
+  }
+
+  @override
+  String payChangeExtra(String change) {
+    return 'ተጨማሪ ሰዓት $change';
+  }
+
+  @override
+  String payChangeMissed(String change) {
+    return 'ያልመጣባቸው ፈረቃዎች $change';
+  }
+
+  @override
+  String payChangeLate(String change) {
+    return 'ያረፈደበት ወይም ቀድሞ የወጣበት $change';
+  }
+
+  @override
+  String payChangeUnpaid(String change) {
+    return 'ያለ ክፍያ ፈቃድ $change';
+  }
+
+  @override
+  String get payAccountTitle => 'የባንክ ሂሳብ';
+
+  @override
+  String get payAccountBody => 'ጂሙ በባንክ ዝውውር ሲከፍል ደመወዝዎ የሚላክበት።';
+
+  @override
+  String get payAccountInUse => 'ደመወዝ የሚገባበት';
+
+  @override
+  String get payAccountNone => 'እስካሁን የለም';
+
+  @override
+  String get payAccountWaiting => 'የባለቤት ማረጋገጫ በመጠበቅ ላይ';
+
+  @override
+  String payAccountRefusedFor(String reason) {
+    return 'ያልተፈቀደ፦ $reason';
+  }
+
+  @override
+  String get payAccountEnter => 'ሂሳብ አስገባ';
+
+  @override
+  String get payAccountChange => 'ሂሳብ ቀይር';
+
+  @override
+  String get payAccountRemove => 'ሂሳብ አስወግድ';
+
+  @override
+  String get payAccountRemoveTitle => 'ይህ ሂሳብ ይወገድ?';
+
+  @override
+  String get payAccountRemoveBody => 'ደመወዝዎ ከእንግዲህ ወደዚህ አይላክም። ሌላ ማስገባት ይችላሉ።';
+
+  @override
+  String get payAccountRemoved => 'ተወግዷል።';
+
+  @override
+  String get payAccountSheetTitle => 'ደመወዝዎ የሚላክበት ሂሳብ';
+
+  @override
+  String get payAccountSheetBody =>
+      'ደመወዝ ከመላኩ በፊት ባለቤት ያረጋግጠዋል። እስከዚያ ድረስ በቀድሞው ይሰራል።';
+
+  @override
+  String get payAccountSheetOwner => 'ከአሁን ጀምሮ በቀድሞው ምትክ ይህ ይሰራበታል።';
+
+  @override
+  String get payAccountBank => 'ባንክ';
+
+  @override
+  String get payAccountOtherBank => 'የባንኩ ስም';
+
+  @override
+  String get payAccountHolder => 'በሂሳቡ ላይ ያለ ስም';
+
+  @override
+  String get payAccountHolderHelp => 'ባንኩ ዘንድ እንዳለው፤ አለበለዚያ ዝውውሩ ሊመለስ ይችላል።';
+
+  @override
+  String get payAccountNumber => 'የሂሳብ ቁጥር';
+
+  @override
+  String get payAccountNumberAgain => 'የሂሳብ ቁጥር እንደገና';
+
+  @override
+  String get payAccountNotTheSame => 'ሁለቱ ቁጥሮች አንድ አይደሉም።';
+
+  @override
+  String get payAccountSaved => 'ተቀምጧል። ባለቤት እስኪያረጋግጠው ይጠብቃል።';
+
+  @override
+  String get payAccountsTitle => 'የሚረጋገጡ የባንክ ሂሳቦች';
+
+  @override
+  String get payAccountsOpen => 'የባንክ ሂሳቦቹን ክፈት';
+
+  @override
+  String payAccountsWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count የሚረጋገጡ የባንክ ሂሳቦች',
+      one: '1 የሚረጋገጥ የባንክ ሂሳብ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payAccountsNone => 'ማረጋገጫዎን የሚጠብቅ የባንክ ሂሳብ የለም።';
+
+  @override
+  String payAccountEnteredBy(String name, String when) {
+    return 'ያስገባው $name፣ $when';
+  }
+
+  @override
+  String get payAccountNow => 'አሁን የሚላከው';
+
+  @override
+  String payAccountConfirmTitle(String name) {
+    return 'የ$name ደመወዝ ወደዚህ ሂሳብ ይላክ?';
+  }
+
+  @override
+  String payAccountAt(String number, String bank, String holder) {
+    return '$number በ$bank፣ በ$holder ስም።';
+  }
+
+  @override
+  String payAccountInstead(String account) {
+    return 'አሁን የሚላከው፦ $account';
+  }
+
+  @override
+  String get payAccountAsk => 'እነሱ እንዳስገቡት እርግጠኛ ካልሆኑ ራስዎ ይጠይቋቸው።';
+
+  @override
+  String payAccountConfirmed(String name) {
+    return 'ተረጋግጧል። የ$name ደመወዝ ከአሁን ጀምሮ ወደዚህ ይላካል።';
+  }
+
+  @override
+  String payAccountRefuseTitle(String name) {
+    return 'የ$name ሂሳብ ውድቅ ይደረግ?';
+  }
+
+  @override
+  String get payAccountRefuseBody =>
+      'መልዕክት ይደርሳቸዋል፣ ምክንያቱንም በ«የእኔ ደመወዝ» ስር ያነባሉ። በስራ ላይ ያለው ሂሳብ ይቆያል።';
+
+  @override
+  String get payAccountRefuseHelp => 'ለምሳሌ፦ ስሙ የእነሱ አይደለም';
+
+  @override
+  String get payAccountRefusedDone => 'ውድቅ ተደርጓል።';
+
+  @override
+  String get payAccountChanged =>
+      'ይህ ሂሳብ ከዚያ ወዲህ ስለተቀየረ ወይም ምላሽ ስላገኘ እየጠበቀ አይደለም። እንደገና ይመልከቱ።';
 }

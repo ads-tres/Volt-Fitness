@@ -8631,6 +8631,798 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No shifts or hours in this month'**
   String get hoursNone;
+
+  /// No description provided for @myPayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My pay'**
+  String get myPayTitle;
+
+  /// No description provided for @myPayOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open my pay'**
+  String get myPayOpen;
+
+  /// No description provided for @myPayMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months you were paid for'**
+  String get myPayMonths;
+
+  /// No description provided for @myPayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing paid yet. A month shows here once it is paid.'**
+  String get myPayNone;
+
+  /// No description provided for @myPayAdvanceLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {amount} of an advance left to give back.'**
+  String myPayAdvanceLeft(String amount);
+
+  /// No description provided for @payslipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payslip'**
+  String get payslipTitle;
+
+  /// No description provided for @payslipOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the payslip'**
+  String get payslipOpen;
+
+  /// No description provided for @payslipGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This payslip isn\'t here. The month may no longer be marked paid.'**
+  String get payslipGone;
+
+  /// No description provided for @payslipPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'To print it, open My pay in the staff panel.'**
+  String get payslipPrint;
+
+  /// No description provided for @staffPayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff pay'**
+  String get staffPayTitle;
+
+  /// No description provided for @staffPayOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open staff pay'**
+  String get staffPayOpen;
+
+  /// No description provided for @staffPayTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get staffPayTopic;
+
+  /// No description provided for @staffPayNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody\'s pay to show for this month.'**
+  String get staffPayNobody;
+
+  /// No description provided for @staffPayNobodyWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody\'s pay stands so this month.'**
+  String get staffPayNobodyWith;
+
+  /// No description provided for @staffPayGone.
+  ///
+  /// In en, this message translates to:
+  /// **'They aren\'t paid here in this month.'**
+  String get staffPayGone;
+
+  /// No description provided for @staffPayPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get staffPayPeople;
+
+  /// No description provided for @staffPayEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned'**
+  String get staffPayEarned;
+
+  /// No description provided for @staffPayDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Deductions'**
+  String get staffPayDeductions;
+
+  /// No description provided for @staffPayToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get staffPayToPay;
+
+  /// No description provided for @staffPayPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get staffPayPaid;
+
+  /// No description provided for @staffPayApprovedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {all}'**
+  String staffPayApprovedOf(int count, int all);
+
+  /// No description provided for @staffPayIncomeTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Income tax'**
+  String get staffPayIncomeTax;
+
+  /// No description provided for @staffPayPension.
+  ///
+  /// In en, this message translates to:
+  /// **'Pension'**
+  String get staffPayPension;
+
+  /// No description provided for @staffPayGymPension.
+  ///
+  /// In en, this message translates to:
+  /// **'The gym\'s part of the pension'**
+  String get staffPayGymPension;
+
+  /// No description provided for @staffPayGymAdds.
+  ///
+  /// In en, this message translates to:
+  /// **'The gym adds {amount} to their pension.'**
+  String staffPayGymAdds(String amount);
+
+  /// No description provided for @payslipGymAdds.
+  ///
+  /// In en, this message translates to:
+  /// **'The gym adds {amount} to your pension.'**
+  String payslipGymAdds(String amount);
+
+  /// No description provided for @staffPayPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing'**
+  String get staffPayPreparing;
+
+  /// No description provided for @staffPayWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval'**
+  String get staffPayWaiting;
+
+  /// No description provided for @staffPayApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get staffPayApproved;
+
+  /// No description provided for @staffPayNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay not set'**
+  String get staffPayNotSet;
+
+  /// No description provided for @staffPayNotSetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What someone is paid is set in the staff panel.'**
+  String get staffPayNotSetHelp;
+
+  /// No description provided for @staffPayToDecide.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 to decide} other{{count} to decide}}'**
+  String staffPayToDecide(int count);
+
+  /// No description provided for @staffPayClockOuts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clock-out to check} other{{count} clock-outs to check}}'**
+  String staffPayClockOuts(int count);
+
+  /// No description provided for @staffPayOverAThird.
+  ///
+  /// In en, this message translates to:
+  /// **'Over a third off'**
+  String get staffPayOverAThird;
+
+  /// No description provided for @staffPaySalaryExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary expense: {amount}'**
+  String staffPaySalaryExpense(String amount);
+
+  /// No description provided for @staffPayToDecideLong.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 suggestion isn\'t decided yet, so it doesn\'t count.} other{{count} suggestions aren\'t decided yet, so they don\'t count.}}'**
+  String staffPayToDecideLong(int count);
+
+  /// No description provided for @staffPayClockOutsLong.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clock-out still needs checking, so the hours may change.} other{{count} clock-outs still need checking, so the hours may change.}}'**
+  String staffPayClockOutsLong(int count);
+
+  /// No description provided for @staffPayOverAThirdLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The gym takes more than a third of the pay off. That needs the person\'s agreement in writing.'**
+  String get staffPayOverAThirdLong;
+
+  /// No description provided for @staffPaySalaryExpenseLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary expenses this month already name them, for {amount}. Check they aren\'t paid twice.'**
+  String staffPaySalaryExpenseLong(String amount);
+
+  /// No description provided for @staffPayNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to pay for this month.'**
+  String get staffPayNothing;
+
+  /// No description provided for @staffPayTooMuchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'More is taken off than the pay comes to. Leave some of it for next month, in the staff panel.'**
+  String get staffPayTooMuchOff;
+
+  /// No description provided for @staffPaySuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested, not counted'**
+  String get staffPaySuggested;
+
+  /// No description provided for @staffPaySuggestedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Decide on them in the staff panel, before the pay is approved.'**
+  String get staffPaySuggestedHelp;
+
+  /// No description provided for @staffPayLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get staffPayLeftOut;
+
+  /// No description provided for @staffPayDecideAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed: decide again'**
+  String get staffPayDecideAgain;
+
+  /// No description provided for @staffPaySentBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent by {name}, {when}'**
+  String staffPaySentBy(String name, String when);
+
+  /// No description provided for @staffPayApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by {name}, {when}'**
+  String staffPayApprovedBy(String name, String when);
+
+  /// No description provided for @staffPayPaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on {date}'**
+  String staffPayPaidOn(String date);
+
+  /// No description provided for @staffPayAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'They agreed to it in writing'**
+  String get staffPayAgreed;
+
+  /// No description provided for @staffPayApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the pay of {name} for {month}'**
+  String staffPayApproveTitle(String name, String month);
+
+  /// No description provided for @staffPayApproveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This fixes the amounts, and they can be paid. What changes in the month afterwards is suggested in the next one.'**
+  String get staffPayApproveBody;
+
+  /// No description provided for @staffPayApproveEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'This month isn\'t over. Approving fixes the amounts now; what still changes is suggested in the next month.'**
+  String get staffPayApproveEarly;
+
+  /// No description provided for @staffPayApproveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved: {amount} for {name}.'**
+  String staffPayApproveDone(String amount, String name);
+
+  /// No description provided for @staffPayMarkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark paid'**
+  String get staffPayMarkPaid;
+
+  /// No description provided for @staffPayMarkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {name} for {month}'**
+  String staffPayMarkTitle(String name, String month);
+
+  /// No description provided for @staffPayMarkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to pay. It is recorded as a Salaries expense of the whole gym, without their name. No money is sent from here.'**
+  String staffPayMarkBody(String amount);
+
+  /// No description provided for @staffPayMarkNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is left to pay out: an advance took it all. It is only marked paid, with no expense.'**
+  String get staffPayMarkNothing;
+
+  /// No description provided for @staffPayMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked paid: {amount} to {name}.'**
+  String staffPayMarkDone(String amount, String name);
+
+  /// No description provided for @staffPayHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How you paid'**
+  String get staffPayHow;
+
+  /// No description provided for @staffPayPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} a month'**
+  String staffPayPerMonth(String amount);
+
+  /// No description provided for @staffPayPerHour.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} an hour'**
+  String staffPayPerHour(String amount);
+
+  /// No description provided for @staffPaySessionsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions only'**
+  String get staffPaySessionsOnly;
+
+  /// No description provided for @staffPayNotPaidHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid here'**
+  String get staffPayNotPaidHere;
+
+  /// No description provided for @payLineSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary'**
+  String get payLineSalary;
+
+  /// No description provided for @payLineHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours worked'**
+  String get payLineHours;
+
+  /// No description provided for @payLineSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Training sessions'**
+  String get payLineSessions;
+
+  /// No description provided for @payLineExtraHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra hours'**
+  String get payLineExtraHours;
+
+  /// No description provided for @payLineCarried.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes to the month before'**
+  String get payLineCarried;
+
+  /// No description provided for @payLineAllowance.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowance'**
+  String get payLineAllowance;
+
+  /// No description provided for @payLineAddition.
+  ///
+  /// In en, this message translates to:
+  /// **'Addition'**
+  String get payLineAddition;
+
+  /// No description provided for @payLineMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed shifts'**
+  String get payLineMissed;
+
+  /// No description provided for @payLineLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late or gone early'**
+  String get payLineLate;
+
+  /// No description provided for @payLineUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid leave'**
+  String get payLineUnpaid;
+
+  /// No description provided for @payLineRepeatingDeduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating deduction'**
+  String get payLineRepeatingDeduction;
+
+  /// No description provided for @payLineDeduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Deduction'**
+  String get payLineDeduction;
+
+  /// No description provided for @payLineAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance taken back'**
+  String get payLineAdvance;
+
+  /// No description provided for @payFromDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} of the month\'s {all} days'**
+  String payFromDays(int days, int all);
+
+  /// No description provided for @payFromHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} at {amount} an hour'**
+  String payFromHours(String time, String amount);
+
+  /// No description provided for @payFromSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None marked yet} =1{1 session} other{{count} sessions}}'**
+  String payFromSessions(int count);
+
+  /// No description provided for @payFromExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} past their shifts, at {percent}% of an hour\'s pay'**
+  String payFromExtra(String time, int percent);
+
+  /// No description provided for @payFromMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 shift, {time}} other{{count} shifts, {time}}}'**
+  String payFromMissed(int count, String time);
+
+  /// No description provided for @payFromLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 time, {time}} other{{count} times, {time} in all}}'**
+  String payFromLate(int count, String time);
+
+  /// No description provided for @payFromUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day, {time}} other{{count} days, {time}}}'**
+  String payFromUnpaid(int count, String time);
+
+  /// No description provided for @payFromAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} was left to take back'**
+  String payFromAdvance(String amount);
+
+  /// No description provided for @payFromTax.
+  ///
+  /// In en, this message translates to:
+  /// **'On {amount}'**
+  String payFromTax(String amount);
+
+  /// No description provided for @payFromPension.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {amount}'**
+  String payFromPension(int percent, String amount);
+
+  /// No description provided for @payFromUntaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} untaxed'**
+  String payFromUntaxed(String amount);
+
+  /// No description provided for @payChangeSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'sessions {change}'**
+  String payChangeSessions(String change);
+
+  /// No description provided for @payChangeWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'hours worked {change}'**
+  String payChangeWorked(String change);
+
+  /// No description provided for @payChangeExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'extra hours {change}'**
+  String payChangeExtra(String change);
+
+  /// No description provided for @payChangeMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'missed shifts {change}'**
+  String payChangeMissed(String change);
+
+  /// No description provided for @payChangeLate.
+  ///
+  /// In en, this message translates to:
+  /// **'late or gone early {change}'**
+  String payChangeLate(String change);
+
+  /// No description provided for @payChangeUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'unpaid leave {change}'**
+  String payChangeUnpaid(String change);
+
+  /// No description provided for @payAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account'**
+  String get payAccountTitle;
+
+  /// No description provided for @payAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Where your pay is sent, when the gym pays by bank transfer.'**
+  String get payAccountBody;
+
+  /// No description provided for @payAccountInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay goes to'**
+  String get payAccountInUse;
+
+  /// No description provided for @payAccountNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet'**
+  String get payAccountNone;
+
+  /// No description provided for @payAccountWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an owner to confirm'**
+  String get payAccountWaiting;
+
+  /// No description provided for @payAccountRefusedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused: {reason}'**
+  String payAccountRefusedFor(String reason);
+
+  /// No description provided for @payAccountEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter account'**
+  String get payAccountEnter;
+
+  /// No description provided for @payAccountChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change account'**
+  String get payAccountChange;
+
+  /// No description provided for @payAccountRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove account'**
+  String get payAccountRemove;
+
+  /// No description provided for @payAccountRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this account?'**
+  String get payAccountRemoveTitle;
+
+  /// No description provided for @payAccountRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pay isn\'t sent to it any more. You can enter another one.'**
+  String get payAccountRemoveBody;
+
+  /// No description provided for @payAccountRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed.'**
+  String get payAccountRemoved;
+
+  /// No description provided for @payAccountSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The account you are paid to'**
+  String get payAccountSheetTitle;
+
+  /// No description provided for @payAccountSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An owner confirms it before pay goes to it. Until then the one before is used.'**
+  String get payAccountSheetBody;
+
+  /// No description provided for @payAccountSheetOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'It is used from now on, instead of the one before.'**
+  String get payAccountSheetOwner;
+
+  /// No description provided for @payAccountBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get payAccountBank;
+
+  /// No description provided for @payAccountOtherBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the bank'**
+  String get payAccountOtherBank;
+
+  /// No description provided for @payAccountHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Name on the account'**
+  String get payAccountHolder;
+
+  /// No description provided for @payAccountHolderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'As the bank has it, or the transfer may come back.'**
+  String get payAccountHolderHelp;
+
+  /// No description provided for @payAccountNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Account number'**
+  String get payAccountNumber;
+
+  /// No description provided for @payAccountNumberAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Account number again'**
+  String get payAccountNumberAgain;
+
+  /// No description provided for @payAccountNotTheSame.
+  ///
+  /// In en, this message translates to:
+  /// **'The two numbers aren\'t the same.'**
+  String get payAccountNotTheSame;
+
+  /// No description provided for @payAccountSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It waits for an owner to confirm it.'**
+  String get payAccountSaved;
+
+  /// No description provided for @payAccountsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank accounts to confirm'**
+  String get payAccountsTitle;
+
+  /// No description provided for @payAccountsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the bank accounts'**
+  String get payAccountsOpen;
+
+  /// No description provided for @payAccountsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bank account to confirm} other{{count} bank accounts to confirm}}'**
+  String payAccountsWaiting(int count);
+
+  /// No description provided for @payAccountsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No bank account waits for you to confirm it.'**
+  String get payAccountsNone;
+
+  /// No description provided for @payAccountEnteredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered by {name}, {when}'**
+  String payAccountEnteredBy(String name, String when);
+
+  /// No description provided for @payAccountNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now it goes to'**
+  String get payAccountNow;
+
+  /// No description provided for @payAccountConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {name} to this account?'**
+  String payAccountConfirmTitle(String name);
+
+  /// No description provided for @payAccountAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} at {bank}, in the name of {holder}.'**
+  String payAccountAt(String number, String bank, String holder);
+
+  /// No description provided for @payAccountInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Now it goes to: {account}'**
+  String payAccountInstead(String account);
+
+  /// No description provided for @payAccountAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask them yourself if you are not sure they entered it.'**
+  String get payAccountAsk;
+
+  /// No description provided for @payAccountConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed. {name}\'s pay goes to it from now on.'**
+  String payAccountConfirmed(String name);
+
+  /// No description provided for @payAccountRefuseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse {name}\'s account?'**
+  String payAccountRefuseTitle(String name);
+
+  /// No description provided for @payAccountRefuseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They are told, and read why under My pay. The account in use stays.'**
+  String get payAccountRefuseBody;
+
+  /// No description provided for @payAccountRefuseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as: the name isn\'t theirs'**
+  String get payAccountRefuseHelp;
+
+  /// No description provided for @payAccountRefusedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused.'**
+  String get payAccountRefusedDone;
+
+  /// No description provided for @payAccountChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This account no longer waits: it was changed or answered since. Look again.'**
+  String get payAccountChanged;
 }
 
 class _AppLocalizationsDelegate
