@@ -7005,6 +7005,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fewer features (demo)'**
   String get deskFewerFeaturesDemo;
+
+  /// No description provided for @cancelFreeUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to cancel until {day}, {time}.'**
+  String cancelFreeUntil(String day, String time);
+
+  /// No description provided for @cancelAfterThatCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'After that it costs {fee}.'**
+  String cancelAfterThatCosts(String fee);
+
+  /// No description provided for @cancelOnceBookedCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Once booked, cancelling costs {fee}.'**
+  String cancelOnceBookedCosts(String fee);
+
+  /// No description provided for @cancelNotOnceBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Once booked, it can\'t be cancelled in the app.'**
+  String get cancelNotOnceBooked;
+
+  /// No description provided for @cancelNowCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling now costs {fee}.'**
+  String cancelNowCosts(String fee);
+
+  /// No description provided for @cancelTooLate.
+  ///
+  /// In en, this message translates to:
+  /// **'It is too late to cancel in the app. Call the gym if you can\'t come.'**
+  String get cancelTooLate;
+
+  /// No description provided for @cancelLateCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling late costs {fee}.'**
+  String cancelLateCosts(String fee);
+
+  /// No description provided for @notComingCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Not coming costs {fee}.'**
+  String notComingCosts(String fee);
+
+  /// No description provided for @cancelAgreeToFee.
+  ///
+  /// In en, this message translates to:
+  /// **'It is too late to cancel free. Cancelling now costs {fee}, on an invoice due in 7 days.'**
+  String cancelAgreeToFee(String fee);
+
+  /// No description provided for @cancelForFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel for {fee}'**
+  String cancelForFee(String fee);
+
+  /// No description provided for @cancelledForFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled. The invoice for {fee} is in Payments.'**
+  String cancelledForFee(String fee);
+
+  /// No description provided for @deskChargeLateFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge the late cancel fee: {fee}'**
+  String deskChargeLateFee(String fee);
+
+  /// No description provided for @deskChargeLateFeeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is too late for the member to cancel free. They get an invoice for it. Leaving it off is written in the money log.'**
+  String get deskChargeLateFeeHint;
+
+  /// No description provided for @deskLateFeeCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'They get an invoice for {fee}.'**
+  String deskLateFeeCharged(String fee);
+
+  /// No description provided for @deskLateFeeLeftOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The fee of {fee} is left off.'**
+  String deskLateFeeLeftOff(String fee);
+
+  /// No description provided for @deskClassNoShowFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Members marked as not coming are charged up to {fee} about an hour later, unless you mark that they came.'**
+  String deskClassNoShowFee(String fee);
+
+  /// No description provided for @deskSessionNoShowFee.
+  ///
+  /// In en, this message translates to:
+  /// **'They may also be charged a fee for not coming, about an hour later.'**
+  String get deskSessionNoShowFee;
+
+  /// No description provided for @deskInvoiceByItself.
+  ///
+  /// In en, this message translates to:
+  /// **'by itself'**
+  String get deskInvoiceByItself;
 }
 
 class _AppLocalizationsDelegate

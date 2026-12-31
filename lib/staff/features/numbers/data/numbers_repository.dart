@@ -6,6 +6,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
 import '../../../../core/time/clock.dart' show clockProvider;
 import '../../../../core/time/local_date.dart';
+import '../../../core/branch_rules.dart';
 import '../../../core/desk_session.dart';
 import '../domain/desk_numbers.dart';
 
@@ -150,8 +151,5 @@ final numbersProvider = FutureProvider.autoDispose.family<DeskNumbers, NumbersQu
 final insideMinutesProvider = FutureProvider.autoDispose<int?>((ref) async {
   final session = ref.watch(deskSessionProvider);
   if (session is! DeskSignedIn || session.branch == null) return null;
-  final data = dataObject(
-    await ref.watch(apiClientProvider).get(deskPath(session, '/branches/${session.branch!.id}/rules')),
-  );
-  return readResponse(() => data.optional<Map<String, dynamic>>('in_force')?.optional<int>('inside_minutes'));
+  return (await ref.watch(branchRulesProvider(session.branch!.id).future)).insideMinutes;
 });

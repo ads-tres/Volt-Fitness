@@ -251,8 +251,7 @@ final class DeskPaymentsRepository {
   Future<void> textLink(int linkId) => _api.post(_path('/payment-links/$linkId/sms'));
 
   /// The amount as the API reads it: "1000.50".
-  static String amountText(Money amount) =>
-      '${amount.amountMinor ~/ 100}.${(amount.amountMinor % 100).toString().padLeft(2, '0')}';
+  static String amountText(Money amount) => amount.asSent;
 
   /// What was typed, "1,000.50" or "500", as money; null when it isn't an
   /// amount more than zero.

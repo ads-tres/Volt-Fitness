@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/fees/missed_fees.dart';
 import '../../../../core/money/agreed_parts.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/network/api_client.dart';
@@ -84,6 +85,7 @@ DeskTrainingSession deskTrainingSessionFromJson(Map<String, dynamic> json) {
       orElse: () => DeskSessionStatus.unknown,
     ),
     note: note.isEmpty ? null : note,
+    cancelFeeNow: feeFromJson(json, 'cancel_fee_now'),
   );
 }
 
@@ -231,11 +233,20 @@ final class DeskTrainingRepository {
   Future<DeskTrainingSession> answer(int sessionId, {required bool confirm}) =>
       _change(sessionId, confirm ? 'confirm' : 'decline');
 
-  /// Cancels a session and gives it back to the training. The member is told.
-  Future<DeskTrainingSession> cancelSession(int sessionId) => _change(sessionId, 'cancel');
+  /// The session as it is by now, or null when it is gone from the list.
+  Future<DeskTrainingSession?> readAgain(DeskTrainingSession session) async {
+    final day = session.startsAt.date;
+    final sameDay = await sessions(from: day, to: day, memberId: session.memberId);
+    return sameDay.where((each) => each.id == session.id).firstOrNull;
+  }
 
-  Future<DeskTrainingSession> _change(int sessionId, String action) async =>
-      _readSession(await _api.post(_path('/training-sessions/$sessionId/$action')));
+  /// Cancels a session and gives it back to the training. The member is
+  /// told. Too late to be free, they pay the fee only when [chargeFee].
+  Future<DeskTrainingSession> cancelSession(int sessionId, {required bool chargeFee}) =>
+      _change(sessionId, 'cancel', body: {'charge_fee': chargeFee});
+
+  Future<DeskTrainingSession> _change(int sessionId, String action, {Map<String, Object?>? body}) async =>
+      _readSession(await _api.post(_path('/training-sessions/$sessionId/$action'), body: body));
 
   DeskTrainingSession _readSession(Object? response) {
     final data = dataObject(response);

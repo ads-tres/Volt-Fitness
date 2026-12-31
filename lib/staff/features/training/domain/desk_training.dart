@@ -130,6 +130,7 @@ final class DeskTrainingSession {
     required this.minutes,
     required this.status,
     this.note,
+    this.cancelFeeNow,
   });
 
   /// The lengths a session may have, in minutes.
@@ -148,6 +149,10 @@ final class DeskTrainingSession {
   final int minutes;
   final DeskSessionStatus status;
   final String? note;
+
+  /// What cancelling it costs the member now that it is too late to be free
+  /// (ADR 0087), unless the desk leaves it off; null while it is free.
+  final Money? cancelFeeNow;
 
   /// How long from [now] until it starts; negative once it has.
   Duration startsIn(DateTime now) => DateTime.parse(startsAt.iso).difference(now);

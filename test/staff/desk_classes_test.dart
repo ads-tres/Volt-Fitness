@@ -151,7 +151,9 @@ void main() {
     final booked = await sent(() => classes.book(7, 4));
     expect(booked.$1, '/group-classes/7/bookings');
     expect(booked.$2, {'member_id': 4});
-    expect((await sent(() => classes.giveUp(31))).$1, '/class-bookings/31/cancel');
+    final givenUp = await sent(() => classes.giveUp(31, chargeFee: false));
+    expect(givenUp.$1, '/class-bookings/31/cancel');
+    expect(givenUp.$2, {'charge_fee': false});
     final came = await sent(() => classes.mark(31, came: true));
     expect(came.$1, '/class-bookings/31/mark');
     expect(came.$2, {'status': 'attended'});
@@ -247,7 +249,7 @@ void main() {
         ),
       );
       // Giving the place up gives the class back.
-      await classes.giveUp((await classes.read(spinning.id)).placeOf(1)!.id);
+      await classes.giveUp((await classes.read(spinning.id)).placeOf(1)!.id, chargeFee: false);
       expect((await passes.of(1)).single.classesLeftToBook, 1);
     });
 
@@ -255,7 +257,7 @@ void main() {
       final classes = (await desk()).read(deskClassesRepositoryProvider);
       final zumba = await named(classes, 'Zumba');
       expect((zumba.isFull, zumba.waitingList.single.memberName), (true, 'Meron Bekele'));
-      final after = await classes.giveUp(zumba.placeOf(1)!.id);
+      final after = await classes.giveUp(zumba.placeOf(1)!.id, chargeFee: false);
       expect(after.placeOf(1), isNull);
       expect(after.placeOf(4)!.status, DeskPlaceStatus.booked);
       expect((await classes.book(zumba.id, 1)).placeOf(1)!.status, DeskPlaceStatus.waiting);
@@ -269,7 +271,7 @@ void main() {
         classes.mark(zumba.placeOf(1)!.id, came: true),
         refused('group_class', 'Who came can be marked once the class has started.'),
       );
-      await expectLater(classes.giveUp(yoga.placeOf(1)!.id), refused('group_class', 'This class has already started.'));
+      await expectLater(classes.giveUp(yoga.placeOf(1)!.id, chargeFee: false), refused('group_class', 'This class has already started.'));
       await expectLater(
         classes.cancel(yoga.id, reason: 'Late'),
         refused('group_class', 'This class has already started.'),

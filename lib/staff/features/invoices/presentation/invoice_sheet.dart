@@ -121,7 +121,7 @@ class _InvoiceSheet extends ConsumerWidget {
               final day? => dates.date(day),
               null => l10n.deskInvoiceNoDueDate,
             }),
-            row(l10n.issuedOn, [dates.date(invoice.issuedOn), ?invoice.issuedBy].join(' · ')),
+            row(l10n.issuedOn, [dates.date(invoice.issuedOn), invoice.issuedBy ?? l10n.deskInvoiceByItself].join(' · ')),
             if (invoice.branchName case final branch?) row(l10n.invoiceBranch, branch),
             if (invoice.note case final note?) row(l10n.invoiceNote, note),
             if (invoice.repeats) Text(l10n.invoiceRepeating, style: faint),

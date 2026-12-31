@@ -4327,4 +4327,88 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskFewerFeaturesDemo => 'Fewer features (demo)';
+
+  @override
+  String cancelFreeUntil(String day, String time) {
+    return 'Free to cancel until $day, $time.';
+  }
+
+  @override
+  String cancelAfterThatCosts(String fee) {
+    return 'After that it costs $fee.';
+  }
+
+  @override
+  String cancelOnceBookedCosts(String fee) {
+    return 'Once booked, cancelling costs $fee.';
+  }
+
+  @override
+  String get cancelNotOnceBooked =>
+      'Once booked, it can\'t be cancelled in the app.';
+
+  @override
+  String cancelNowCosts(String fee) {
+    return 'Cancelling now costs $fee.';
+  }
+
+  @override
+  String get cancelTooLate =>
+      'It is too late to cancel in the app. Call the gym if you can\'t come.';
+
+  @override
+  String cancelLateCosts(String fee) {
+    return 'Cancelling late costs $fee.';
+  }
+
+  @override
+  String notComingCosts(String fee) {
+    return 'Not coming costs $fee.';
+  }
+
+  @override
+  String cancelAgreeToFee(String fee) {
+    return 'It is too late to cancel free. Cancelling now costs $fee, on an invoice due in 7 days.';
+  }
+
+  @override
+  String cancelForFee(String fee) {
+    return 'Cancel for $fee';
+  }
+
+  @override
+  String cancelledForFee(String fee) {
+    return 'Cancelled. The invoice for $fee is in Payments.';
+  }
+
+  @override
+  String deskChargeLateFee(String fee) {
+    return 'Charge the late cancel fee: $fee';
+  }
+
+  @override
+  String get deskChargeLateFeeHint =>
+      'It is too late for the member to cancel free. They get an invoice for it. Leaving it off is written in the money log.';
+
+  @override
+  String deskLateFeeCharged(String fee) {
+    return 'They get an invoice for $fee.';
+  }
+
+  @override
+  String deskLateFeeLeftOff(String fee) {
+    return 'The fee of $fee is left off.';
+  }
+
+  @override
+  String deskClassNoShowFee(String fee) {
+    return 'Members marked as not coming are charged up to $fee about an hour later, unless you mark that they came.';
+  }
+
+  @override
+  String get deskSessionNoShowFee =>
+      'They may also be charged a fee for not coming, about an hour later.';
+
+  @override
+  String get deskInvoiceByItself => 'by itself';
 }

@@ -12,10 +12,14 @@ import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
+import '../../../core/fees/cancel_terms.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/money/money.dart';
+import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../home/data/dashboard_repository.dart';
+import '../../payments/data/billing_repository.dart';
 import '../data/classes_repository.dart';
 import '../domain/classes.dart';
 import 'classes_section.dart';
@@ -129,7 +133,9 @@ class _ClassCardState extends ConsumerState<ClassCard> {
     unawaited(ref.read(dashboardProvider.notifier).refresh());
   }
 
-  Future<void> _run(Future<String> Function(AppLocalizations l10n) action) async {
+  /// Runs [action] and says what it answers, or why it failed. A fee to
+  /// agree to first is left to the caller.
+  Future<Failure?> _run(Future<String> Function(AppLocalizations l10n) action) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
@@ -137,7 +143,9 @@ class _ClassCardState extends ConsumerState<ClassCard> {
       final message = await action(l10n);
       _refresh();
       messenger.showSnackBar(SnackBar(content: Text(message)));
+      return null;
     } on Failure catch (failure) {
+      if (asksForFee(failure)) return failure;
       // What the rules refuse comes in the API's own words, such as "This
       // member has another class then." or "Call the gym."
       final message = switch (failure) {
@@ -147,6 +155,7 @@ class _ClassCardState extends ConsumerState<ClassCard> {
       };
       messenger.showSnackBar(SnackBar(content: Text(message)));
       if (failure is ValidationFailure) _refresh();
+      return failure;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -157,28 +166,69 @@ class _ClassCardState extends ConsumerState<ClassCard> {
     return booking.status == ClassBookingStatus.waiting ? l10n.classWaiting : l10n.classBooked;
   });
 
-  Future<void> _cancel(MyPlace place) async {
+  /// Gives the place up, for [fee] when it is too late to be free. When it
+  /// got too late, or the fee changed, while the member looked, they are
+  /// asked again with what it costs now.
+  Future<void> _cancel(MyPlace place, Money? fee) async {
     final l10n = context.l10n;
     final waiting = place.status == ClassBookingStatus.waiting;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(waiting ? l10n.classLeaveTitle : l10n.classGiveUpTitle),
-        content: Text('${widget.groupClass.name}\n${classWhen(l10n, ref.read(dateTextProvider), widget.groupClass)}'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.sessionKeep)),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(waiting ? l10n.classLeaveWaitlist : l10n.classGiveUp),
-          ),
-        ],
-      ),
+    final confirmed = await askToCancelBooked(
+      context,
+      title: waiting ? l10n.classLeaveTitle : l10n.classGiveUpTitle,
+      what: '${widget.groupClass.name}\n${classWhen(l10n, ref.read(dateTextProvider), widget.groupClass)}',
+      confirmLabel: waiting ? l10n.classLeaveWaitlist : l10n.classGiveUp,
+      fee: fee,
     );
-    if (confirmed != true || !mounted) return;
-    await _run((l10n) async {
-      await ref.read(classesRepositoryProvider).cancel(place.bookingId);
-      return waiting ? l10n.classLeftWaitlist : l10n.classGivenUp;
+    if (!confirmed || !mounted) return;
+    final failure = await _run((l10n) async {
+      await ref.read(classesRepositoryProvider).cancel(place.bookingId, fee: fee);
+      if (fee == null) return waiting ? l10n.classLeftWaitlist : l10n.classGivenUp;
+      // The fee is an invoice, in Payments.
+      ref.invalidate(memberInvoicesProvider);
+      return l10n.cancelledForFee(fee.format(ref.read(dateTextProvider).languageCode));
     });
+    if (!asksForFee(failure) || !mounted) return;
+    final now = await _loadBooking(place);
+    if (!mounted) return;
+    if (now?.cancelFeeNow case final fee?) return _cancel(place, fee);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(refusalMessage(l10n, failure!))));
+  }
+
+  /// The place as it is by now, or null when it can't be loaded.
+  Future<ClassBooking?> _loadBooking(MyPlace place) async {
+    setState(() => _busy = true);
+    _refresh();
+    try {
+      final bookings = await ref.read(classBookingsProvider.future);
+      return bookings.where((booking) => booking.id == place.bookingId).firstOrNull;
+    } on Failure {
+      return null;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Until when it can be given up free, and what it costs later; null when
+  /// there is nothing to say.
+  String? _terms(AppLocalizations l10n, DateText dates, ClassBooking? booking) {
+    final groupClass = widget.groupClass;
+    final now = ref.read(serverClockProvider).now();
+    if (groupClass.hasStarted(now)) return null;
+    if (groupClass.myPlace?.status == ClassBookingStatus.booked) {
+      if (booking == null) return null;
+      final terms = CancelTerms(l10n, dates, booking.fees);
+      if (!booking.canCancel) return terms.tooLate(booking.cancelFeeNow);
+      return switch (groupClass.cancelUntil) {
+        final until? => terms.freeUntil(until),
+        null => null,
+      };
+    }
+    final waits = groupClass.myPlace != null;
+    if (groupClass.cancelUntil == null || !(waits || groupClass.canBook)) return null;
+    final terms = CancelTerms(l10n, dates, groupClass.fees);
+    if (groupClass.isFreeToCancel(now)) return terms.freeUntil(groupClass.cancelUntil!);
+    // A place that comes from the waiting list this late costs nothing.
+    return waits || groupClass.isFull ? null : terms.onceBooked();
   }
 
   @override
@@ -189,13 +239,23 @@ class _ClassCardState extends ConsumerState<ClassCard> {
     final dates = ref.watch(dateTextProvider);
     final groupClass = widget.groupClass;
     final place = groupClass.myPlace;
-    // The timetable doesn't say whether a place can still be given up; the
-    // member's bookings do.
-    final canCancel =
-        place != null &&
-        (ref.watch(classBookingsProvider).value ?? const <ClassBooking>[]).any(
-          (booking) => booking.id == place.bookingId && booking.canCancel,
-        );
+    // The timetable doesn't say whether a place can still be given up, or
+    // for how much; the member's bookings do.
+    final booking = place == null
+        ? null
+        : ref.watch(classBookingsProvider).value?.where((booking) => booking.id == place.bookingId).firstOrNull;
+    final canCancel = booking != null && (booking.canCancel || booking.cancelFeeNow != null);
+    final terms = switch (_terms(l10n, dates, booking)) {
+      final text? => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          text,
+          key: const Key('cancel-terms'),
+          style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+        ),
+      ),
+      null => null,
+    };
     final booked = place?.status == ClassBookingStatus.booked;
 
     return AppCard(
@@ -268,6 +328,7 @@ class _ClassCardState extends ConsumerState<ClassCard> {
                 ),
               ],
             ),
+            ?terms,
             if (canCancel)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
@@ -277,7 +338,7 @@ class _ClassCardState extends ConsumerState<ClassCard> {
                         child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                       )
                     : TextButton(
-                        onPressed: () => unawaited(_cancel(place)),
+                        onPressed: () => unawaited(_cancel(place, booking.cancelFeeNow)),
                         child: Text(booked ? l10n.classGiveUp : l10n.classLeaveWaitlist),
                       ),
               ),
@@ -286,6 +347,7 @@ class _ClassCardState extends ConsumerState<ClassCard> {
               const SizedBox(height: 6),
               Text(l10n.classUsesPass(pass), style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
             ],
+            ?terms,
             const SizedBox(height: 12),
             PrimaryButton(
               label: groupClass.isFull ? l10n.classJoinWaitlist : l10n.classBook,

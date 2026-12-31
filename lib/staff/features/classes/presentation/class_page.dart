@@ -14,6 +14,8 @@ import '../../../../core/time/clock.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/branch_rules.dart';
+import '../../../core/cancel_booked.dart';
 import '../../../core/cancel_with_reason.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
@@ -89,30 +91,32 @@ class _ClassPageState extends ConsumerState<ClassPage> {
     );
   }
 
-  Future<void> _giveUp(DeskPlace place) async {
+  Future<void> _giveUp(DeskPlace shown) async {
     final l10n = context.l10n;
+    var place = shown;
     final waiting = place.status == DeskPlaceStatus.waiting;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(
-          waiting ? l10n.deskClassTakeOffTitle(place.memberName) : l10n.deskClassGiveUpTitle(place.memberName),
-        ),
-        content: Text(waiting ? l10n.deskClassTakeOffBody : l10n.deskClassGiveUpBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.deskKeepMembership)),
-          FilledButton(
-            key: const Key('confirm-give-up'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(waiting ? l10n.deskClassTakeOffList : l10n.deskClassGiveUp),
-          ),
-        ],
-      ),
+    if (!waiting) {
+      // It may have got too late to be free since the page loaded.
+      final read = await _change(place.id, (notifier) => notifier.reload());
+      if (read == null || !mounted) return;
+      final now = read.places.where((each) => each.id == place.id).firstOrNull;
+      if (now == null) return _say(l10n.deskClassGivenUp(place.memberName));
+      if (read.hasStarted(ref.read(serverClockProvider).now())) return;
+      place = now;
+    }
+    final fee = place.cancelFeeNow;
+    final charge = await askToCancelForMember(
+      context,
+      title: waiting ? l10n.deskClassTakeOffTitle(place.memberName) : l10n.deskClassGiveUpTitle(place.memberName),
+      body: waiting ? l10n.deskClassTakeOffBody : l10n.deskClassGiveUpBody,
+      keepLabel: l10n.deskKeepMembership,
+      confirmLabel: waiting ? l10n.deskClassTakeOffList : l10n.deskClassGiveUp,
+      confirmKey: const Key('confirm-give-up'),
+      fee: fee,
     );
-    if (!(sure ?? false) || !mounted) return;
+    if (charge == null || !mounted) return;
     final before = ref.read(deskClassProvider(widget.classId)).value?.waitingList ?? const [];
-    final changed = await _change(place.id, (notifier) => notifier.giveUp(place.id));
+    final changed = await _change(place.id, (notifier) => notifier.giveUp(place.id, chargeFee: charge));
     if (changed == null || !mounted) return;
     // Whoever waited and now has a place got this one.
     final next = [
@@ -120,11 +124,14 @@ class _ClassPageState extends ConsumerState<ClassPage> {
         if (waited.id != place.id && changed.placeOf(waited.memberId)?.status == DeskPlaceStatus.booked) waited,
     ].firstOrNull;
     _say(
-      waiting
-          ? l10n.deskClassTakenOff(place.memberName)
-          : next == null
-          ? l10n.deskClassGivenUp(place.memberName)
-          : l10n.deskClassPassedOn(place.memberName, next.memberName),
+      [
+        waiting
+            ? l10n.deskClassTakenOff(place.memberName)
+            : next == null
+            ? l10n.deskClassGivenUp(place.memberName)
+            : l10n.deskClassPassedOn(place.memberName, next.memberName),
+        if (fee != null) lateFeeSaid(l10n, fee, charged: charge),
+      ].join(' '),
     );
   }
 
@@ -181,6 +188,9 @@ class _ClassPageState extends ConsumerState<ClassPage> {
     final taken = groupClass.taken;
     final waitingList = groupClass.waitingList;
     final notMarked = groupClass.count(DeskPlaceStatus.booked);
+    final noShowFee = groupClass.branchId == null || !mayRun || !started || taken.isEmpty
+        ? null
+        : ref.watch(branchRulesProvider(groupClass.branchId!)).value?.classNoShowFee;
     return [
       Text(
         l10n.sessionWhen(
@@ -253,6 +263,15 @@ class _ClassPageState extends ConsumerState<ClassPage> {
             key: const Key('mark-rest'),
             onPressed: _busy == null ? () => _change(0, (notifier) => notifier.markRestNoShow()) : null,
             child: Text(l10n.deskClassMarkRest),
+          ),
+        ),
+      if (noShowFee != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(
+            l10n.deskClassNoShowFee(noShowFee.format(l10n.localeName)),
+            key: const Key('no-show-fee'),
+            style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
           ),
         ),
       if (waitingList.isNotEmpty) ...[

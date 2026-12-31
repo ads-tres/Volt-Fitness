@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/money/money.dart';
 import 'package:gym_mobile/core/time/local_date.dart';
 import 'package:gym_mobile/features/classes/data/classes_json.dart';
 import 'package:gym_mobile/features/classes/data/classes_repository.dart';
@@ -88,6 +89,43 @@ void main() {
     expect(booking('attended').isComing, isFalse);
     expect(booking('no_show').status, ClassBookingStatus.noShow);
     expect(booking('moved').status, ClassBookingStatus.unknown);
+  });
+
+  test('reads until when a place is free to give up, and what it costs later', () {
+    Map<String, Object?> money(int minor) => {'amount_minor': minor, 'currency': 'ETB', 'formatted': '…'};
+    final booking = classBookingFromJson({
+      'id': 801,
+      'status': 'booked',
+      'can_cancel': false,
+      'late_cancel_fee': money(5000),
+      'no_show_fee': money(10000),
+      'cancel_fee_now': money(5000),
+      'class': classOf(extra: {'cancel_until': '2026-12-22T16:00:00+03:00'}),
+    });
+    expect(booking.fees, (lateCancel: const Money(5000, 'ETB'), noShow: const Money(10000, 'ETB')));
+    expect(booking.cancelFeeNow, const Money(5000, 'ETB'));
+    final groupClass = booking.groupClass!;
+    expect(groupClass.cancelUntil?.hour, 16);
+    // Free at the very minute, whatever the phone's time zone.
+    expect(groupClass.isFreeToCancel(DateTime.utc(2026, 12, 22, 13)), isTrue);
+    expect(groupClass.isFreeToCancel(DateTime.utc(2026, 12, 22, 13, 1)), isFalse);
+    expect(groupClass.hasStarted(DateTime.utc(2026, 12, 22, 14, 59)), isFalse);
+    expect(groupClass.hasStarted(DateTime.utc(2026, 12, 22, 15)), isTrue);
+  });
+
+  test('giving a place up sends the fee the member agreed to, and only then', () async {
+    final adapter = StubAdapter(
+      (_) => jsonResponse(200, {
+        'data': {'id': 801, 'status': 'cancelled', 'class': classOf()},
+      }),
+    );
+    final container = await containerWithAdapter(adapter, signedInAs: memberOf([boleGym]));
+    final classes = container.read(classesRepositoryProvider);
+    await classes.cancel('801');
+    expect(adapter.requests.last.path, endsWith('/class-bookings/801/cancel'));
+    expect(adapter.requests.last.data, isNull);
+    await classes.cancel('801', fee: const Money(5000, 'ETB'));
+    expect(adapter.requests.last.data, {'fee': '50.00'});
   });
 
   test('a visit pack says how many visits booked classes hold', () {

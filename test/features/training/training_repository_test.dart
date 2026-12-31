@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/money/money.dart';
 import 'package:gym_mobile/core/time/local_date.dart';
 import 'package:gym_mobile/features/notifications/presentation/notification_routes.dart';
 import 'package:gym_mobile/features/training/data/training_json.dart';
@@ -125,7 +126,7 @@ void main() {
     final trainings = await repository.trainings();
     final times = await repository.freeTimes('601', date: const LocalDate(2026, 12, 24), minutes: 60);
     await repository.askForSession('601', startsAt: times.first, minutes: 60);
-    await repository.cancelSession('904');
+    await repository.cancelSession('904', fee: const Money(15000, 'ETB'));
     final paying = await repository.pay('601');
     final shop = await repository.shop();
     final buying = await repository.buy('42', branchId: '1', trainerId: '31');
@@ -139,6 +140,7 @@ void main() {
       'GET /me/gyms/bole-iron-gym/training-packages?',
       'POST /me/gyms/bole-iron-gym/training-packages/42/purchase?',
     ]);
+    expect(adapter.requests[3].data, {'fee': '150.00'});
     // The time goes back as the API gave it, offset and all.
     expect(adapter.requests[2].data, {'starts_at': '2026-12-24T07:00:00+03:00', 'minutes': 60});
     expect(adapter.requests[6].data, {'branch_id': 1, 'trainer_staff_id': 31});

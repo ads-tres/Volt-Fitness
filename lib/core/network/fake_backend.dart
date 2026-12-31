@@ -94,6 +94,64 @@ final class FakeBackend implements HttpClientAdapter {
   /// invited with the code alone.
   static const noJoinPagePhone = '+251980808080';
 
+  /// At Bole Iron Gym as it would be with fees for cancelling late and not
+  /// coming (ADR 0087). Booked into a Yoga class that starts within the hour
+  /// and into tomorrow's; trains with Dawit in 5 hours and in 2 days; and
+  /// didn't come to a class 3 days ago, which cost them [lateFees]' amount.
+  static const lateFeesPhone = '+251990909090';
+
+  /// [lateFeesPhone]'s gym's fees in minor units, by the API's names; tests
+  /// change them while the app is open.
+  final lateFees = {
+    'class_late_cancel': 5000,
+    'class_no_show': 10000,
+    'session_late_cancel': 15000,
+    'session_no_show': 25000,
+  };
+
+  Map<String, Object?>? _fee(String phone, String name) => switch (phone == lateFeesPhone ? lateFees[name] ?? 0 : 0) {
+    0 => null,
+    final minor => _money(minor),
+  };
+
+  /// `late_cancel_fee` and `no_show_fee` of a `class` or a `session`.
+  Map<String, Object?> _feesJson(String phone, String kind) => {
+    'late_cancel_fee': _fee(phone, '${kind}_late_cancel'),
+    'no_show_fee': _fee(phone, '${kind}_no_show'),
+  };
+
+  /// Why a late cancel can't go through as asked: the member hasn't agreed
+  /// to what it costs. Null when they have, as [request]'s `fee`.
+  ResponseBody? _feeRefusal(_Request request, Map<String, Object?> fee) {
+    final minor = fee['amount_minor']! as int;
+    final text = '${minor ~/ 100}.${(minor % 100).toString().padLeft(2, '0')}';
+    if (request.body['fee'] == text) return null;
+    final reason = 'It is too late to cancel free. Cancelling now costs $text ETB.';
+    return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'fee': [reason]});
+  }
+
+  /// The invoice a late cancel costs, due in 7 days.
+  void _chargeLateCancel(String phone, String gym, Map<String, Object?> branch, String what, Map<String, Object?> fee) {
+    final invoices = _invoicesFor(phone, gym);
+    final number = invoices.fold(0, (most, invoice) => max(most, int.parse(invoice.number.split('-').last))) + 1;
+    invoices.insert(
+      0,
+      _Invoice(
+        id: 300 + number,
+        number: 'INV-$number',
+        issuedOn: _today,
+        dueOn: _today.add(const Duration(days: 7)),
+        branch: branch,
+        lines: [('Late cancel: $what', 1, fee['amount_minor']! as int)],
+      ),
+    );
+  }
+
+  /// "Yoga, 14 Oct 10:00".
+  static String _bookedText(String what, DateTime at) =>
+      '$what, ${at.day} ${_monthNames[at.month - 1]} ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+  static const _monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
   /// A promo code: 10% off Monthly and Quarterly, not Annual. [usedCode]
   /// is one the member has used; any other code doesn't exist.
   static const promoCode = 'NEWYEAR';
@@ -262,7 +320,7 @@ final class FakeBackend implements HttpClientAdapter {
       ('GET', '/training') => _inGym(
         request,
         (phone, gym) => _json(200, {
-          'data': [for (final training in _trainingsFor(phone, gym)) training.toJson(this)],
+          'data': [for (final training in _trainingsFor(phone, gym)) training.toJson(this, phone)],
         }),
       ),
       ('GET', '/training-packages') => _inGym(request, (phone, gym) => _trainingShop(request, phone, gym)),
@@ -274,7 +332,7 @@ final class FakeBackend implements HttpClientAdapter {
         final training = _trainingOf(phone, gym, _oneTraining.firstMatch(path)!.group(1)!);
         return training == null
             ? _error(404, 'NOT_FOUND', 'Not found.', request)
-            : _json(200, {'data': training.toJson(this, withSessions: true)});
+            : _json(200, {'data': training.toJson(this, phone, withSessions: true)});
       }),
       ('GET', final path) when _freeTimes.hasMatch(path) => _inGym(
         request,
@@ -1001,9 +1059,21 @@ final class FakeBackend implements HttpClientAdapter {
 
   /// [invoicesPhone]'s invoices at its first gym; nobody else has any.
   List<_Invoice> _invoicesFor(String phone, String gym) => _invoices.putIfAbsent(_key(phone, gym), () {
-    if (phone != invoicesPhone || gym != _boleIronGym['id']) return [];
+    if ((phone != invoicesPhone && phone != lateFeesPhone) || gym != _boleIronGym['id']) return [];
     DateTime day(int offset) => _today.add(Duration(days: offset));
     final branch = _branchesOf(gym).first;
+    if (phone == lateFeesPhone) {
+      return [
+        _Invoice(
+          id: 315,
+          number: 'INV-15',
+          issuedOn: day(-3),
+          dueOn: day(4),
+          branch: branch,
+          lines: [("Didn't come: ${_bookedText('Spinning', day(-3).add(const Duration(hours: 18)))}", 1, lateFees['class_no_show']!)],
+        ),
+      ];
+    }
     return [
       _Invoice(
         id: 312,
@@ -1115,11 +1185,33 @@ final class FakeBackend implements HttpClientAdapter {
   /// [trainingPhone]'s training with Dawit at Bole, and an older one used up;
   /// [partsPhone]'s, paid in parts.
   List<_Training> _trainingsFor(String phone, String gym) => _trainings.putIfAbsent(_key(phone, gym), () {
-    if ((phone != trainingPhone && phone != partsPhone) || gym != _boleIronGym['id']) return [];
+    if (!const {trainingPhone, partsPhone, lateFeesPhone}.contains(phone) || gym != _boleIronGym['id']) return [];
     final today = DateTime(_today.year, _today.month, _today.day);
     DateTime day(int offset) => today.add(Duration(days: offset));
     _TrainingSession session(int id, int pack, int offset, int hour, String status, {bool inApp = false}) =>
         _TrainingSession(id, pack, day(offset), hour, 0, 60, status, inApp: inApp);
+    if (phone == lateFeesPhone) {
+      // On the hour, 5 hours from now or a little more.
+      final soon = _gymNowMinute.add(const Duration(hours: 5, minutes: 59));
+      return [
+        _Training(
+          id: 608,
+          package: {'id': 42, 'name': '10 sessions'},
+          trainer: _dawit,
+          branch: _boleBranch,
+          startsOn: day(-10),
+          endsOn: day(50),
+          count: 10,
+          priceMinor: 450000,
+          paidMinor: 450000,
+          sessions: [
+            session(922, 608, 2, 18, 'booked'),
+            _TrainingSession(921, 608, DateTime(soon.year, soon.month, soon.day), soon.hour, 0, 60, 'booked'),
+            session(920, 608, -4, 18, 'done'),
+          ],
+        ),
+      ];
+    }
     if (phone == partsPhone) {
       return [
         _Training(
@@ -1238,20 +1330,29 @@ final class FakeBackend implements HttpClientAdapter {
       inApp: true,
     );
     training.sessions.insert(0, session);
-    return _json(201, {'data': session.toJson(this)});
+    return _json(201, {'data': session.toJson(this, phone)});
   }
 
   ResponseBody _cancelTrainingSession(_Request request, String phone, String gym, String id) {
-    final session = [
-      for (final training in _trainingsFor(phone, gym)) ...training.sessions,
-    ].where((session) => '${session.id}' == id).firstOrNull;
-    if (session == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
-    if (!session.canCancel(_gymNow)) {
-      final reason = session.isComing ? 'It is less than 12 hours away. Call the gym.' : 'This session is not booked.';
+    final training = _trainingsFor(
+      phone,
+      gym,
+    ).where((training) => training.sessions.any((session) => '${session.id}' == id)).firstOrNull;
+    final session = training?.sessions.firstWhere((session) => '${session.id}' == id);
+    if (training == null || session == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
+    final fee = session.feeNow(this, phone);
+    if (fee != null) {
+      if (_feeRefusal(request, fee) case final refusal?) return refusal;
+      final what = _bookedText('Training with ${training.trainer['name']}', session.startsAt);
+      _chargeLateCancel(phone, gym, training.branch, what, fee);
+    } else if (!session.canCancel(_gymNow)) {
+      final reason = session.isComing
+          ? 'A session can be cancelled in the app up to 12 hours before. Call the gym.'
+          : 'This session is not booked.';
       return _error(422, 'VALIDATION_FAILED', reason, request, errors: {'training_session': [reason]});
     }
     session.status = 'cancelled';
-    return _json(200, {'data': session.toJson(this)});
+    return _json(200, {'data': session.toJson(this, phone)});
   }
 
   ResponseBody _payTrainingOwed(_Request request, String phone, String gym, String id) {
@@ -1421,10 +1522,12 @@ final class FakeBackend implements HttpClientAdapter {
     return DateTime(now.year, now.month, now.day, now.hour, now.minute);
   }
 
-  /// [classesPhone]'s timetable at Bole Iron Gym, and [fewFeaturesPhone]'s;
-  /// empty for anyone else.
+  /// [classesPhone]'s timetable at Bole Iron Gym, [fewFeaturesPhone]'s and
+  /// [lateFeesPhone]'s; empty for anyone else.
   _Timetable _timetableFor(String phone, String gym) => _timetables.putIfAbsent(_key(phone, gym), () {
-    if ((phone != classesPhone && phone != fewFeaturesPhone) || gym != _boleIronGym['id']) return _Timetable([], []);
+    if (!const {classesPhone, fewFeaturesPhone, lateFeesPhone}.contains(phone) || gym != _boleIronGym['id']) {
+      return _Timetable(this, phone, [], []);
+    }
     final today = DateTime(_today.year, _today.month, _today.day);
     DateTime day(int offset) => today.add(Duration(days: offset));
     const yoga = {'id': 1, 'name': 'Yoga', 'description': 'Stretch and breathe, for every level. Bring a mat.'};
@@ -1528,7 +1631,33 @@ final class FakeBackend implements HttpClientAdapter {
       ),
     ];
     _GroupClass byId(int id) => classes.firstWhere((groupClass) => groupClass.id == id);
-    return _Timetable(classes, [
+    if (phone == lateFeesPhone) {
+      // Two classes too late to give up free: one booked, starting at the
+      // next half hour that is 30 minutes away or more, and one an hour
+      // after it.
+      final now = _gymNowMinute;
+      final soon = now.add(Duration(minutes: 30 + (30 - now.minute % 30) % 30));
+      _GroupClass at(int id, Map<String, Object?> type, DateTime start) => _GroupClass(
+        id,
+        type,
+        DateTime(start.year, start.month, start.day),
+        start.hour,
+        start.minute,
+        45,
+        branch: _boleBranch,
+        room: 'Studio 2',
+        capacity: 15,
+        others: 6,
+        trainer: 'Hana Girma',
+      );
+      classes.addAll([at(708, yoga, soon), at(709, zumba, soon.add(const Duration(hours: 1)))]);
+      return _Timetable(this, phone, classes, [
+        _ClassBooking(799, byId(690), 'no_show'),
+        _ClassBooking(801, byId(701), 'booked'),
+        _ClassBooking(808, byId(708), 'booked'),
+      ]);
+    }
+    return _Timetable(this, phone, classes, [
       _ClassBooking(799, byId(690), 'attended'),
       _ClassBooking(801, byId(701), 'booked'),
       _ClassBooking(802, byId(702), 'waiting'),
@@ -1570,13 +1699,19 @@ final class FakeBackend implements HttpClientAdapter {
     return _json(201, {'data': timetable.bookingJson(booking, _gymNowMinute)});
   }
 
-  /// A booked place up to 2 hours before, a waiting one until it starts. A
+  /// A booked place up to 2 hours before, or later for the gym's fee; a
+  /// waiting one until it starts. A
   /// freed place goes to the first member waiting.
   ResponseBody _giveUpPlace(_Request request, String phone, String gym, String id) {
     final timetable = _timetableFor(phone, gym);
     final booking = timetable.bookings.where((booking) => '${booking.id}' == id).firstOrNull;
     if (booking == null) return _error(404, 'NOT_FOUND', 'Not found.', request);
-    if (!booking.canCancel(_gymNowMinute)) {
+    final fee = timetable.feeNow(booking, _gymNowMinute);
+    if (fee != null) {
+      if (_feeRefusal(request, fee) case final refusal?) return refusal;
+      final what = _bookedText('${booking.groupClass.type['name']}', booking.groupClass.startsAt);
+      _chargeLateCancel(phone, gym, booking.groupClass.branch, what, fee);
+    } else if (!booking.canCancel(_gymNowMinute)) {
       final reason = booking.isComing
           ? 'A class can be cancelled in the app up to 2 hours before. Call the gym.'
           : "This place isn't booked.";
@@ -2275,7 +2410,7 @@ final class FakeBackend implements HttpClientAdapter {
               at(0, 7, 0),
               data: {'group_class_id': '701'},
             ),
-          if (_invoicesFor(phone, gym).isNotEmpty) ...[
+          if (phone == invoicesPhone && _invoicesFor(phone, gym).isNotEmpty) ...[
             _notification(
               'invoice_raised',
               'New invoice INV-12',
@@ -3035,7 +3170,7 @@ final class _Training {
     _ => 'active',
   };
 
-  Map<String, Object?> toJson(FakeBackend backend, {bool withSessions = false}) {
+  Map<String, Object?> toJson(FakeBackend backend, String phone, {bool withSessions = false}) {
     final now = backend._gymNow;
     return {
       'id': id,
@@ -3047,11 +3182,12 @@ final class _Training {
       'ends_on': FakeBackend._iso(endsOn),
       'sessions': {'count': count, 'used': used, 'booked': booked, 'left_to_book': leftToBook},
       'session_lengths': _TrainingSession.lengths,
+      ...backend._feesJson(phone, 'session'),
       'price': FakeBackend._money(priceMinor),
       'amount_paid': FakeBackend._money(paidMinor),
       'balance_due': FakeBackend._money(balanceMinor),
       ...backend._partsJson(parts, balanceMinor),
-      if (withSessions) 'session_list': [for (final session in sessions) session.toJson(backend)],
+      if (withSessions) 'session_list': [for (final session in sessions) session.toJson(backend, phone)],
     };
   }
 }
@@ -3083,6 +3219,17 @@ final class _TrainingSession {
 
   DateTime get startsAt => DateTime(day.year, day.month, day.day, startMinute ~/ 60, startMinute % 60);
 
+  /// The last moment a booked one can be cancelled free.
+  DateTime get cancelUntil => startsAt.subtract(const Duration(hours: 12));
+
+  /// What cancelling it costs now, or null when it is free or too late.
+  Map<String, Object?>? feeNow(FakeBackend backend, String phone) {
+    final now = backend._gymNowMinute;
+    return status == 'booked' && startsAt.isAfter(now) && now.isAfter(cancelUntil)
+        ? backend._fee(phone, 'session_late_cancel')
+        : null;
+  }
+
   /// One asked for any time; a booked one up to 12 hours before.
   bool canCancel(DateTime gymNow) =>
       status == 'requested' ||
@@ -3090,7 +3237,7 @@ final class _TrainingSession {
           startsAt.difference(DateTime(gymNow.year, gymNow.month, gymNow.day, gymNow.hour, gymNow.minute)) >=
               const Duration(hours: 12));
 
-  Map<String, Object?> toJson(FakeBackend backend) => {
+  Map<String, Object?> toJson(FakeBackend backend, String phone) => {
     'id': id,
     'training_pack_id': trainingId,
     'starts_at': FakeBackend._gymIso(day, startMinute ~/ 60, startMinute % 60),
@@ -3098,6 +3245,9 @@ final class _TrainingSession {
     'status': status,
     'asked_for_in_the_app': inApp,
     'can_cancel': canCancel(backend._gymNow),
+    'cancel_until': FakeBackend._gymIso(cancelUntil, cancelUntil.hour, cancelUntil.minute),
+    ...backend._feesJson(phone, 'session'),
+    'cancel_fee_now': feeNow(backend, phone),
   };
 }
 
@@ -3138,12 +3288,16 @@ final class _GroupClass {
 
   DateTime get endsAt => startsAt.add(Duration(minutes: minutes));
 
+  /// The last moment a booked place can be given up free.
+  DateTime get cancelUntil => startsAt.subtract(const Duration(hours: 2));
+
   Map<String, Object?> toJson() => {
     'id': id,
     'class_type': type,
     'branch': {'id': branch['id'], 'name': branch['name']},
     'trainer': trainer,
     'starts_at': FakeBackend._gymIso(day, startsAt.hour, startsAt.minute),
+    'cancel_until': FakeBackend._gymIso(cancelUntil, cancelUntil.hour, cancelUntil.minute),
     'minutes': minutes,
     'room': room,
     'capacity': capacity,
@@ -3172,8 +3326,10 @@ final class _ClassBooking {
 }
 
 final class _Timetable {
-  _Timetable(this.classes, this.bookings);
+  _Timetable(this._backend, this._phone, this.classes, this.bookings);
 
+  final FakeBackend _backend;
+  final String _phone;
   final List<_GroupClass> classes;
 
   /// The member's places, oldest first.
@@ -3192,6 +3348,14 @@ final class _Timetable {
       )
       .length;
 
+  /// What giving the place up costs now, or null when it is free or too late.
+  Map<String, Object?>? feeNow(_ClassBooking booking, DateTime gymNow) =>
+      booking.status == 'booked' &&
+          booking.groupClass.startsAt.isAfter(gymNow) &&
+          gymNow.isAfter(booking.groupClass.cancelUntil)
+      ? _backend._fee(_phone, 'class_late_cancel')
+      : null;
+
   Map<String, Object?> describe(_GroupClass groupClass) {
     final mine = placeIn(groupClass);
     final canBook = mine == null && groupClass.refusal == null;
@@ -3200,6 +3364,7 @@ final class _Timetable {
       'places_left': placesLeft(groupClass),
       'waiting': groupClass.othersWaiting + (mine?.status == 'waiting' ? 1 : 0),
       'my_booking': mine == null ? null : {'id': mine.id, 'status': mine.status, 'booked_with': mine.bookedWith},
+      ..._backend._feesJson(_phone, 'class'),
       'can_book': canBook,
       'why_not': mine == null ? groupClass.refusal : null,
       'books_with': canBook
@@ -3216,6 +3381,8 @@ final class _Timetable {
     'status': booking.status,
     'booked_with': booking.bookedWith,
     'can_cancel': booking.canCancel(gymNow),
+    ..._backend._feesJson(_phone, 'class'),
+    'cancel_fee_now': feeNow(booking, gymNow),
     'class': booking.groupClass.toJson(),
   };
 }

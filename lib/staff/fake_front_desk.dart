@@ -92,6 +92,58 @@ final class FakeFrontDesk implements HttpClientAdapter {
   int checkInAgainMinutes = 5;
   int insideMinutes = 90;
 
+  /// The fees for cancelling late and not coming, at every branch, in minor
+  /// units by the API's names (ADR 0087): free up to 2 hours before a class
+  /// and 12 before a session. No-shows aren't charged here, which takes an
+  /// hour.
+  final lateFees = {
+    'class_late_cancel_fee': 5000,
+    'class_no_show_fee': 10000,
+    'session_late_cancel_fee': 15000,
+    'session_no_show_fee': 25000,
+  };
+
+  /// Late fees staff left off, as the money log would say.
+  final feesLeftOff = <String>[];
+
+  /// What cancelling something booked for [startsAt] costs now, or null. A
+  /// gym without invoices has no fees.
+  int? _lateFee(String name, DateTime startsAt, {required int freeHours}) {
+    final now = _now();
+    final late = startsAt.isAfter(now) && now.isAfter(startsAt.subtract(Duration(hours: freeHours)));
+    final minor = lateFees[name] ?? 0;
+    return late && minor > 0 && _features['invoices'] == 'included' ? minor : null;
+  }
+
+  int? _placeFee(_FakeClass groupClass, _FakePlace place) => place.status == 'booked'
+      ? _lateFee('class_late_cancel_fee', groupClass.startsAt, freeHours: 2)
+      : null;
+
+  int? _sessionFee(_FakeSession session) => session.status == 'booked'
+      ? _lateFee('session_late_cancel_fee', session.startsAt, freeHours: 12)
+      : null;
+
+  /// Charges the member the fee, or leaves it off when staff said so.
+  void _chargeLateCancel(RequestOptions options, int memberId, String what, int minor) {
+    if ((options.data as Map?)?['charge_fee'] == false) {
+      feesLeftOff.add('$what: $minor');
+      return;
+    }
+    final number = _invoices.map((invoice) => invoice.number).fold(0, (most, each) => each > most ? each : most) + 1;
+    _otherDues.add(
+      _FakeInvoice(
+        id: 300 + number,
+        number: number,
+        memberId: memberId,
+        lines: [_line(null, 'Late cancel: $what', 1, minor)],
+        owedMinor: minor,
+        startsOn: _todayDate,
+        dueOn: _inDays(7),
+        issuedBy: null,
+      ),
+    );
+  }
+
   /// Tests' "the gym left the platform": every gym route answers `403
   /// GYM_CLOSED` (ADR 0048).
   bool closed = false;
@@ -227,8 +279,17 @@ final class FakeFrontDesk implements HttpClientAdapter {
     return switch ((options.method, path)) {
       ('GET', final path) when RegExp(r'^/branches/\d+/rules$').hasMatch(path) => _json(200, {
         'data': {
-          'own': {'check_in_again_minutes': null, 'inside_minutes': null},
-          'in_force': {'check_in_again_minutes': checkInAgainMinutes, 'inside_minutes': insideMinutes},
+          'own': {
+            'check_in_again_minutes': null,
+            'inside_minutes': null,
+            for (final name in lateFees.keys) name: null,
+          },
+          'in_force': {
+            'check_in_again_minutes': checkInAgainMinutes,
+            'inside_minutes': insideMinutes,
+            for (final MapEntry(key: name, value: minor) in lateFees.entries)
+              name: '${minor ~/ 100}.${(minor % 100).toString().padLeft(2, '0')}',
+          },
         },
       }),
       ('GET', '/branches') => _json(200, {'data': _branches(phone, gym)}),
@@ -361,7 +422,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       ),
       ('GET', '/training-sessions') => _sessionList(options, phone, gym),
       ('POST', final path) when RegExp(r'^/training-sessions/\d+/(done|no-show|confirm|decline|cancel)$').hasMatch(path) =>
-        _changeSession(phone, gym, int.parse(path.split('/')[2]), path.split('/')[3]),
+        _changeSession(options, phone, gym, int.parse(path.split('/')[2]), path.split('/')[3]),
       ('GET', final path) when RegExp(r'^/trainers/\d+/hours$').hasMatch(path) => _hours(int.parse(path.split('/')[2])),
       ('PUT', final path) when RegExp(r'^/trainers/\d+/hours$').hasMatch(path) => _setHours(options, phone, int.parse(path.split('/')[2])),
       ('GET', '/trainer-time-off') => _timeOffList(options, phone),
@@ -389,7 +450,8 @@ final class FakeFrontDesk implements HttpClientAdapter {
         phone,
         gym,
         int.parse(path.split('/')[2]),
-        path.endsWith('/mark') ? (groupClass, place) => _markPlace(options, groupClass, place) : _giveUpPlace,
+        path.endsWith('/mark') ? (groupClass, place) => _markPlace(options, groupClass, place)
+            : (groupClass, place) => _giveUpPlace(options, groupClass, place),
       ),
       (_, final path) when phone == trainerPhone && RegExp('^/(stock|shop-sales)').hasMatch(path) => _json(403, {
         'message': 'This action is unauthorized.',
@@ -804,7 +866,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
       place.pass = pass;
     }
     for (final (groupClass, place) in lost) {
-      _giveUpPlace(groupClass, place);
+      _freePlace(groupClass, place);
     }
     return _json(201, {'data': _membershipJson(changed, withMoney: true)});
   }
@@ -1513,7 +1575,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
     'balance_due': _money(invoice.owedMinor),
     'note': invoice.note,
     'repeating': invoice.repeats ? {'id': 1} : null,
-    'issued_by': {'id': 1, 'name': invoice.issuedBy},
+    'issued_by': invoice.issuedBy == null ? null : {'id': 1, 'name': invoice.issuedBy},
     'cancelled': invoice.cancelReason == null
         ? null
         : {'at': _now().toUtc().toIso8601String(), 'reason': invoice.cancelReason},
@@ -1696,7 +1758,16 @@ final class FakeFrontDesk implements HttpClientAdapter {
       'bookings': [
         for (final place in groupClass.places)
           if (place.status != 'cancelled')
-            {'id': place.id, 'member': _memberJson(place.memberId), 'status': place.status, 'in_the_app': place.inTheApp},
+            {
+              'id': place.id,
+              'member': _memberJson(place.memberId),
+              'status': place.status,
+              'in_the_app': place.inTheApp,
+              'cancel_fee_now': switch (_placeFee(groupClass, place)) {
+                final minor? => _money(minor),
+                null => null,
+              },
+            },
       ],
     },
   });
@@ -1830,9 +1901,17 @@ final class FakeFrontDesk implements HttpClientAdapter {
   }
 
   /// Gives up a place; the first member waiting who can gets it.
-  ResponseBody _giveUpPlace(_FakeClass groupClass, _FakePlace place) {
+  ResponseBody _giveUpPlace(RequestOptions options, _FakeClass groupClass, _FakePlace place) {
     if (place.status != 'booked' && place.status != 'waiting') return _refuse('class_booking', "This place isn't booked.");
     if (_started(groupClass)) return _refuse('group_class', 'This class has already started.');
+    if (_placeFee(groupClass, place) case final fee?) {
+      _chargeLateCancel(options, place.memberId, groupClass.type.name, fee);
+    }
+    _freePlace(groupClass, place);
+    return _classWithPlaces(groupClass);
+  }
+
+  void _freePlace(_FakeClass groupClass, _FakePlace place) {
     final wasBooked = place.status == 'booked';
     place.status = 'cancelled';
     if (wasBooked) {
@@ -1846,7 +1925,6 @@ final class FakeFrontDesk implements HttpClientAdapter {
         break;
       }
     }
-    return _classWithPlaces(groupClass);
   }
 
   ResponseBody _markPlace(RequestOptions options, _FakeClass groupClass, _FakePlace place) {
@@ -2273,6 +2351,10 @@ final class FakeFrontDesk implements HttpClientAdapter {
     'note': session.note,
     'can_mark': session.status == 'booked' && !session.startsAt.isAfter(_now()),
     'can_answer': session.status == 'requested' && session.startsAt.isAfter(_now()),
+    'cancel_fee_now': switch (_sessionFee(session)) {
+      final minor? => _money(minor),
+      null => null,
+    },
     'earned': null,
   };
 
@@ -2374,7 +2456,7 @@ final class FakeFrontDesk implements HttpClientAdapter {
   }
 
   /// Marks, answers or cancels a session. Accountants only look.
-  ResponseBody _changeSession(String phone, String gym, int id, String action) {
+  ResponseBody _changeSession(RequestOptions options, String phone, String gym, int id, String action) {
     final session = _sessions.where((session) => session.id == id).firstOrNull;
     if (session == null) return _json(404, {'message': 'Not found.'});
     if (phone == accountantPhone || !_seesTraining(phone, gym, session.training)) {
@@ -2393,6 +2475,9 @@ final class FakeFrontDesk implements HttpClientAdapter {
         session.status = action == 'confirm' ? 'booked' : 'declined';
       default:
         if (!session.holds) return refuse("This session isn't booked.");
+        if (_sessionFee(session) case final fee?) {
+          _chargeLateCancel(options, session.training.memberId, 'Training with ${session.training.trainer.name}', fee);
+        }
         session.status = 'cancelled';
     }
     return _json(200, {'data': _sessionJson(session)});
@@ -4655,7 +4740,8 @@ final class _FakeInvoice extends _FakeDue {
   final DateTime? dueOn;
   final String? note;
   final bool repeats;
-  final String issuedBy;
+  /// Null for one raised by itself.
+  final String? issuedBy;
 
   String get status => cancelReason != null
       ? 'cancelled'

@@ -12,6 +12,9 @@ import '../../../../core/time/clock.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../core/branch_rules.dart';
+import '../../../core/cancel_booked.dart';
+import '../../../core/desk_session.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../data/desk_training_repository.dart';
 import '../domain/desk_training.dart';
@@ -125,13 +128,13 @@ class _SessionCardState extends ConsumerState<SessionCard> {
     return (sure ?? false) && mounted;
   }
 
-  Future<void> _mark({required bool done}) async {
+  Future<void> _mark({required bool done, bool costs = false}) async {
     final l10n = context.l10n;
     final name = _session.memberName;
     // A mark can't be taken back.
     final sure = await _ask(
       title: done ? l10n.deskSessionDoneTitle(name) : l10n.deskSessionNoShowTitle(name),
-      body: l10n.deskSessionMarkBody,
+      body: [l10n.deskSessionMarkBody, if (costs) l10n.deskSessionNoShowFee].join(' '),
       confirm: done ? l10n.deskSessionMarkDone : l10n.deskSessionMarkNoShow,
     );
     if (!sure) return;
@@ -157,13 +160,39 @@ class _SessionCardState extends ConsumerState<SessionCard> {
 
   Future<void> _cancel() async {
     final l10n = context.l10n;
-    final sure = await _ask(
+    final messenger = ScaffoldMessenger.of(context);
+    var session = _session;
+    if (session.status == DeskSessionStatus.booked) {
+      // It may have got too late to be free since the list loaded.
+      setState(() => _busy = true);
+      try {
+        session = await ref.read(deskTrainingRepositoryProvider).readAgain(session) ?? session;
+      } on Failure catch (failure) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(refusalMessage(l10n, failure))));
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted) return;
+    }
+    final fee = session.cancelFeeNow;
+    final charge = await askToCancelForMember(
+      context,
       title: l10n.sessionCancelTitle,
       body: l10n.deskSessionCancelBody,
-      confirm: l10n.sessionCancelConfirm,
+      keepLabel: l10n.sessionKeep,
+      confirmLabel: l10n.sessionCancelConfirm,
+      confirmKey: const Key('confirm-session-change'),
       isDanger: true,
+      fee: fee,
     );
-    if (sure) await _change((training) => training.cancelSession(_session.id), l10n.sessionCancelled);
+    if (charge == null || !mounted) return;
+    await _change(
+      (training) => training.cancelSession(session.id, chargeFee: charge),
+      [l10n.sessionCancelled, if (fee != null) lateFeeSaid(l10n, fee, charged: charge)].join(' '),
+    );
   }
 
   @override
@@ -178,6 +207,13 @@ class _SessionCardState extends ConsumerState<SessionCard> {
     final id = _session.id;
     final canMark = mayRun && _session.canMark(now);
     final canAnswer = mayRun && _session.canAnswer(now);
+    // The session doesn't say what not coming costs this member, so only
+    // whether the desk's branch has a fee for it.
+    final branch = switch (ref.watch(deskSessionProvider)) {
+      DeskSignedIn(:final branch?) when canMark => branch,
+      _ => null,
+    };
+    final costs = branch != null && ref.watch(branchRulesProvider(branch.id)).value?.sessionNoShowFee != null;
     final compact = FilledButton.styleFrom(minimumSize: const Size(0, 40));
     final compactOutlined = OutlinedButton.styleFrom(minimumSize: const Size(0, 40));
 
@@ -247,7 +283,7 @@ class _SessionCardState extends ConsumerState<SessionCard> {
                                 onPressed: _busy
                                     ? null
                                     : canMark
-                                    ? () => _mark(done: false)
+                                    ? () => _mark(done: false, costs: costs)
                                     : _decline,
                                 child: Text(canMark ? l10n.deskSessionMarkNoShow : l10n.deskSessionDecline),
                               ),

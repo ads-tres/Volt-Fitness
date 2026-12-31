@@ -12,8 +12,13 @@ import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
+import '../../../core/fees/cancel_terms.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/money/money.dart';
+import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../payments/data/billing_repository.dart';
 import '../../payments/presentation/pay_owed.dart';
 import '../data/training_repository.dart';
 import '../domain/training.dart';
@@ -211,39 +216,71 @@ class _SessionRow extends ConsumerStatefulWidget {
 class _SessionRowState extends ConsumerState<_SessionRow> {
   var _cancelling = false;
 
-  Future<void> _cancel() async {
+  void _refresh() => ref
+    ..invalidate(trainingProvider(widget.session.trainingId))
+    ..invalidate(trainingsProvider);
+
+  /// Cancels the session, for [fee] when it is too late to be free. When it
+  /// got too late, or the fee changed, while the member looked, they are
+  /// asked again with what it costs now.
+  Future<void> _cancel(Money? fee) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.sessionCancelTitle),
-        content: Text(sessionWhen(l10n, ref.read(dateTextProvider), widget.session)),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.sessionKeep)),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.sessionCancelConfirm)),
-        ],
-      ),
+    final dates = ref.read(dateTextProvider);
+    final confirmed = await askToCancelBooked(
+      context,
+      title: l10n.sessionCancelTitle,
+      what: sessionWhen(l10n, dates, widget.session),
+      confirmLabel: l10n.sessionCancelConfirm,
+      fee: fee,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _cancelling = true);
+    Money? feeNow;
     try {
-      await ref.read(trainingRepositoryProvider).cancelSession(widget.session.id);
-      ref
-        ..invalidate(trainingProvider(widget.session.trainingId))
-        ..invalidate(trainingsProvider);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.sessionCancelled)));
+      await ref.read(trainingRepositoryProvider).cancelSession(widget.session.id, fee: fee);
+      _refresh();
+      // The fee is an invoice, in Payments.
+      if (fee != null) ref.invalidate(memberInvoicesProvider);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(fee == null ? l10n.sessionCancelled : l10n.cancelledForFee(fee.format(dates.languageCode))),
+        ),
+      );
     } on Failure catch (failure) {
+      if (asksForFee(failure)) feeNow = await _loadFee();
       // Too late is the API's own words: "Call the gym."
-      final message = switch (failure) {
-        ValidationFailure(:final fieldErrors) when fieldErrors.isNotEmpty => fieldErrors.values.first.first,
-        ValidationFailure(message: final message?) => message,
-        _ => failureMessage(l10n, failure),
-      };
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+      if (feeNow == null) messenger.showSnackBar(SnackBar(content: Text(refusalMessage(l10n, failure))));
     } finally {
       if (mounted) setState(() => _cancelling = false);
     }
+    if (feeNow != null && mounted) await _cancel(feeNow);
+  }
+
+  /// What cancelling costs by now, or null when that can't be loaded.
+  Future<Money?> _loadFee() async {
+    _refresh();
+    try {
+      final training = await ref.read(trainingProvider(widget.session.trainingId).future);
+      return training.sessions?.where((session) => session.id == widget.session.id).firstOrNull?.cancelFeeNow;
+    } on Failure {
+      return null;
+    }
+  }
+
+  /// Until when it can be cancelled free, and what it costs later; null when
+  /// there is nothing to say.
+  String? _terms(AppLocalizations l10n, DateText dates) {
+    final session = widget.session;
+    final now = ref.read(serverClockProvider).now();
+    if (!session.isComing || session.hasStarted(now)) return null;
+    final terms = CancelTerms(l10n, dates, session.fees);
+    if (!session.canCancel) return terms.tooLate(session.cancelFeeNow);
+    return switch (session.cancelUntil) {
+      final until? when !now.isAfter(DateTime.parse(until.iso)) => terms.freeUntil(until),
+      // Only asked for: free until the trainer confirms it.
+      _ => terms.inGeneral(),
+    };
   }
 
   @override
@@ -271,16 +308,22 @@ class _SessionRowState extends ConsumerState<_SessionRow> {
                   sessionStatusLabel(l10n, session.status),
                   style: textTheme.labelLarge?.copyWith(color: color, fontWeight: FontWeight.w600),
                 ),
+                if (_terms(l10n, dates) case final terms?)
+                  Text(
+                    terms,
+                    key: Key('cancel-terms-${session.id}'),
+                    style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+                  ),
               ],
             ),
           ),
-          if (session.canCancel)
+          if (session.canCancel || session.cancelFeeNow != null)
             _cancelling
                 ? const Padding(
                     padding: EdgeInsets.all(12),
                     child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                   )
-                : TextButton(onPressed: () => unawaited(_cancel()), child: Text(l10n.cancel)),
+                : TextButton(onPressed: () => unawaited(_cancel(session.cancelFeeNow)), child: Text(l10n.cancel)),
         ],
       ),
     );
