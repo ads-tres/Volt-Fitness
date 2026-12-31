@@ -90,7 +90,7 @@ void main() {
   test('a receipt says what it was paid for: training, a class pass, an invoice or a sale', () {
     DeskReceipt receipt(Map<String, Object?> paidFor) => deskReceiptFromJson({
       'id': 1,
-      'receipt_number': 'R-1',
+      'receipt_number': 1,
       'type': 'payment',
       'amount': money(100),
       'method': 'cash',

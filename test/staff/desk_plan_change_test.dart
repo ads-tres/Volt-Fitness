@@ -135,7 +135,7 @@ void main() {
       (request) => switch ((request.method, request.path.split('/').last)) {
         ('GET', _) => jsonResponse(200, {'data': quoteOf()}),
         (_, 'refunds') => jsonResponse(201, {
-          'data': {'id': 9, 'receipt_number': 'R-000009', 'amount': money(70000)},
+          'data': {'id': 9, 'receipt_number': 9, 'amount': money(70000)},
         }),
         _ => jsonResponse(201, {
           'data': {
@@ -159,7 +159,7 @@ void main() {
       method: DeskPaymentMethod.cash,
       reference: 'left over',
     );
-    expect((given.receiptNumber, given.amount), ('R-000009', etb(700)));
+    expect((given.receiptNumber, given.amount), ('9', etb(700)));
     await memberships.giveBack(7, amount: etb(700), method: DeskPaymentMethod.telebirr, reference: ' TB1 ');
 
     expect(adapter.requests.first.path, '/organizations/demo-gym/memberships/7/plan-change');

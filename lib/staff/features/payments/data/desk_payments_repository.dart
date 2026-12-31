@@ -229,7 +229,7 @@ final class DeskPaymentsRepository {
     return readResponse(() {
       final payment = (response! as Map<String, dynamic>).field<Map<String, dynamic>>('data');
       return RecordedPayment(
-        receiptNumber: payment.field<String>('receipt_number'),
+        receiptNumber: payment.numberText('receipt_number'),
         amount: Money.fromJson(payment.field<Map<String, dynamic>>('amount')),
       );
     });

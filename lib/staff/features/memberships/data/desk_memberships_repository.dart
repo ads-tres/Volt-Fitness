@@ -335,7 +335,7 @@ final class DeskMembershipsRepository {
     );
     return readResponse(
       () => RecordedPayment(
-        receiptNumber: data.field<String>('receipt_number'),
+        receiptNumber: data.numberText('receipt_number'),
         amount: Money.fromJson(data.field<Map<String, dynamic>>('amount')),
       ),
     );

@@ -38,7 +38,7 @@ void main() {
               'data': [
                 {
                   'id': 5,
-                  'receipt_number': 'R-1',
+                  'receipt_number': 1,
                   'type': 'refund',
                   'amount': money(20000),
                   'method': 'brought_in',
@@ -97,11 +97,11 @@ void main() {
     final container = await desk();
     final repository = container.read(memberProfileRepositoryProvider);
 
-    expect([for (final receipt in (await repository.payments(1)).items) receipt.receiptNumber], ['R-2026-0090']);
+    expect([for (final receipt in (await repository.payments(1)).items) receipt.receiptNumber], ['90']);
     expect((await repository.payments(2)).items.single.method, 'brought_in');
 
     await container.read(deskPaymentsRepositoryProvider).record(DueKind.membership, 101, amount: const Money(30000, 'ETB'), method: DeskPaymentMethod.cash);
-    expect([for (final receipt in (await repository.payments(1)).items) receipt.receiptNumber], ['R-000001', 'R-2026-0090']);
+    expect([for (final receipt in (await repository.payments(1)).items) receipt.receiptNumber], ['100', '90']);
     expect((await repository.member(1)).balanceDue, const Money(70000, 'ETB'));
 
     final visits = await repository.visits(1);

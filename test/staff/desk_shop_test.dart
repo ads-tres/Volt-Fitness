@@ -40,7 +40,7 @@ void main() {
     'total': money(5000),
     'invoice': null,
     'payments': [
-      {'id': 9, 'receipt_number': 'R-000009', 'method': 'cash', 'amount': money(5000), 'voided': false},
+      {'id': 9, 'receipt_number': 9, 'method': 'cash', 'amount': money(5000), 'voided': false},
     ],
     'sold_by': {'id': 2, 'name': 'Hana'},
     'voided': null,
@@ -105,7 +105,7 @@ void main() {
       unitPrice: const Money(2500, 'ETB'),
       amount: etb(50),
     ));
-    expect(paid.payments.single, (receiptNumber: 'R-000009', method: 'cash', amount: etb(50), voided: false));
+    expect(paid.payments.single, (receiptNumber: '9', method: 'cash', amount: etb(50), voided: false));
     expect((paid.isVoided, paid.invoiceNumber), (false, null));
 
     final later = shopSaleFromJson(
@@ -262,7 +262,7 @@ void main() {
       expect((receipt.saleNumber, receipt.amount), ('SALE-3', etb(60)));
       await expectLater(
         shop.sell({3: 1}, memberId: null, method: DeskPaymentMethod.telebirr, reference: 'TB99'),
-        refused('reference', 'This transaction number is already recorded, on receipt R-000001.'),
+        refused('reference', 'This transaction number is already recorded, on receipt 100.'),
       );
 
       final later = await shop.sell({2: 1}, memberId: 3, method: null, dueOn: const LocalDate(2026, 10, 20));

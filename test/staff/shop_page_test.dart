@@ -151,7 +151,7 @@ void main() {
     await tester.tap(find.byKey(const Key('sale-951')));
     await tester.pumpAndSettle();
     expect(find.text('Sale SALE-1'), findsOneWidget);
-    expect(find.text('Receipt R-2026-0098'), findsOneWidget);
+    expect(find.text('Receipt 98'), findsOneWidget);
     expect(find.text('Cash · 50.00 ETB'), findsOneWidget);
     await tapInView(tester, find.byKey(const Key('void-sale')));
     expect(find.text('Its payment is voided and the products go back into stock.'), findsOneWidget);

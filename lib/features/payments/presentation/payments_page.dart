@@ -426,7 +426,7 @@ class _InvoiceRow extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(receiptDescription(context.l10n, invoice), style: textTheme.titleSmall),
-                Text('${invoice.number} · ${dates.date(invoice.issuedOn)}', style: textTheme.bodySmall),
+                Text('${context.l10n.receiptNumberTitle(invoice.number)} · ${dates.date(invoice.issuedOn)}', style: textTheme.bodySmall),
               ],
             ),
           ),

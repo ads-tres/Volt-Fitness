@@ -160,7 +160,7 @@ DeskMemberProfile deskMemberProfileFromJson(Map<String, dynamic> json) {
 
 DeskReceipt deskReceiptFromJson(Map<String, dynamic> json) => DeskReceipt(
   id: json.field<int>('id'),
-  receiptNumber: json.field<String>('receipt_number'),
+  receiptNumber: json.numberText('receipt_number'),
   isRefund: json.optional<String>('type') == 'refund',
   amount: Money.fromJson(json.field<Map<String, dynamic>>('amount')),
   method: json.optional<String>('method') ?? '',

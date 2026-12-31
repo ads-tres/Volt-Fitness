@@ -43,10 +43,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Up to 2,000.00 ETB is due'), findsOneWidget);
     await tapInView(tester, find.text('Record payment'));
-    expect(find.text('Receipt R-000001 · 2,000.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 2,000.00 ETB'), findsOneWidget);
     expect(owes(tester), 'Owes 1,050.00 ETB');
 
-    final receipt = find.byKey(const Key('receipt-R-000001'));
+    final receipt = find.byKey(const Key('receipt-100'));
     await bringIntoView(tester, receipt);
     expect(find.descendant(of: receipt, matching: find.textContaining('10 sessions')), findsOneWidget);
   });

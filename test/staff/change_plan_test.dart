@@ -113,7 +113,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('give-back-amount')), '609');
     await tester.pumpAndSettle();
     await tapInView(tester, find.byKey(const Key('save-give-back')));
-    expect(find.textContaining('609.00 ETB given back · receipt R-'), findsOneWidget);
+    expect(find.textContaining('609.00 ETB given back · receipt 102'), findsOneWidget);
     expect(find.byKey(const Key('give-back-104')), findsNothing);
   });
 
