@@ -25,14 +25,15 @@ String clockText(AppLocalizations l10n, DateText dates, ClockStatus status) =>
       _ => l10n.clockNoShift,
     };
 
-/// How the staff member's own shift stands, or null when there is nothing
+/// How a shift stands, or null when there is nothing
 /// to say: it is to come, went as it should, or wasn't checked.
-(String, Color)? shiftStanding(AppLocalizations l10n, MyShift shift) {
+(String, Color)? shiftStanding(AppLocalizations l10n, StaffShift shift) {
   final late = shift.minutesLate > 0 ? l10n.shiftLateBy(durationText(l10n, shift.minutesLate)) : null;
   final early = shift.minutesEarly > 0 ? l10n.shiftEarlyBy(durationText(l10n, shift.minutesEarly)) : null;
   return switch (shift.state) {
     ShiftState.late => (l10n.shiftNotInYet, AppColors.danger),
     ShiftState.missed => (l10n.shiftMissed, AppColors.danger),
+    ShiftState.off => (l10n.rotaOff, AppColors.textSecondary),
     ShiftState.inside when late != null => (late, offlineColor),
     ShiftState.inside => (l10n.shiftIn, CheckInResultView.letInColor),
     ShiftState.out => (l10n.shiftGoneOut, offlineColor),

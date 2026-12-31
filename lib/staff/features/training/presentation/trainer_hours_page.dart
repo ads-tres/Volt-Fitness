@@ -38,16 +38,18 @@ String windowTime(DateText dates, String time) {
 /// When each trainer works and their time off ahead (ADR 0054): sessions are
 /// booked only then. Owners and managers set the hours; trainers see their
 /// own, and add time off themselves, or ask for it where the gym plans
-/// shifts.
+/// shifts. The rota opens it at [trainerId].
 class TrainerHoursPage extends ConsumerStatefulWidget {
-  const TrainerHoursPage({super.key});
+  const TrainerHoursPage({super.key, this.trainerId});
+
+  final int? trainerId;
 
   @override
   ConsumerState<TrainerHoursPage> createState() => _TrainerHoursPageState();
 }
 
 class _TrainerHoursPageState extends ConsumerState<TrainerHoursPage> {
-  int? _trainerId;
+  late int? _trainerId = widget.trainerId;
 
   void _say(String message) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

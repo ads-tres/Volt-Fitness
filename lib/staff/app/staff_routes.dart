@@ -20,6 +20,8 @@ abstract final class StaffRoutes {
   static const staffInNow = '/staff-in-now';
   static const requests = '/requests';
   static const leave = '/leave';
+  static const rota = '/rota';
+  static const staffHours = '/staff-hours';
   static const shop = '/shop';
   static const notificationSettings = '/notification-settings';
 
@@ -40,6 +42,25 @@ abstract final class StaffRoutes {
 
   /// Time off someone asked for: `/requests/time-off/{id}`.
   static String timeOffRequest(int id) => '/requests/time-off/$id';
+
+  /// The week a day is in of one of the staff on the rota:
+  /// `/rota/{staff id}?day={YYYY-MM-DD}`.
+  static String personWeek(int staffId, String day) => '/rota/$staffId?day=$day';
+
+  /// When staff came and went, all of it or one person's in a month:
+  /// `/clock-ins?staff={id}&name={name}&month={YYYY-MM-DD}&status={status}`.
+  static String staffTimes({int? staffId, String? name, String? month, String? status}) => Uri(
+    path: '/clock-ins',
+    queryParameters: {
+      'staff': ?staffId?.toString(),
+      'name': ?name,
+      'month': ?month,
+      'status': ?status,
+    },
+  ).toString();
+
+  /// A trainer's hours: `/trainer-hours?trainer={staff id}`.
+  static String hoursOfTrainer(int staffId) => '/trainer-hours?trainer=$staffId';
 
   /// The swaps of shifts, the one a message is about first:
   /// `/requests?swap={id}`.

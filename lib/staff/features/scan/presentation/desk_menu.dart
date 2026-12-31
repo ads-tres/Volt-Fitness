@@ -65,6 +65,10 @@ class DeskMenu extends ConsumerWidget {
             unawaited(context.push(StaffRoutes.requests));
           case 'staff-in-now':
             unawaited(context.push(StaffRoutes.staffInNow));
+          case 'rota':
+            unawaited(context.push(StaffRoutes.rota));
+          case 'staff-hours':
+            unawaited(context.push(StaffRoutes.staffHours));
           case 'notifications':
             unawaited(context.push(StaffRoutes.notificationSettings));
           case 'sign-out':
@@ -98,6 +102,10 @@ class DeskMenu extends ConsumerWidget {
             child: Text(ref.read(requestRightsProvider).seesSwaps ? l10n.requestsTitle : l10n.requestsTimeOff),
           ),
           PopupMenuItem(value: 'staff-in-now', child: Text(l10n.shiftsStaffIn)),
+          if (ref.read(deskRolesProvider).maySeeRota) ...[
+            PopupMenuItem(value: 'rota', child: Text(l10n.rotaTitle)),
+            PopupMenuItem(value: 'staff-hours', child: Text(l10n.hoursTitle)),
+          ],
         ],
         // Dev builds only: try the door list without turning the Wi-Fi off.
         if (ref.read(fakeBackendProvider) case final FakeFrontDesk fake when ref.read(envProvider).usesFakeBackend)

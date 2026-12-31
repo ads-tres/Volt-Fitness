@@ -8109,6 +8109,528 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the swap'**
   String get swapOpen;
+
+  /// No description provided for @rotaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rota'**
+  String get rotaTitle;
+
+  /// No description provided for @rotaOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the rota'**
+  String get rotaOff;
+
+  /// No description provided for @rotaThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get rotaThisWeek;
+
+  /// No description provided for @rotaWeekBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'The week before'**
+  String get rotaWeekBefore;
+
+  /// No description provided for @rotaWeekAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'The week after'**
+  String get rotaWeekAfter;
+
+  /// No description provided for @rotaWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get rotaWorking;
+
+  /// No description provided for @rotaNotWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Not working'**
+  String get rotaNotWorking;
+
+  /// No description provided for @rotaNobodyWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody works that day.'**
+  String get rotaNobodyWorks;
+
+  /// No description provided for @rotaNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff at your branches show here, with the shifts of the week.'**
+  String get rotaNobody;
+
+  /// No description provided for @rotaGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This person isn\'t on the staff at your branches any more.'**
+  String get rotaGone;
+
+  /// No description provided for @rotaInTheWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} in the week'**
+  String rotaInTheWeek(String time);
+
+  /// No description provided for @rotaNoShift.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift'**
+  String get rotaNoShift;
+
+  /// No description provided for @rotaSetWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Set week'**
+  String get rotaSetWeek;
+
+  /// No description provided for @rotaWeekOf.
+  ///
+  /// In en, this message translates to:
+  /// **'The week of {name}'**
+  String rotaWeekOf(String name);
+
+  /// No description provided for @rotaWeekBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The hours they usually work. Shifts are made from them four weeks ahead; days changed by hand stay as they are.'**
+  String get rotaWeekBody;
+
+  /// No description provided for @rotaWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays'**
+  String get rotaWeekdays;
+
+  /// No description provided for @rotaAWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} a week'**
+  String rotaAWeek(String time);
+
+  /// No description provided for @rotaWeekNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No hours, so they have no shifts.'**
+  String get rotaWeekNone;
+
+  /// No description provided for @rotaWeekSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Week saved for {name}.'**
+  String rotaWeekSaved(String name);
+
+  /// No description provided for @rotaNextMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Until the next morning'**
+  String get rotaNextMorning;
+
+  /// No description provided for @rotaChangeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Change this day'**
+  String get rotaChangeDay;
+
+  /// No description provided for @rotaChangeDayOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Change a day of {name}'**
+  String rotaChangeDayOf(String name);
+
+  /// No description provided for @rotaChangeDayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What they work on {day} alone. Remove the hours if they don\'t work. They are told.'**
+  String rotaChangeDayBody(String day);
+
+  /// No description provided for @rotaStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Already started, so it stays: {shifts}.'**
+  String rotaStarted(String shifts);
+
+  /// No description provided for @rotaDayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'They don\'t work that day.'**
+  String get rotaDayNone;
+
+  /// No description provided for @rotaDaySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} saved for {name}.'**
+  String rotaDaySaved(String day, String name);
+
+  /// No description provided for @rotaNoteSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'They see it with their shift.'**
+  String get rotaNoteSeen;
+
+  /// No description provided for @rotaTakeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off the rota'**
+  String get rotaTakeOff;
+
+  /// No description provided for @rotaTakeOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take this shift off the rota?'**
+  String get rotaTakeOffTitle;
+
+  /// No description provided for @rotaTakeOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For when they weren\'t needed after all: it no longer counts as missed or late.'**
+  String get rotaTakeOffBody;
+
+  /// No description provided for @rotaTakenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift taken off the rota.'**
+  String get rotaTakenOff;
+
+  /// No description provided for @rotaPutBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back on the rota'**
+  String get rotaPutBack;
+
+  /// No description provided for @rotaPutBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put this shift back on the rota?'**
+  String get rotaPutBackTitle;
+
+  /// No description provided for @rotaPutBackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It counts again, as missed if they didn\'t come.'**
+  String get rotaPutBackBody;
+
+  /// No description provided for @rotaPutBackDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift put back on the rota.'**
+  String get rotaPutBackDone;
+
+  /// No description provided for @rotaUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the change'**
+  String get rotaUndo;
+
+  /// No description provided for @rotaUndoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the change?'**
+  String get rotaUndoTitle;
+
+  /// No description provided for @rotaUndoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The day follows their week again, and they are told.'**
+  String get rotaUndoBody;
+
+  /// No description provided for @rotaUndoSwapped.
+  ///
+  /// In en, this message translates to:
+  /// **'It was swapped with {name}, whose shifts stay as they are.'**
+  String rotaUndoSwapped(String name);
+
+  /// No description provided for @rotaUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Change undone.'**
+  String get rotaUndone;
+
+  /// No description provided for @rotaTimeOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Days {name} doesn\'t work. Their shifts on them are taken off the rota, and one they missed no longer counts as missed.'**
+  String rotaTimeOffBody(String name);
+
+  /// No description provided for @rotaTimeOffRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They work on those days again, as their week says.'**
+  String get rotaTimeOffRemoveBody;
+
+  /// No description provided for @rotaTrainer.
+  ///
+  /// In en, this message translates to:
+  /// **'A trainer\'s shifts follow their hours and time off, which are set there.'**
+  String get rotaTrainer;
+
+  /// No description provided for @hoursNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff at your branches show here, with what they worked in the month.'**
+  String get hoursNobody;
+
+  /// No description provided for @hoursArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer on the staff'**
+  String get hoursArchived;
+
+  /// No description provided for @hoursTimesToCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 time to check} other{{count} times to check}}'**
+  String hoursTimesToCheck(int count);
+
+  /// No description provided for @timesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When staff came and went'**
+  String get timesTitle;
+
+  /// No description provided for @timesAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All but removed'**
+  String get timesAll;
+
+  /// No description provided for @timesToCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'To check'**
+  String get timesToCheck;
+
+  /// No description provided for @timesStillIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Still in'**
+  String get timesStillIn;
+
+  /// No description provided for @timesByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'By hand'**
+  String get timesByHand;
+
+  /// No description provided for @timesCorrected.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrected'**
+  String get timesCorrected;
+
+  /// No description provided for @timesRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get timesRemoved;
+
+  /// No description provided for @timesExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra, for no shift'**
+  String get timesExtra;
+
+  /// No description provided for @timesForShift.
+  ///
+  /// In en, this message translates to:
+  /// **'For the shift {hours}'**
+  String timesForShift(String hours);
+
+  /// No description provided for @timesUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'not known'**
+  String get timesUnknown;
+
+  /// No description provided for @timesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No times to show. Staff clock in with the code on the screen at the branch.'**
+  String get timesNone;
+
+  /// No description provided for @timesRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a time'**
+  String get timesRecord;
+
+  /// No description provided for @timesRecordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For someone who couldn\'t clock in themselves. It shows as recorded by you, with the reason.'**
+  String get timesRecordBody;
+
+  /// No description provided for @timesRecordedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time recorded for {name}.'**
+  String timesRecordedDone(String name);
+
+  /// No description provided for @timesCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get timesCorrect;
+
+  /// No description provided for @timesCorrectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the time of {name}'**
+  String timesCorrectTitle(String name);
+
+  /// No description provided for @timesCorrectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The times before are kept, with your name and the reason.'**
+  String get timesCorrectBody;
+
+  /// No description provided for @timesCorrectedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time corrected.'**
+  String get timesCorrectedDone;
+
+  /// No description provided for @timesRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get timesRemove;
+
+  /// No description provided for @timesRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this time?'**
+  String get timesRemoveTitle;
+
+  /// No description provided for @timesRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For one made by mistake. It counts nowhere, and stays under Removed.'**
+  String get timesRemoveBody;
+
+  /// No description provided for @timesRemovedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time removed.'**
+  String get timesRemovedDone;
+
+  /// No description provided for @timesChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed'**
+  String get timesChanges;
+
+  /// No description provided for @timesChangeRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded {times}.'**
+  String timesChangeRecorded(String times);
+
+  /// No description provided for @timesChangeRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed; it was {times}.'**
+  String timesChangeRemoved(String times);
+
+  /// No description provided for @timesChangeCorrected.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed {before} into {after}.'**
+  String timesChangeCorrected(String before, String after);
+
+  /// No description provided for @timesPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff member'**
+  String get timesPerson;
+
+  /// No description provided for @timesDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day they came'**
+  String get timesDay;
+
+  /// No description provided for @timesCame.
+  ///
+  /// In en, this message translates to:
+  /// **'Came at'**
+  String get timesCame;
+
+  /// No description provided for @timesWent.
+  ///
+  /// In en, this message translates to:
+  /// **'Went at'**
+  String get timesWent;
+
+  /// No description provided for @timesChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the time'**
+  String get timesChoose;
+
+  /// No description provided for @timesWentHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it out if they are still in. Earlier than when they came means the next morning.'**
+  String get timesWentHelp;
+
+  /// No description provided for @timesReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get timesReason;
+
+  /// No description provided for @timesReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot to clock out'**
+  String get timesReasonHint;
+
+  /// No description provided for @timesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'When they came and went'**
+  String get timesOpen;
+
+  /// No description provided for @timesStillInShort.
+  ///
+  /// In en, this message translates to:
+  /// **'still in'**
+  String get timesStillInShort;
+
+  /// No description provided for @timesNoneSuch.
+  ///
+  /// In en, this message translates to:
+  /// **'No such times.'**
+  String get timesNoneSuch;
+
+  /// No description provided for @timesReasonKept.
+  ///
+  /// In en, this message translates to:
+  /// **'It is kept with the time.'**
+  String get timesReasonKept;
+
+  /// No description provided for @timesCheckShift.
+  ///
+  /// In en, this message translates to:
+  /// **'They forgot to clock out, so it was closed at the end of their shift. Correct it if they left at another time.'**
+  String get timesCheckShift;
+
+  /// No description provided for @timesCheckUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'They forgot to clock out, so it was closed without hours. Correct it with when they left.'**
+  String get timesCheckUnknown;
+
+  /// No description provided for @hoursNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No shifts or hours in this month'**
+  String get hoursNone;
 }
 
 class _AppLocalizationsDelegate

@@ -5,8 +5,9 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 
-/// Asks once more before answering or taking back what someone asked for,
-/// with a [note] for them when [asksWhy]. The API's refusal shows in the
+/// Asks once more before answering or taking back what someone asked for, or
+/// before changing their shifts and times, with a note when [asksWhy], which
+/// they can't leave out when it [needsNote]. The API's refusal shows in the
 /// dialog; [forbidden] says it when they may no longer answer. True once
 /// [answer] is done. The button has the key
 /// `confirm-{name}`, and the note `{name}-note`.
@@ -18,6 +19,9 @@ Future<bool> askToAnswer(
   required String confirmLabel,
   required Future<void> Function(String? note) answer,
   bool asksWhy = false,
+  String? noteLabel,
+  String? noteHelp,
+  bool needsNote = false,
   bool isRefusal = false,
   String? forbidden,
 }) async {
@@ -31,6 +35,9 @@ Future<bool> askToAnswer(
       confirmLabel: confirmLabel,
       answer: answer,
       asksWhy: asksWhy,
+      noteLabel: noteLabel,
+      noteHelp: noteHelp,
+      needsNote: needsNote,
       isRefusal: isRefusal,
       forbidden: forbidden,
     ),
@@ -46,6 +53,9 @@ class _AnswerDialog extends StatefulWidget {
     required this.confirmLabel,
     required this.answer,
     required this.asksWhy,
+    required this.noteLabel,
+    required this.noteHelp,
+    required this.needsNote,
     required this.isRefusal,
     required this.forbidden,
   });
@@ -56,6 +66,9 @@ class _AnswerDialog extends StatefulWidget {
   final String confirmLabel;
   final Future<void> Function(String? note) answer;
   final bool asksWhy;
+  final String? noteLabel;
+  final String? noteHelp;
+  final bool needsNote;
   final bool isRefusal;
   final String? forbidden;
 
@@ -115,7 +128,13 @@ class _AnswerDialogState extends State<_AnswerDialog> {
               enabled: !_answering,
               maxLength: 200,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.requestWhy, helperText: l10n.requestWhySeen, counterText: ''),
+              onChanged: widget.needsNote ? (_) => setState(() {}) : null,
+              decoration: InputDecoration(
+                labelText: widget.noteLabel ?? l10n.requestWhy,
+                helperText: widget.noteHelp ?? l10n.requestWhySeen,
+                helperMaxLines: 3,
+                counterText: '',
+              ),
             ),
           ],
           if (_error case final error?) ...[
@@ -129,7 +148,7 @@ class _AnswerDialogState extends State<_AnswerDialog> {
         FilledButton(
           key: Key('confirm-${widget.name}'),
           style: widget.isRefusal ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
-          onPressed: _answering ? null : _answer,
+          onPressed: _answering || (widget.needsNote && _note.text.trim().isEmpty) ? null : _answer,
           child: Text(widget.confirmLabel),
         ),
       ],

@@ -218,7 +218,7 @@ final class ShiftSwap {
   /// Whether the staff member's own [mine] waits in it. The API doesn't say
   /// the shifts' ids, but only whoever asked takes a swap back, and only the
   /// colleague declines it.
-  bool holds(MyShift mine) {
+  bool holds(StaffShift mine) {
     bool isMine(SwapShift? shift) =>
         shift != null && shift.branch.id == mine.branch.id && shift.startsAt.isAtSameMomentAs(mine.startsAt);
     return isOpen && ((canWithdraw && isMine(shift)) || (canDecline && isMine(inReturn)));

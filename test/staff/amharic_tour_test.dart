@@ -8,6 +8,7 @@ import 'package:gym_mobile/staff/fake_front_desk.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/desk_driver.dart';
+import '../support/rota_driver.dart' show keyLike, seekAndTap;
 import '../support/layout_errors.dart';
 import '../support/test_doubles.dart';
 
@@ -833,6 +834,112 @@ void main() {
       }
       await visit(tester, errors, StaffRoutes.leave);
       await peek(tester, errors, 'set days of leave', find.byKey(const Key('set-leave-5')));
+      errors.expectNoOverflow();
+    });
+
+    testWidgets('the rota and changing it fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+      Finder key(String name) => find.byKey(Key(name));
+
+      errors.screen = StaffRoutes.rota;
+      router(tester).go(StaffRoutes.rota);
+      await tester.pumpAndSettle();
+      expect(find.text(am.rotaWorking), findsOneWidget);
+      // The day Liya is off, and another week.
+      await tester.tap(key('day-2026-10-17'));
+      await tester.pumpAndSettle();
+      await scrollToEnd(tester);
+      expect(find.text(am.rotaNotWorking), findsOneWidget);
+
+      await visit(tester, errors, StaffRoutes.personWeek(4, '2026-10-14'));
+      await visit(tester, errors, StaffRoutes.today);
+      await visit(tester, errors, StaffRoutes.personWeek(6, '2026-10-14'));
+      await visit(tester, errors, StaffRoutes.today);
+      errors.screen = 'a week on the rota';
+      router(tester).go(StaffRoutes.personWeek(2, '2026-10-14'));
+      await tester.pumpAndSettle();
+      errors.screen = 'set a week';
+      await seekAndTap(tester, key('set-week'));
+      await tapInView(tester, key('add-hours'));
+      await bringIntoView(tester, key('week-total'));
+      await closeTop(tester);
+      errors.screen = 'give time off';
+      await seekAndTap(tester, key('add-time-off'));
+      await bringIntoView(tester, key('ask-time-off-reason'));
+      await closeTop(tester);
+      errors.screen = 'change today';
+      await seekAndTap(tester, key('change-2026-10-14'));
+      await tapInView(tester, key('add-hours'));
+      await bringIntoView(tester, key('day-note'));
+      await closeTop(tester);
+      errors.screen = 'take a shift off the rota';
+      await seekAndTap(tester, keyLike('take-off-'));
+      await closeTop(tester);
+      errors.screen = 'undo a change';
+      await seekAndTap(tester, key('undo-2026-10-16'));
+      await closeTop(tester);
+      await scrollToEnd(tester);
+
+      await visit(tester, errors, StaffRoutes.today);
+      errors.screen = 'a missed shift';
+      router(tester).go(StaffRoutes.personWeek(2, '2026-10-08'));
+      await tester.pumpAndSettle();
+      await seekAndTap(tester, keyLike('record-'));
+      await bringIntoView(tester, key('time-reason'));
+      await closeTop(tester);
+      await scrollToEnd(tester);
+      errors.expectNoOverflow();
+    });
+
+    testWidgets('hours worked and correcting times fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      await startDesk(tester, language: 'am', textScale: textScale);
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+      Finder key(String name) => find.byKey(Key(name));
+
+      await visit(tester, errors, StaffRoutes.staffHours);
+      expect(find.text(am.hoursNone), findsOneWidget);
+      errors.screen = 'times to check';
+      router(tester).go(StaffRoutes.staffTimes(month: '2026-10-01', status: 'to_check'));
+      await tester.pumpAndSettle();
+      final times = find.byWidgetPredicate(
+        (widget) =>
+            widget is ListTile &&
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith('time-'),
+      );
+      await seekAndTap(tester, times);
+      expect(find.text(am.timesCheckUnknown), findsOneWidget);
+      errors.screen = 'correct a time';
+      await tester.tap(key('correct-time'));
+      await tester.pumpAndSettle();
+      await tapInView(tester, key('time-out'));
+      await closeTop(tester);
+      await bringIntoView(tester, key('time-reason'));
+      await closeTop(tester);
+      errors.screen = 'remove a time';
+      await seekAndTap(tester, find.text('Demo Receptionist'));
+      await tester.tap(key('remove-time'));
+      await tester.pumpAndSettle();
+      await closeTop(tester);
+      for (final filter in ['stillIn', 'byHand', 'removed', 'all']) {
+        errors.screen = 'times $filter';
+        await seekAndTap(tester, key('times-$filter'));
+        expect(times, findsWidgets);
+        await seekAndTap(tester, times);
+        await scrollToEnd(tester, within: find.byType(BottomSheet));
+        await closeTop(tester);
+      }
+      errors.screen = 'record a time';
+      await seekAndTap(tester, key('record-time'));
+      await bringIntoView(tester, key('time-reason'));
+      await closeTop(tester);
       errors.expectNoOverflow();
     });
 

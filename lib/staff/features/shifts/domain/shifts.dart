@@ -16,6 +16,9 @@ enum ShiftState {
   worked('worked'),
   missed('missed'),
 
+  /// Taken off the rota: they aren't expected. Only the rota shows these.
+  off('off'),
+
   /// They didn't clock in, but no screen at the branch showed a code. Also
   /// what a newer API may add, of which there is nothing to say.
   notChecked('not_checked');
@@ -30,9 +33,10 @@ enum ShiftState {
 
 typedef ShiftBranch = ({int id, String name});
 
-/// One of the staff member's own shifts, and how it went.
-final class MyShift {
-  const MyShift({
+/// One person's shift, and how it went: the staff member's own, or anyone's
+/// on the rota.
+final class StaffShift {
+  const StaffShift({
     required this.id,
     required this.day,
     required this.startsAt,
@@ -40,6 +44,8 @@ final class MyShift {
     required this.minutes,
     required this.branch,
     required this.state,
+    this.from = '',
+    this.until = '',
     this.cameAt,
     this.wentAt,
     this.minutesLate = 0,
@@ -57,6 +63,10 @@ final class MyShift {
   /// In UTC, as [endsAt], [cameAt] and [wentAt].
   final DateTime startsAt;
   final DateTime endsAt;
+
+  /// The same as the gym's clock shows them, `08:00`, as the rota is set.
+  final String from;
+  final String until;
   final int minutes;
   final ShiftBranch branch;
   final ShiftState state;
@@ -73,9 +83,11 @@ final class MyShift {
   final String? note;
 
   bool isOverAt(DateTime now) => !endsAt.isAfter(now);
+  bool hasStartedAt(DateTime now) => !startsAt.isAfter(now);
+  bool get isOff => state == ShiftState.off;
 }
 
-/// What the staff member worked in a month. A shift counts once it is over,
+/// What someone worked in a month. A shift counts once it is over,
 /// and time in once they clocked out.
 final class MonthHours {
   const MonthHours({

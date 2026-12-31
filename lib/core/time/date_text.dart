@@ -65,9 +65,14 @@ final class DateText {
     },
   );
 
+  /// "13" or "4": the day of the month, for a calendar.
+  String dayNumber(LocalDate date) => _pick('${date.day}', () => '${EthiopianDate.fromGregorian(date).day}');
+
+  /// "Mon", the same in both calendars.
+  String weekday(LocalDate date) => DateFormat.E(languageCode).format(date.toDateTime());
+
   /// "Mon, Oct 12": the weekday is the same in both calendars.
-  String weekdayDate(LocalDate date) =>
-      '${DateFormat.E(languageCode).format(date.toDateTime())}, ${dayMonth(date)}';
+  String weekdayDate(LocalDate date) => '${weekday(date)}, ${dayMonth(date)}';
 
   /// "6:42 AM", in the phone's timezone.
   String time(DateTime moment) => DateFormat.jm(languageCode).format(moment.toLocal());

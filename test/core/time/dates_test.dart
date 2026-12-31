@@ -37,6 +37,13 @@ void main() {
       );
     });
 
+    test('the day of the month alone, for a calendar', () {
+      expect(const DateText(languageCode: 'en', calendar: CalendarSystem.gregorian).dayNumber(day), '13');
+      expect(const DateText(languageCode: 'am', calendar: CalendarSystem.ethiopian).dayNumber(day), '4');
+      expect(const DateText(languageCode: 'en', calendar: CalendarSystem.both).dayNumber(day), '13 · 4');
+      expect(const DateText(languageCode: 'en', calendar: CalendarSystem.ethiopian).weekday(day), 'Fri');
+    });
+
     test('business dates do not shift with timezones', () {
       expect(LocalDate.parse('2026-11-13'), day);
       expect(const LocalDate(2026, 10, 14).daysUntil(day), 30);
