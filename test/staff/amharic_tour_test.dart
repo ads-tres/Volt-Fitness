@@ -647,6 +647,58 @@ void main() {
       errors.expectNoOverflow();
     });
 
+    testWidgets('fees for cancelling late fit in Amharic at ${textScale}x text', (tester) async {
+      final errors = LayoutErrors();
+      // 16:30, an hour and a half before Spinning.
+      final late = testNow.add(const Duration(hours: 7));
+      await startDesk(
+        tester,
+        language: 'am',
+        textScale: textScale,
+        backend: FakeFrontDesk(latency: Duration.zero, now: () => late),
+      );
+      await signIn(tester);
+      await tester.tap(find.text('Main Branch'));
+      await tester.pumpAndSettle();
+
+      errors.screen = 'what a no-show costs';
+      router(tester).go(StaffRoutes.groupClass(2141));
+      await tester.pumpAndSettle();
+      await bringIntoView(tester, find.byKey(const Key('no-show-fee')));
+
+      errors.screen = 'give up a place late';
+      router(tester).go(StaffRoutes.groupClass(2143));
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byTooltip(am.deskClassGiveUp));
+      expect(find.text(am.deskChargeLateFee('50.00 ብር')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm-give-up')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(am.deskLateFeeCharged('50.00 ብር')), findsOneWidget);
+
+      errors.screen = 'an invoice raised by itself';
+      router(tester).go(StaffRoutes.invoices);
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('invoices-all')));
+      await tapInView(tester, find.textContaining('Meron Bekele').first);
+      expect(find.textContaining(am.deskInvoiceByItself), findsOneWidget);
+      await scrollToEnd(tester, within: find.byType(BottomSheet));
+      await closeTop(tester);
+
+      errors.screen = 'cancel a session late';
+      router(tester).go(StaffRoutes.training);
+      await tester.pumpAndSettle();
+      await tapInView(tester, find.byKey(const Key('no-show-804')));
+      expect(find.textContaining(am.deskSessionNoShowFee), findsOneWidget);
+      await closeTop(tester);
+      await tapInView(tester, find.byKey(const Key('cancel-session-807')));
+      await tester.tap(find.byKey(const Key('charge-fee')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm-session-change')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(am.deskLateFeeLeftOff('150.00 ብር')), findsOneWidget);
+      errors.expectNoOverflow();
+    });
+
     testWidgets('a gym with fewer features fits in Amharic at ${textScale}x text', (tester) async {
       final errors = LayoutErrors();
       final fake = FakeFrontDesk(latency: Duration.zero, now: () => testNow)..fewerFeatures = true;

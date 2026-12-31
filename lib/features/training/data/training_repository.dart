@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/money/money.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
 import '../../../core/network/package_refusals.dart';
@@ -62,9 +63,16 @@ final class TrainingRepository {
     return readResponse(() => trainingSessionFromJson(data));
   }
 
-  /// Cancels a session asked for, or a booked one up to 12 hours before.
-  Future<TrainingSession> cancelSession(String sessionId) async {
-    final data = dataObject(await _api.post(_path('/training-sessions/$sessionId/cancel')));
+  /// Cancels a session asked for or booked. Once it is too late to be free,
+  /// [fee] is what the member agreed to pay; without it, or when it costs
+  /// something else by now, a `ValidationFailure` on `fee`.
+  Future<TrainingSession> cancelSession(String sessionId, {Money? fee}) async {
+    final data = dataObject(
+      await _api.post(
+        _path('/training-sessions/$sessionId/cancel'),
+        body: fee == null ? null : {'fee': fee.asSent},
+      ),
+    );
     return readResponse(() => trainingSessionFromJson(data));
   }
 

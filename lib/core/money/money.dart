@@ -15,6 +15,9 @@ final class Money {
   final int amountMinor;
   final String currency;
 
+  /// "1500.00", as the API takes amounts.
+  String get asSent => '${amountMinor ~/ 100}.${(amountMinor % 100).toString().padLeft(2, '0')}';
+
   /// "1,500.00 ETB", or "1,500.00 ብር" in Amharic.
   String format(String languageCode) {
     final minor = amountMinor.abs();

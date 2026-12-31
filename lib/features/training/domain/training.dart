@@ -1,3 +1,4 @@
+import '../../../core/fees/missed_fees.dart';
 import '../../../core/money/agreed_parts.dart';
 import '../../../core/money/money.dart';
 import '../../../core/time/gym_time.dart';
@@ -21,6 +22,9 @@ final class TrainingSession {
     required this.status,
     this.askedInApp = false,
     this.canCancel = false,
+    this.cancelUntil,
+    this.fees = noMissedFees,
+    this.cancelFeeNow,
   });
 
   final String id;
@@ -30,11 +34,24 @@ final class TrainingSession {
   final TrainingSessionStatus status;
   final bool askedInApp;
 
-  /// The API's say on whether it can still be cancelled (12 hours before).
+  /// The API's say on whether it can still be cancelled free: one booked
+  /// until [cancelUntil], one only asked for at any time.
   final bool canCancel;
+
+  /// The last moment one booked can be cancelled free, which each gym sets.
+  final GymTime? cancelUntil;
+
+  /// The fees it was asked for or booked with.
+  final MissedFees fees;
+
+  /// What cancelling it costs now that it is too late to be free; null while
+  /// it is free, and when it can't be cancelled in the app any more.
+  final Money? cancelFeeNow;
 
   /// Asked for or booked, and not over yet.
   bool get isComing => status == TrainingSessionStatus.requested || status == TrainingSessionStatus.booked;
+
+  bool hasStarted(DateTime now) => !DateTime.parse(startsAt.iso).isAfter(now);
 }
 
 /// Sessions with a trainer the member bought (the gym platform's ADR 0052):
@@ -55,6 +72,7 @@ final class Training {
     required this.price,
     this.branchName,
     this.sessionLengths = const [60],
+    this.fees = noMissedFees,
     this.amountPaid,
     this.balanceDue,
     this.parts,
@@ -80,6 +98,9 @@ final class Training {
 
   /// The lengths a session can be, in minutes.
   final List<int> sessionLengths;
+
+  /// What a session asked for now would keep.
+  final MissedFees fees;
   final Money price;
   final Money? amountPaid;
   final Money? balanceDue;

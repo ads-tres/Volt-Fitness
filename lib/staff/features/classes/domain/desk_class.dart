@@ -1,3 +1,4 @@
+import '../../../../core/money/money.dart';
 import '../../../../core/time/gym_time.dart';
 
 export '../../../../core/time/gym_time.dart';
@@ -25,6 +26,7 @@ final class DeskPlace {
     required this.memberPhone,
     required this.status,
     this.inTheApp = false,
+    this.cancelFeeNow,
   });
 
   /// The booking's id.
@@ -38,6 +40,10 @@ final class DeskPlace {
 
   /// The member booked it themselves.
   final bool inTheApp;
+
+  /// What giving it up costs the member now that it is too late to be free
+  /// (ADR 0087), unless the desk leaves it off; null while it is free.
+  final Money? cancelFeeNow;
 }
 
 /// A class on the gym's timetable, as the desk sees it (the gym platform's
@@ -48,6 +54,7 @@ final class DeskClass {
     required this.typeId,
     required this.name,
     required this.branchName,
+    this.branchId,
     required this.startsAt,
     required this.minutes,
     required this.capacity,
@@ -66,6 +73,7 @@ final class DeskClass {
   final int typeId;
   final String name;
   final String branchName;
+  final int? branchId;
 
   /// Null while no trainer takes it.
   final String? trainerName;

@@ -1,3 +1,4 @@
+import '../../../core/fees/missed_fees.dart';
 import '../../../core/money/agreed_parts.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
@@ -19,6 +20,11 @@ GroupClass groupClassFromJson(Map<String, dynamic> json) {
     minutes: json.field<int>('minutes'),
     room: _text(json.optional<String>('room')),
     capacity: json.optional<int>('capacity') ?? 0,
+    cancelUntil: switch (json.optional<String>('cancel_until')) {
+      final until? => GymTime.parse(until),
+      null => null,
+    },
+    fees: missedFeesFromJson(json),
     cancelled: json.optional<bool>('cancelled') ?? false,
     placesLeft: json.optional<int>('places_left') ?? 0,
     waiting: json.optional<int>('waiting') ?? 0,
@@ -43,6 +49,8 @@ ClassBooking classBookingFromJson(Map<String, dynamic> json) => ClassBooking(
   status: _status(json.optional<String>('status')),
   bookedWith: _source(json.optional<Map<String, dynamic>>('booked_with')),
   canCancel: json.optional<bool>('can_cancel') ?? false,
+  fees: missedFeesFromJson(json),
+  cancelFeeNow: feeFromJson(json, 'cancel_fee_now'),
   groupClass: switch (json.optional<Map<String, dynamic>>('class')) {
     final groupClass? => groupClassFromJson(groupClass),
     null => null,

@@ -68,6 +68,7 @@ never use the fake.
 | Invited 3 friends and earned a code | `0960 60 60 60` | `123456`      |
 | At a gym with few of the features | `0970 70 70 70` | `123456`      |
 | At a gym with no sign-up page  | `0980 80 80 80` | `123456`      |
+| At a gym that charges for cancelling late | `0990 90 90 90` | `123456`      |
 | Number with no gym             | `0900 00 00 00` | `123456`      |
 | Wrong or expired code          | any             | anything else |
 | Too many wrong codes           | any             | 5 wrong codes, then 429 |
@@ -128,8 +129,9 @@ still owed with **Pay now** (`POST training/{id}/payment-link`), and its
 sessions, coming first. **Ask for a session** picks a length, a day and one
 of the trainer's free times (`GET training/{id}/free-times`, ADR 0054), and
 asks for it (`POST training/{id}/sessions`); the trainer confirms or declines
-it. A session asked for, or booked 12 hours ahead or more, can be cancelled
-(`POST training-sessions/{id}/cancel`); later, the API says to call the gym.
+it. A session asked for can be cancelled at any time, and one booked until its
+`cancel_until` (`POST training-sessions/{id}/cancel`); see **Cancelling late**
+for after that.
 Session times are the gym's clock as the API writes it (`+03:00`), whatever
 the phone's time zone.
 
@@ -158,8 +160,8 @@ waiting list**. A class the member can't book says why, in the API's
 words (`why_not`), and one a class pass would pay for says so first ("Uses
 your 5 classes pass", ADR 0057). **Give up your place** and **Leave the
 waiting list** ask first, then `POST class-bookings/{id}/cancel`; a booked
-place can be given up up to 2 hours before, as the booking's `can_cancel`
-says. A visit pack shows the visits booked classes hold beside those left
+place can be given up free until the class's `cancel_until` (see **Cancelling
+late**). A visit pack shows the visits booked classes hold beside those left
 (`visits_held`, ADR 0063). `class_*` notifications, class passes' included,
 open the timetable, and Notification settings has a **Group classes**
 switch (the API's `classes` preference).
@@ -167,7 +169,35 @@ switch (the API's `classes` preference).
 In the fake, `0930 30 30 30` is on a visit pack at Bole Iron Gym, booked
 into Yoga tomorrow at 7:00 and waiting for a place in tomorrow's full HIIT.
 Zumba is full with nobody waiting, Pilates isn't in their plan, and Boxing
-would use a 5 classes pass. Other members see no classes.
+would use a 5 classes pass. `0970 70 70 70` and `0990 90 90 90` see classes
+too; other members see none.
+
+### Cancelling late
+
+Each gym, or branch, sets until when a class or a session is free to cancel,
+and may charge for cancelling later and for not coming (the gym platform's
+ADR 0082 and 0087). The app never works out either itself: it shows what the
+API sends.
+
+- **Before booking:** each class says until when it is free to cancel
+  (`cancel_until`), then what cancelling later (`late_cancel_fee`) and not
+  coming (`no_show_fee`) cost. A training has the fees alone, shown when
+  asking for a session, as the last moment depends on the time chosen.
+- **Once booked:** the same, with the fees the booking keeps. `can_cancel` is
+  true while it is free. After that, `cancel_fee_now` is what it costs; when
+  it is null, the app says to call the gym.
+- **Cancelling for a fee:** the member is shown the amount and agrees to it,
+  and it goes with the request (`{"fee": "50.00"}`). When it got too late, or
+  the gym changed the fee, while they looked, the API answers `422` on `fee`:
+  the app loads the booking again and asks again with what it costs now.
+- **The fee** is an ordinary invoice due in 7 days, in Payments. One for not
+  coming is raised about an hour after the gym marks it.
+
+In the fake, `0990 90 90 90`'s gym charges 50 ETB for cancelling a class less
+than 2 hours before and 100 for not coming, and 150 and 250 for a session,
+free until 12 hours before. They are booked into Yoga within the hour and
+Yoga tomorrow, can book Zumba an hour after the first, train with Dawit in
+about 5 hours and in 2 days, and owe the fee of a class missed 3 days ago.
 
 ### Class passes
 
@@ -566,7 +596,8 @@ its members (`GET group-classes/{id}`):
 - **Before it starts:** **Book a member** finds one by name or phone (`POST
   …/bookings`); on a full class they join the waiting list. The ✕ by a
   member gives up their place (`POST class-bookings/{id}/cancel`), and the
-  desk is told who on the waiting list got it.
+  desk is told who on the waiting list got it. Too late to be free, it asks
+  whether to charge the fee (see **Late fees**).
 - **Once it has started:** **Came** or **No-show** for each member (`POST
   class-bookings/{id}/mark`), which can be changed, and **Mark the rest
   no-show**. The buttons show by themselves when the class starts.
@@ -576,6 +607,19 @@ A trainer sees and runs only the classes they teach; accountants look
 without changing anything. Adding classes, changing them and the weekly
 timetable stay in the staff panel. A message about a class left without a
 trainer opens that class, and its topic is in the notification choices.
+
+**Late fees.** A gym may charge for cancelling late and for not coming, at
+classes and training sessions (the gym platform's ADR 0087). When the desk
+gives up a place or cancels a session, the app first loads it again, as it
+may have got too late with the page open. If it has a `cancel_fee_now`, the
+question has a switch, **Charge the late cancel fee**, on to start with. The
+answer goes along as `charge_fee`; leaving the fee off is written in the money
+log. A charged one is an invoice raised by itself, which its sheet says.
+
+Members marked as not coming are charged about an hour later, unless marked as
+having come by then. The API doesn't tell staff what each place or session
+costs, so a started class says "up to" its branch's fee (`GET
+branches/{id}/rules`), and marking a session a no-show says there may be one.
 
 **Class passes.** For classes a member's plan doesn't include (ADR 0057).
 **Sell class pass** is on the member page, and on a booking refused because
@@ -597,7 +641,8 @@ above those of the last two weeks nobody marked:
 - **Once it has started:** **Mark done** or **Mark no-show**. Either uses a
   session and can't be taken back, so the desk asks first. The buttons show
   by themselves when the session starts.
-- The ✕ cancels a session, which goes back to the training.
+- The ✕ cancels a session, which goes back to the training, and asks about
+  the fee when it is too late to be free (see **Late fees**).
 
 **Members' training** lists the training running or still to start (`GET
 training-packs`). A training opens from there, from a session, from the
@@ -899,7 +944,9 @@ ended), Hana, and Meron, whose plan is paid but who owes 3,050 ETB on
 training, a class pass and two invoices, INV-9 overdue. The price list has a
 locker, a towel and a day guest. Every day at Main Branch has Yoga at 07:00
 (Abebe and Hana), Spinning at 18:00 (Meron) and Zumba at 19:30, full with
-Meron waiting; tomorrow's Yoga is cancelled. Spinning is only in the 3 months
+Meron waiting; tomorrow's Yoga is cancelled. Cancelling a class less than 2
+hours before costs 50 ETB and a session less than 12 hours before 150; marking
+a no-show charges nothing here. Spinning is only in the 3 months
 plan, so anyone else needs a class pass: a drop-in (250 ETB), 5 classes
 (1,000 ETB) or 10 Spinning (1,800 ETB, Main Branch only). Meron has 3 of 5
 classes left. Meron also trains with Dawit, 4 of 10 sessions left to book:
@@ -977,6 +1024,7 @@ lib/
     design/       theme, brand colours and shared widgets
     device/       app version, install ID, device name
     errors/       Failure types and their messages
+    fees/         until when a booking is free to cancel, and what it costs later
     localization/ language choice
     money/        amounts in minor units and their formatting
     network/      ApiClient, interceptors, error mapping, fake backend
@@ -1002,7 +1050,7 @@ lib/
   staff/        the front desk app, laid out the same way
     app/          app widget, router, tabs
     core/         the desk's session: who is signed in, at which gym and branch,
-                  and what the gym has of the platform
+                  what the gym has of the platform, and its branches' numbers
     features/     auth, gym (gym and branch), scan, desk (search), today
     fake_front_desk.dart
   l10n/         English and Amharic strings (ARB) and generated code

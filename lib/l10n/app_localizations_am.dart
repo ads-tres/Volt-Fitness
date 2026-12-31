@@ -4264,4 +4264,86 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get deskFewerFeaturesDemo => 'ጥቂት ክፍሎች ብቻ (ሙከራ)';
+
+  @override
+  String cancelFreeUntil(String day, String time) {
+    return 'እስከ $day፣ $time ድረስ በነፃ መሰረዝ ይቻላል።';
+  }
+
+  @override
+  String cancelAfterThatCosts(String fee) {
+    return 'ከዚያ በኋላ መሰረዝ $fee ያስከፍላል።';
+  }
+
+  @override
+  String cancelOnceBookedCosts(String fee) {
+    return 'ከያዙ በኋላ መሰረዝ $fee ያስከፍላል።';
+  }
+
+  @override
+  String get cancelNotOnceBooked => 'ከያዙ በኋላ በመተግበሪያው መሰረዝ አይቻልም።';
+
+  @override
+  String cancelNowCosts(String fee) {
+    return 'አሁን መሰረዝ $fee ያስከፍላል።';
+  }
+
+  @override
+  String get cancelTooLate => 'በመተግበሪያው ለመሰረዝ ጊዜው አልፏል። መምጣት ካልቻሉ ወደ ጂሙ ይደውሉ።';
+
+  @override
+  String cancelLateCosts(String fee) {
+    return 'ዘግይቶ መሰረዝ $fee ያስከፍላል።';
+  }
+
+  @override
+  String notComingCosts(String fee) {
+    return 'አለመምጣት $fee ያስከፍላል።';
+  }
+
+  @override
+  String cancelAgreeToFee(String fee) {
+    return 'በነፃ ለመሰረዝ ጊዜው አልፏል። አሁን መሰረዝ $fee ያስከፍላል፤ በ7 ቀን ውስጥ የሚከፈል የክፍያ መጠየቂያ ይላክልዎታል።';
+  }
+
+  @override
+  String cancelForFee(String fee) {
+    return 'በ$fee ሰርዝ';
+  }
+
+  @override
+  String cancelledForFee(String fee) {
+    return 'ተሰርዟል። የ$fee የክፍያ መጠየቂያው «ክፍያዎች» ውስጥ ይገኛል።';
+  }
+
+  @override
+  String deskChargeLateFee(String fee) {
+    return 'ዘግይቶ የመሰረዝ ክፍያውን ጠይቅ፦ $fee';
+  }
+
+  @override
+  String get deskChargeLateFeeHint =>
+      'አባሉ በነፃ ለመሰረዝ ጊዜው አልፏል። የክፍያ መጠየቂያ ይላክላቸዋል። ክፍያው ከቀረ በእንቅስቃሴ መዝገቡ ውስጥ ይመዘገባል።';
+
+  @override
+  String deskLateFeeCharged(String fee) {
+    return 'የ$fee የክፍያ መጠየቂያ ይላክላቸዋል።';
+  }
+
+  @override
+  String deskLateFeeLeftOff(String fee) {
+    return 'የ$fee ክፍያው ቀርቷል።';
+  }
+
+  @override
+  String deskClassNoShowFee(String fee) {
+    return 'እንዳልመጡ የተመዘገቡ አባላት፣ እንደመጡ ካልመዘገቡ በቀር፣ ከአንድ ሰዓት ገደማ በኋላ እስከ $fee ይጠየቃሉ።';
+  }
+
+  @override
+  String get deskSessionNoShowFee =>
+      'ከአንድ ሰዓት ገደማ በኋላ ላለመምጣት የሚከፈል ክፍያም ሊጠየቁ ይችላሉ።';
+
+  @override
+  String get deskInvoiceByItself => 'በራሱ';
 }

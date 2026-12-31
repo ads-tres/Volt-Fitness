@@ -1,3 +1,4 @@
+import '../../../core/fees/missed_fees.dart';
 import '../../../core/money/agreed_parts.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/json.dart';
@@ -32,6 +33,7 @@ Training trainingFromJson(Map<String, dynamic> json) {
       final lengths? when lengths.whereType<int>().isNotEmpty => lengths.whereType<int>().toList(),
       _ => const [60],
     },
+    fees: missedFeesFromJson(json),
     price: Money.fromJson(json.field<Map<String, dynamic>>('price')),
     amountPaid: _money(json.optional<Map<String, dynamic>>('amount_paid')),
     balanceDue: _money(json.optional<Map<String, dynamic>>('balance_due')),
@@ -62,6 +64,12 @@ TrainingSession trainingSessionFromJson(Map<String, dynamic> json) => TrainingSe
   },
   askedInApp: json.optional<bool>('asked_for_in_the_app') ?? false,
   canCancel: json.optional<bool>('can_cancel') ?? false,
+  cancelUntil: switch (json.optional<String>('cancel_until')) {
+    final until? => GymTime.parse(until),
+    null => null,
+  },
+  fees: missedFeesFromJson(json),
+  cancelFeeNow: feeFromJson(json, 'cancel_fee_now'),
 );
 
 /// `GET training-packages`: `can_buy` beside the packages.

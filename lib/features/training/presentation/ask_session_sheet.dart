@@ -9,6 +9,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/controls.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
+import '../../../core/fees/cancel_terms.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
@@ -193,6 +194,14 @@ class _AskSessionSheetState extends ConsumerState<AskSessionSheet> {
             if (_error case final error?) ...[
               const SizedBox(height: 12),
               Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
+            ],
+            if (CancelTerms(l10n, dates, _training.fees).inGeneral() case final terms?) ...[
+              const SizedBox(height: 18),
+              Text(
+                terms,
+                key: const Key('session-fees'),
+                style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+              ),
             ],
             const SizedBox(height: 22),
             PrimaryButton(

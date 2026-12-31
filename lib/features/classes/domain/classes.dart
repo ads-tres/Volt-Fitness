@@ -1,3 +1,4 @@
+import '../../../core/fees/missed_fees.dart';
 import '../../../core/money/agreed_parts.dart';
 import '../../../core/money/money.dart';
 import '../../../core/time/gym_time.dart';
@@ -43,6 +44,8 @@ final class GroupClass {
     this.description,
     this.trainer,
     this.room,
+    this.cancelUntil,
+    this.fees = noMissedFees,
     this.cancelled = false,
     this.placesLeft = 0,
     this.waiting = 0,
@@ -60,6 +63,13 @@ final class GroupClass {
   final String branchName;
   final String? trainer;
   final GymTime startsAt;
+
+  /// The last moment a booked place can be given up free, which each gym
+  /// sets.
+  final GymTime? cancelUntil;
+
+  /// What a place booked now would keep; a place booked has its own.
+  final MissedFees fees;
   final int minutes;
   final String? room;
   final int capacity;
@@ -79,6 +89,14 @@ final class GroupClass {
   final ClassPlaceSource? booksWith;
 
   bool get isFull => placesLeft <= 0;
+
+  bool hasStarted(DateTime now) => !DateTime.parse(startsAt.iso).isAfter(now);
+
+  /// Whether a place booked at [now] could still be given up free.
+  bool isFreeToCancel(DateTime now) => switch (cancelUntil) {
+    final until? => !now.isAfter(DateTime.parse(until.iso)),
+    null => false,
+  };
 }
 
 /// One of the member's places in classes: booked, waiting, or over.
@@ -88,6 +106,8 @@ final class ClassBooking {
     required this.status,
     this.bookedWith = const ClassPlaceSource.plan(),
     this.canCancel = false,
+    this.fees = noMissedFees,
+    this.cancelFeeNow,
     this.groupClass,
   });
 
@@ -95,9 +115,17 @@ final class ClassBooking {
   final ClassBookingStatus status;
   final ClassPlaceSource bookedWith;
 
-  /// The API's say on giving it up: a booked place up to 2 hours before, a
-  /// place on the waiting list until the class starts.
+  /// The API's say on giving it up free: a booked place until the class's
+  /// [GroupClass.cancelUntil], one on the waiting list until the class
+  /// starts.
   final bool canCancel;
+
+  /// The fees it was booked with.
+  final MissedFees fees;
+
+  /// What giving it up costs now that it is too late to be free; null while
+  /// it is free, and when it can't be given up in the app any more.
+  final Money? cancelFeeNow;
   final GroupClass? groupClass;
 
   /// Booked or waiting, for a class that is still on.

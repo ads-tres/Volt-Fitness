@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/money/money.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
 import '../../../core/network/package_refusals.dart';
@@ -39,9 +40,16 @@ final class ClassesRepository {
     return readResponse(() => classBookingFromJson(data));
   }
 
-  /// Gives up a place up to 2 hours before, or leaves the waiting list.
-  Future<ClassBooking> cancel(String bookingId) async {
-    final data = dataObject(await _api.post(_path('/class-bookings/$bookingId/cancel')));
+  /// Gives up a place, or leaves the waiting list. Once it is too late to be
+  /// free, [fee] is what the member agreed to pay; without it, or when it
+  /// costs something else by now, a `ValidationFailure` on `fee`.
+  Future<ClassBooking> cancel(String bookingId, {Money? fee}) async {
+    final data = dataObject(
+      await _api.post(
+        _path('/class-bookings/$bookingId/cancel'),
+        body: fee == null ? null : {'fee': fee.asSent},
+      ),
+    );
     return readResponse(() => classBookingFromJson(data));
   }
 

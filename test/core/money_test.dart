@@ -14,6 +14,11 @@ void main() {
     expect(const Money(1999, 'USD').format('am'), '19.99 USD');
   });
 
+  test('an amount goes to the API as text', () {
+    expect(const Money(10000, 'ETB').asSent, '100.00');
+    expect(const Money(150005, 'ETB').asSent, '1500.05');
+  });
+
   test('money reads the API shape', () {
     expect(Money.fromJson({'amount_minor': 150000, 'currency': 'ETB'}), const Money(150000, 'ETB'));
     expect(() => Money.fromJson({'amount': 1500.0, 'currency': 'ETB'}), throwsFormatException);

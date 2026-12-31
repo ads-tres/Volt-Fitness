@@ -195,7 +195,8 @@ void main() {
     await training.mark(9, done: false);
     await training.answer(9, confirm: true);
     await training.answer(9, confirm: false);
-    await training.cancelSession(9);
+    await training.cancelSession(9, chargeFee: true);
+    expect(adapter.requests.last.data, {'charge_fee': true});
     expect(adapter.requests.reversed.take(5).toList().reversed.map((request) => request.path.split('/').last), [
       'done',
       'no-show',

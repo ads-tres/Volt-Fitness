@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/fees/missed_fees.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/json.dart';
 import '../../../../core/time/local_date.dart';
@@ -17,6 +18,7 @@ DeskClass deskClassFromJson(Map<String, dynamic> json) {
     typeId: type.field<int>('id'),
     name: type.field<String>('name'),
     branchName: json.optional<Map<String, dynamic>>('branch')?.optional<String>('name') ?? '',
+    branchId: json.optional<Map<String, dynamic>>('branch')?.optional<int>('id'),
     trainerName: named(json.optional<Map<String, dynamic>>('trainer')?.optional<String>('name')),
     startsAt: GymTime.parse(json.field<String>('starts_at')),
     minutes: json.field<int>('minutes'),
@@ -42,6 +44,7 @@ DeskPlace deskPlaceFromJson(Map<String, dynamic> json) {
       orElse: () => DeskPlaceStatus.unknown,
     ),
     inTheApp: json.optional<bool>('in_the_app') ?? false,
+    cancelFeeNow: feeFromJson(json, 'cancel_fee_now'),
   );
 }
 
@@ -87,8 +90,10 @@ final class DeskClassesRepository {
       _read(await _api.post(_path('/group-classes/$classId/bookings'), body: {'member_id': memberId}));
 
   /// Gives up a place, or takes a member off the waiting list, before the
-  /// class starts. The first member waiting who can gets the place.
-  Future<DeskClass> giveUp(int placeId) async => _read(await _api.post(_path('/class-bookings/$placeId/cancel')));
+  /// class starts. The first member waiting who can gets the place. Too late
+  /// to be free, the member pays the fee only when [chargeFee].
+  Future<DeskClass> giveUp(int placeId, {required bool chargeFee}) async =>
+      _read(await _api.post(_path('/class-bookings/$placeId/cancel'), body: {'charge_fee': chargeFee}));
 
   /// Marks whether the member came, once the class has started.
   Future<DeskClass> mark(int placeId, {required bool came}) async => _read(
@@ -134,7 +139,11 @@ final class DeskClassNotifier extends AsyncNotifier<DeskClass> {
 
   Future<DeskClass> book(int memberId) => _change((classes) => classes.book(classId, memberId));
 
-  Future<DeskClass> giveUp(int placeId) => _change((classes) => classes.giveUp(placeId));
+  /// Loads it again and keeps what is shown when that fails.
+  Future<DeskClass> reload() => _change((classes) => classes.read(classId));
+
+  Future<DeskClass> giveUp(int placeId, {required bool chargeFee}) =>
+      _change((classes) => classes.giveUp(placeId, chargeFee: chargeFee));
 
   Future<DeskClass> mark(int placeId, {required bool came}) => _change((classes) => classes.mark(placeId, came: came));
 
