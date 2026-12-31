@@ -2,66 +2,77 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
 import '../../messages/data/staff_inbox.dart';
 import '../../shifts/presentation/clock_sheet.dart';
 import '../data/scan_outbox.dart';
-import 'check_in_result.dart';
-import 'desk_menu.dart';
 
-/// The front desk's top bar: the app, where this desk is, how many scans
-/// wait for the internet (tap for Today), the clock where staff clock in, the
-/// messages bell, and its menu.
+/// The top of the desk's four tabs: the app, where this desk is, how many
+/// scans wait for the internet (tap for Today), the clock where staff clock
+/// in, and the messages bell.
 class DeskAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const DeskAppBar({super.key});
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(64);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
     final waiting = ref.watch(scanOutboxProvider.select((outbox) => outbox.pending.length));
     final unread = ref.watch(staffInboxProvider.select((inbox) => inbox.unreadCount));
     return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: 64,
+      titleSpacing: 20,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.l10n.deskTitle),
-          Text(deskPlace(ref.watch(deskSessionProvider)), style: Theme.of(context).textTheme.bodySmall),
+          Text(l10n.deskTitle, style: textTheme.titleLarge?.copyWith(fontSize: 19, height: 24 / 19)),
+          Text(deskPlace(ref.watch(deskSessionProvider)), overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
         ],
       ),
       actions: [
-        if (waiting > 0)
-          // Beside the clock, long words in large text get cut short.
-          Flexible(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: ActionChip(
+        if (waiting > 0) ...[
+          Center(
+            child: Tooltip(
+              message: l10n.deskWaitingBadge(waiting),
+              child: PrimaryButton(
                 key: const Key('waiting-scans'),
-                avatar: const Icon(Icons.cloud_off_rounded, size: 18, color: Colors.white),
-                label: Text(context.l10n.deskWaitingBadge(waiting), overflow: TextOverflow.ellipsis),
-                labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white),
-                backgroundColor: offlineColor,
-                side: BorderSide.none,
+                label: '$waiting',
+                icon: VoltIcons.offline,
+                tone: ButtonTone.quiet,
+                compact: true,
                 onPressed: () => context.go(StaffRoutes.today),
               ),
             ),
           ),
+          const SizedBox(width: 10),
+        ],
         const ClockButton(),
-        IconButton(
+        const SizedBox(width: 10),
+        RoundButton(
           key: const Key('messages'),
-          tooltip: context.l10n.deskInboxTitle,
+          icon: VoltIcons.bell,
+          iconSize: 21,
+          tooltip: unread > 0 ? l10n.notificationsNew(unread) : l10n.deskInboxTitle,
+          dot: unread > 0,
           onPressed: () => context.push(StaffRoutes.inbox),
-          icon: Badge.count(
-            count: unread,
-            isLabelVisible: unread > 0,
-            child: const Icon(Icons.notifications_none_rounded),
-          ),
         ),
-        const DeskMenu(),
+        const SizedBox(width: 20),
       ],
     );
   }
 }
+
+/// "Bole Branch · Demo Gym", for the top bar.
+String deskPlace(DeskSession session) => switch (session) {
+  DeskSignedIn(gym: final gym?, branch: final branch?) => '${branch.name} · ${gym.name}',
+  _ => '',
+};

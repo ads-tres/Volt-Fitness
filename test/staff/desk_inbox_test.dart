@@ -1,15 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/design/widgets/surfaces.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/desk_driver.dart';
 
 void main() {
-  Finder badge(String count) => find.descendant(of: find.byKey(const Key('messages')), matching: find.text(count));
+  /// The bell says how many are new to who holds it or has it read out, and
+  /// shows a dot.
+  RoundButton bell(WidgetTester tester) => tester.widget<RoundButton>(find.byKey(const Key('messages')));
 
   testWidgets('the bell counts unread messages; opening one shows it and marks it read', (tester) async {
     await startDesk(tester);
     await openScanner(tester);
-    expect(badge('13'), findsOneWidget);
+    expect(bell(tester).tooltip, 'Notifications, 13 new');
+    expect(bell(tester).dot, isTrue);
 
     await tester.tap(find.byKey(const Key('messages')));
     await tester.pumpAndSettle();
@@ -32,7 +36,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(badge('11'), findsOneWidget);
+    expect(bell(tester).tooltip, 'Notifications, 11 new');
   });
 
   testWidgets('a message about a class left without a trainer opens that class', (tester) async {
@@ -53,13 +57,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('messages')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Mark all read'));
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('Mark all read'), findsNothing);
+    await tapInView(tester, find.byKey(const Key('mark-all-read')));
+    expect(find.byKey(const Key('mark-all-read')), findsNothing);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(badge('13'), findsNothing);
-    expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+    expect(bell(tester).tooltip, 'Messages');
+    expect(bell(tester).dot, isFalse);
   });
 }

@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -145,74 +150,51 @@ class _SellProductsSheetState extends ConsumerState<_SellProductsSheet> {
     final languageCode = ref.watch(languageCodeProvider);
     final full = _quantities.length >= _mostLines;
     return [
-      Text(l10n.shopProducts, style: textTheme.titleSmall),
-      const SizedBox(height: 6),
-      Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          for (final product in products)
-            ActionChip(
-              key: Key('product-${product.id}'),
-              label: Text(
-                '${product.name} · ${product.price.format(languageCode)} · ${l10n.shopLeft(product.leftAt(_branch.id))}',
+      for (final product in products)
+        LineRow(
+          key: Key('product-${product.id}'),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(product.name, style: textTheme.titleSmall),
+                    Text(
+                      '${product.price.format(languageCode)} · ${l10n.shopLeft(product.leftAt(_branch.id))}',
+                      style: textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
-              // Tapping a product again adds one more of it.
-              onPressed:
-                  _selling ||
-                      (_quantities[product.id] ?? 0) >= _most(product) ||
-                      (full && !_quantities.containsKey(product.id))
-                  ? null
-                  : () => _change(() => _quantities.update(product.id, (many) => many + 1, ifAbsent: () => 1)),
-            ),
-        ],
-      ),
-      for (final MapEntry(key: id, value: quantity) in _quantities.entries)
-        if (products.where((product) => product.id == id).firstOrNull case final product?)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(product.name, style: textTheme.titleSmall),
-                      Text(
-                        Money(product.price.amountMinor * quantity, product.price.currency).format(languageCode),
-                        style: textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                QuantityStepper(
-                  name: id,
-                  quantity: quantity,
-                  most: _most(product),
-                  onChanged: _selling ? null : (many) => _change(() => _quantities[id] = many),
-                  onRemove: _selling ? null : () => _change(() => _quantities.remove(id)),
-                ),
-              ],
-            ),
+              const SizedBox(width: 12),
+              QuantityStepper(
+                name: product.id,
+                quantity: _quantities[product.id] ?? 0,
+                most: full && !_quantities.containsKey(product.id) ? 0 : _most(product),
+                mayBeNone: true,
+                onChanged: _selling ? null : (many) => _change(() => _quantities[product.id] = many),
+                onRemove: _selling ? null : () => _change(() => _quantities.remove(product.id)),
+              ),
+            ],
           ),
+        ),
       const SizedBox(height: 16),
       ..._payment(context),
-      const SizedBox(height: 16),
-      Text(_total(context, products), key: const Key('sale-total'), style: textTheme.titleMedium),
+      const SizedBox(height: 20),
+      Row(
+        children: [
+          Expanded(child: Text(l10n.total, style: textTheme.titleSmall)),
+          Text(_total(products).format(languageCode), key: const Key('sale-total'), style: textTheme.displaySmall),
+        ],
+      ),
     ];
   }
 
-  String _total(BuildContext context, List<StockItem> products) {
-    var minor = 0;
-    var items = 0;
-    for (final product in products) {
-      final quantity = _quantities[product.id] ?? 0;
-      minor += product.price.amountMinor * quantity;
-      items += quantity;
-    }
-    final total = Money(minor, products.firstOrNull?.price.currency ?? 'ETB');
-    return context.l10n.shopTotal(items, total.format(ref.watch(languageCodeProvider)));
-  }
+  Money _total(List<StockItem> products) => Money(
+    products.fold(0, (minor, product) => minor + product.price.amountMinor * (_quantities[product.id] ?? 0)),
+    products.firstOrNull?.price.currency ?? 'ETB',
+  );
 
   List<Widget> _payment(BuildContext context) {
     final l10n = context.l10n;
@@ -220,31 +202,22 @@ class _SellProductsSheetState extends ConsumerState<_SellProductsSheet> {
     final buyer = _buyer;
     return [
       if (widget.member == null) ...[
-        Text(l10n.shopBuyer, style: textTheme.titleSmall),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(buyer == null ? Icons.directions_walk_rounded : Icons.person_rounded),
-          title: Text(buyer?.name ?? l10n.shopWalkIn),
-          trailing: buyer == null
-              ? TextButton(
-                  key: const Key('choose-buyer'),
-                  onPressed: _selling ? null : _chooseMember,
-                  child: Text(l10n.shopChooseMember),
-                )
-              : IconButton(
-                  key: const Key('clear-buyer'),
-                  tooltip: l10n.shopWalkIn,
-                  onPressed: _selling
-                      ? null
-                      : () => _change(() {
-                          _buyer = null;
-                          // A walk-in pays now.
-                          _method ??= DeskPaymentMethod.cash;
-                        }),
-                  icon: const Icon(Icons.close_rounded),
-                ),
+        FormChoice<bool>(
+          title: l10n.shopBuyer,
+          options: [(false, l10n.shopWalkIn), (true, buyer?.name ?? l10n.shopChooseMember)],
+          selected: buyer != null,
+          onSelected: _selling
+              ? null
+              : (isMember) {
+                  if (isMember) return unawaited(_chooseMember());
+                  _change(() {
+                    _buyer = null;
+                    // A walk-in pays now.
+                    _method ??= DeskPaymentMethod.cash;
+                  });
+                },
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
       ],
       FormChoice<DeskPaymentMethod?>(
         title: l10n.shopHowPaid,
@@ -257,27 +230,29 @@ class _SellProductsSheetState extends ConsumerState<_SellProductsSheet> {
       ),
       if (_method?.hasReference ?? false) ...[
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('sale-reference'),
-          controller: _reference,
-          enabled: !_selling,
-          maxLength: 100,
-          textCapitalization: TextCapitalization.characters,
-          onChanged: (_) => _change(() {}),
-          decoration: InputDecoration(
-            labelText: l10n.payReference,
-            helperText: l10n.payReferenceHelp,
-            counterText: '',
-            prefixIcon: const Icon(Icons.tag_rounded),
-            errorText: _fieldErrors['reference']?.firstOrNull,
-            errorMaxLines: 3,
+        FieldLabel(
+          l10n.payReference,
+          child: TextField(
+            key: const Key('sale-reference'),
+            controller: _reference,
+            enabled: !_selling,
+            maxLength: 100,
+            textCapitalization: TextCapitalization.characters,
+            onChanged: (_) => _change(() {}),
+            decoration: InputDecoration(
+              helperText: l10n.payReferenceHelp,
+              counterText: '',
+              prefixIcon: const Icon(VoltIcons.number),
+              errorText: _fieldErrors['reference']?.firstOrNull,
+              errorMaxLines: 3,
+            ),
           ),
         ),
       ],
       if (_method == null) ...[
         const SizedBox(height: 12),
-        Text(l10n.dueDate, style: textTheme.titleSmall),
-        const SizedBox(height: 6),
+        Text(l10n.dueDate, style: textTheme.labelLarge),
+        const SizedBox(height: 8),
         DayField(
           key: const Key('sale-due'),
           text: _dueOn == null ? l10n.deskInvoiceNoDueDate : ref.watch(dateTextProvider).weekdayDate(_dueOn!),
@@ -287,7 +262,7 @@ class _SellProductsSheetState extends ConsumerState<_SellProductsSheet> {
           onClear: _dueOn == null || _selling ? null : () => _change(() => _dueOn = null),
         ),
         if (_fieldErrors['due_on']?.firstOrNull case final error?)
-          Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
+          Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.attention)),
       ],
     ];
   }
@@ -308,7 +283,7 @@ class _SellProductsSheetState extends ConsumerState<_SellProductsSheet> {
       onSave: _quantities.isEmpty ? null : _sell,
       error: _error,
       children: switch (stock) {
-        AsyncData(value: []) => [Text(l10n.shopNoProducts, style: Theme.of(context).textTheme.bodyMedium)],
+        AsyncData(value: []) => [EmptyNote(l10n.shopNoProducts)],
         AsyncData(:final value) => _products(context, value),
         AsyncError(:final error) => [
           LoadFailedCard(

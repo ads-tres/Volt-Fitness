@@ -13,17 +13,12 @@ import '../../../core/day_field.dart';
 import '../data/desk_training_repository.dart';
 import '../data/trainers_repository.dart';
 import '../domain/desk_training.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// Adds days [trainer] is away, saying first how many sessions that cancels.
 /// Answers how many it cancelled, or null when none was added.
-Future<int?> showAddTimeOffSheet(BuildContext context, DeskTrainer trainer) => showModalBottomSheet<int>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  backgroundColor: AppColors.surface,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-  builder: (context) => _AddTimeOffSheet(trainer: trainer),
-);
+Future<int?> showAddTimeOffSheet(BuildContext context, DeskTrainer trainer) =>
+    showAppSheet<int>(context, builder: (context) => _AddTimeOffSheet(trainer: trainer));
 
 /// How many sessions a trainer has booked or asked for from one day to
 /// another.
@@ -103,63 +98,57 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final count = ref.watch(_sessionsDuringProvider((widget.trainer.id, _from, _to))).value;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.deskTimeOffTitle(widget.trainer.name), style: textTheme.titleLarge),
-            const SizedBox(height: 6),
-            Text(l10n.deskTimeOffBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-            const SizedBox(height: 16),
-            Text(l10n.deskTimeOffFirstDay, style: textTheme.titleSmall),
-            const SizedBox(height: 6),
-            DayField(
-              key: const Key('time-off-from'),
-              text: dates.weekdayDate(_from),
-              onTap: _adding ? null : () => _pick(first: true),
-            ),
-            const SizedBox(height: 12),
-            Text(l10n.deskTimeOffLastDay, style: textTheme.titleSmall),
-            const SizedBox(height: 6),
-            DayField(
-              key: const Key('time-off-to'),
-              text: dates.weekdayDate(_to),
-              onTap: _adding ? null : () => _pick(first: false),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('time-off-reason'),
-              controller: _reason,
-              enabled: !_adding,
-              maxLength: 200,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.deskTimeOffReason, counterText: ''),
-            ),
-            if (count != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                l10n.deskTimeOffSessions(count),
-                key: const Key('time-off-sessions'),
-                style: textTheme.titleSmall?.copyWith(color: count > 0 ? AppColors.danger : null),
-              ),
-            ],
-            if (_error case final error?) ...[
-              const SizedBox(height: 12),
-              Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-            ],
-            const SizedBox(height: 20),
-            PrimaryButton(
-              key: const Key('confirm-time-off'),
-              label: l10n.deskTimeOffAdd,
-              isLoading: _adding,
-              onPressed: _adding ? null : _add,
-            ),
-          ],
+    return SheetFrame(
+      title: l10n.deskTimeOffTitle(widget.trainer.name),
+      body: l10n.deskTimeOffBody,
+      children: [
+        Text(l10n.deskTimeOffFirstDay, style: textTheme.titleSmall),
+        const SizedBox(height: 6),
+        DayField(
+          key: const Key('time-off-from'),
+          text: dates.weekdayDate(_from),
+          onTap: _adding ? null : () => _pick(first: true),
         ),
-      ),
+        const SizedBox(height: 12),
+        Text(l10n.deskTimeOffLastDay, style: textTheme.titleSmall),
+        const SizedBox(height: 6),
+        DayField(
+          key: const Key('time-off-to'),
+          text: dates.weekdayDate(_to),
+          onTap: _adding ? null : () => _pick(first: false),
+        ),
+        const SizedBox(height: 12),
+        FieldLabel(
+          l10n.deskTimeOffReason,
+          child: TextField(
+            key: const Key('time-off-reason'),
+            controller: _reason,
+            enabled: !_adding,
+            maxLength: 200,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(counterText: ''),
+          ),
+        ),
+        if (count != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            l10n.deskTimeOffSessions(count),
+            key: const Key('time-off-sessions'),
+            style: textTheme.titleSmall?.copyWith(color: count > 0 ? AppColors.attention : null),
+          ),
+        ],
+        if (_error case final error?) ...[
+          const SizedBox(height: 12),
+          Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
+        ],
+        const SizedBox(height: 20),
+        PrimaryButton(
+          key: const Key('confirm-time-off'),
+          label: l10n.deskTimeOffAdd,
+          isLoading: _adding,
+          onPressed: _adding ? null : _add,
+        ),
+      ],
     );
   }
 }

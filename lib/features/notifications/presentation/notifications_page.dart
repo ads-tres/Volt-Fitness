@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/brand.dart';
-import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
 import '../../../core/design/widgets/controls.dart';
 import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
@@ -21,6 +21,7 @@ import '../data/inbox_controller.dart';
 import '../domain/app_notification.dart';
 import 'notification_routes.dart';
 import 'push_permission_card.dart';
+import '../../../core/design/widgets/sheet.dart';
 
 /// Everything the gym and Volt told the member, newest first, grouped by
 /// day. A tap opens what it is about; gym news opens in full.
@@ -46,25 +47,21 @@ class NotificationsPage extends ConsumerWidget {
       previousDay = day;
     }
 
-    return SoftBackground(
+    return AppPage(
       child: SafeArea(
         bottom: false,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
               child: ScreenHeader(
-                leading: HeaderButton(
-                  tooltip: l10n.back,
-                  onPressed: () => context.pop(),
-                  child: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-                ),
+                onBack: () => context.pop(),
                 title: l10n.notificationsTitle,
                 trailing: state.unreadCount > 0
-                    ? HeaderButton(
+                    ? RoundButton(
+                        icon: VoltIcons.allRead,
                         tooltip: l10n.markAllRead,
                         onPressed: () => _markAllRead(context, ref),
-                        child: const Icon(Icons.done_all_rounded, color: AppColors.ink),
                       )
                     : null,
               ),
@@ -86,15 +83,15 @@ class NotificationsPage extends ConsumerWidget {
                     }
                     return switch (rows[index - 1]) {
                       final LocalDate day => Padding(
-                        padding: EdgeInsets.only(top: index == 1 ? 4 : 18, bottom: 10),
-                        child: Text(visitDayLabel(l10n, dates, day, today), style: textTheme.titleSmall),
-                      ),
-                      final AppNotification notification => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: NotificationTile(
-                          notification: notification,
-                          onTap: () => openNotification(context, ref, notification),
+                        padding: EdgeInsets.only(top: index == 1 ? 8 : 24),
+                        child: Semantics(
+                          header: true,
+                          child: Text(visitDayLabel(l10n, dates, day, today), style: textTheme.titleLarge),
                         ),
+                      ),
+                      final AppNotification notification => NotificationTile(
+                        notification: notification,
+                        onTap: () => openNotification(context, ref, notification),
                       ),
                       _ => const SizedBox.shrink(),
                     };
@@ -132,14 +129,8 @@ void openNotification(BuildContext context, WidgetRef ref, AppNotification notif
   }
 }
 
-Future<void> showNotificationSheet(BuildContext context, AppNotification notification) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  backgroundColor: AppColors.surface,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-  builder: (context) => _NotificationSheet(notification: notification),
-);
+Future<void> showNotificationSheet(BuildContext context, AppNotification notification) =>
+    showAppSheet<void>(context, builder: (context) => _NotificationSheet(notification: notification));
 
 class NotificationTile extends ConsumerWidget {
   const NotificationTile({super.key, required this.notification, required this.onTap});
@@ -150,18 +141,17 @@ class NotificationTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
-    final brand = context.brand;
     final unread = !notification.isRead;
-    return AppCard(
-      padding: const EdgeInsets.all(14),
+    return LineRow(
       onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TopicBadge(topic: notification.topic),
-          const SizedBox(width: 12),
+          IconCircle(icon: topicIcon(notification.topic)),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
@@ -173,59 +163,29 @@ class NotificationTile extends ConsumerWidget {
                         style: textTheme.titleSmall?.copyWith(fontWeight: unread ? FontWeight.w700 : FontWeight.w500),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      ref.watch(dateTextProvider).time(notification.createdAt),
-                      style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
-                    ),
+                    const SizedBox(width: 10),
+                    Text(ref.watch(dateTextProvider).time(notification.createdAt), style: textTheme.bodySmall),
+                    if (unread)
+                      Semantics(
+                        label: context.l10n.unread,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          margin: const EdgeInsetsDirectional.only(start: 8, top: 6),
+                          decoration: BoxDecoration(color: context.brand.primary, shape: BoxShape.circle),
+                        ),
+                      ),
                   ],
                 ),
                 if (notification.body.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    notification.body,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary, height: 1.35),
-                  ),
+                  const SizedBox(height: 2),
+                  Text(notification.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
                 ],
               ],
             ),
           ),
-          if (unread)
-            Semantics(
-              label: context.l10n.unread,
-              child: Container(
-                width: 9,
-                height: 9,
-                margin: const EdgeInsets.only(left: 8, top: 6),
-                decoration: BoxDecoration(color: brand.primary, shape: BoxShape.circle),
-              ),
-            ),
         ],
       ),
-    );
-  }
-}
-
-/// The topic's icon on a tint of the gym's colour.
-class TopicBadge extends StatelessWidget {
-  const TopicBadge({super.key, required this.topic, this.size = 42});
-
-  final NotificationTopic? topic;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final brand = context.brand;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: brand.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(size * 0.3),
-      ),
-      child: Icon(topicIcon(topic), color: brand.primary, size: size * 0.52),
     );
   }
 }
@@ -238,34 +198,16 @@ class _NotificationSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final day = visitDayLabel(l10n, dates, LocalDate.of(notification.createdAt.toLocal()), ref.watch(todayProvider));
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                TopicBadge(topic: notification.topic, size: 36),
-                const SizedBox(width: 12),
-                Text(
-                  '$day · ${dates.time(notification.createdAt)}',
-                  style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(notification.title, style: textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(notification.body, style: textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary, height: 1.45)),
-            const SizedBox(height: 24),
-            PrimaryButton(label: l10n.done, onPressed: () => Navigator.of(context).pop()),
-          ],
-        ),
-      ),
+    return SheetFrame(
+      title: notification.title,
+      body: '$day · ${dates.time(notification.createdAt)}',
+      children: [
+        Text(notification.body, style: Theme.of(context).textTheme.bodyLarge),
+        const SizedBox(height: 24),
+        PrimaryButton(label: l10n.done, tone: ButtonTone.quiet, onPressed: () => Navigator.of(context).pop()),
+      ],
     );
   }
 }
@@ -279,25 +221,12 @@ class _Footer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.failure case final failure? when state.items.isEmpty || !state.reachedEnd) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: LoadFailedCard(failure: failure, onRetry: onRetry),
-      );
+      return LoadFailedCard(failure: failure, onRetry: onRetry);
     }
     if (state.isLoading) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
-      );
+      return const LoadingNote();
     }
-    if (state.items.isEmpty) {
-      final l10n = context.l10n;
-      return PhotoMessageCard(
-        photo: 'assets/photos/onboarding_renew.jpg',
-        title: l10n.noNotifications,
-        body: l10n.noNotificationsBody,
-      );
-    }
+    if (state.items.isEmpty) return EmptyNote('${context.l10n.noNotifications}\n${context.l10n.noNotificationsBody}');
     return const SizedBox.shrink();
   }
 }

@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
@@ -24,51 +28,51 @@ class MembersToCall extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final languageCode = ref.watch(languageCodeProvider);
-    return Card(
-      margin: const EdgeInsets.only(top: 12),
-      color: AppColors.surface,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        side: const BorderSide(color: AppColors.line),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(l10n.numbersToCall, style: textTheme.titleSmall?.copyWith(color: AppColors.textSecondary)),
-            ),
-            if (members.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Text(l10n.numbersNoOneToCall, style: textTheme.bodyMedium),
-              ),
-            for (final member in members)
-              ListTile(
-                title: Text(member.name),
-                subtitle: Text(
-                  [
-                    member.planName,
-                    l10n.numbersEnds(dates.date(member.endsOn)),
-                    if (member.visitsLeft case final visits?) l10n.visitsLeft(visits),
-                    if (member.balanceDue case final owed? when owed.amountMinor > 0)
-                      l10n.deskOwes(owed.format(languageCode)),
-                  ].join(' · '),
-                ),
-                trailing: member.phone.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: l10n.numbersCall(EthiopianPhone.format(member.phone)),
-                        icon: const Icon(Icons.call_rounded),
-                        onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: member.phone))),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(l10n.numbersToCall, space: 4),
+        if (members.isEmpty) EmptyNote(l10n.numbersNoOneToCall),
+        for (final member in members)
+          LineRow(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Row(
+              children: [
+                Initials(name: member.name),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(member.name, style: textTheme.titleSmall),
+                      Text(
+                        [
+                          member.planName,
+                          l10n.numbersEnds(dates.date(member.endsOn)),
+                          if (member.visitsLeft case final visits?) l10n.visitsLeft(visits),
+                        ].join(' · '),
+                        style: textTheme.bodySmall,
                       ),
-              ),
-          ],
-        ),
-      ),
+                      if (member.balanceDue case final owed? when owed.amountMinor > 0)
+                        Text(
+                          l10n.deskOwes(owed.format(languageCode)),
+                          style: textTheme.bodySmall?.copyWith(color: AppColors.attention),
+                        ),
+                    ],
+                  ),
+                ),
+                if (member.phone.isNotEmpty) ...[
+                  const SizedBox(width: 12),
+                  RoundButton(
+                    icon: VoltIcons.call,
+                    tooltip: l10n.numbersCall(EthiopianPhone.format(member.phone)),
+                    onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: member.phone))),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

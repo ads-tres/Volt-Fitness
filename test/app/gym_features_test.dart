@@ -14,14 +14,6 @@ import '../support/test_doubles.dart';
 /// `0970 70 70 70` has it: classes with no pass on sale, and measurements to
 /// look at. `0980 80 80 80`'s gym has no sign-up page.
 void main() {
-  Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
-    if (finder.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
-    }
-    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
-    await tester.pumpAndSettle();
-  }
-
   /// Scrolls the page from top to bottom, so everything on it is built.
   Future<Set<String>> textsOf(WidgetTester tester) async {
     final seen = <String>{};
@@ -38,7 +30,7 @@ void main() {
   testWidgets('the Membership tab leaves out training and buying passes, and keeps classes', (tester) async {
     await startApp(tester);
     await signInWith(tester, phone: '0970707070');
-    await tester.tap(find.byTooltip('Membership'));
+    await tester.tap(find.byTooltip('Plan'));
     await tester.pumpAndSettle();
     final texts = await textsOf(tester);
 
@@ -53,7 +45,8 @@ void main() {
     await tester.tap(find.byTooltip('Payments'));
     await tester.pumpAndSettle();
     expect(find.text('Have a promo code?'), findsNothing);
-    expect(find.byKey(const Key('member-invoices')), findsNothing);
+    expect(find.byKey(const Key('invoices-owed')), findsNothing);
+    expect(find.byKey(const Key('invoices-settled')), findsNothing);
 
     await tester.tap(find.descendant(of: find.byKey(const Key('plans')), matching: find.text('Monthly')).first);
     await tester.pumpAndSettle();
@@ -111,14 +104,14 @@ void main() {
     final sharer = FakeFileSharer();
     await startApp(tester, extraOverrides: [fileSharerProvider.overrideWithValue(sharer)]);
     await signInWith(tester, phone: '0980808080');
-    await bringIntoView(tester, find.byKey(const Key('refer-card')));
-    await tester.tap(find.byKey(const Key('refer-card')));
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
+    await tapInView(tester, find.byKey(const Key('refer-friend')));
 
     await bringIntoView(tester, find.byKey(const Key('share-link')));
     expect(find.text('Have your friend give this code at the front desk when they join.'), findsOneWidget);
     expect(find.byKey(const Key('copy-link')), findsNothing);
-    final code = tester.widget<Text>(find.byKey(const Key('invite-code'))).data!;
+    final code = textOf(tester, 'invite-code');
     await tester.tap(find.text('Share your code'));
     await tester.pumpAndSettle();
     expect(sharer.texts.single, allOf(contains(code), contains('10%'), isNot(contains('http'))));

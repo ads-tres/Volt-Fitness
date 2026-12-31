@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
-import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/controls.dart';
 import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
@@ -24,7 +23,7 @@ class ProgressPage extends ConsumerWidget {
     final overview = ref.watch(progressProvider);
     final container = ProviderScope.containerOf(context, listen: false);
 
-    return SoftBackground(
+    return AppPage(
       child: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -35,15 +34,11 @@ class ProgressPage extends ConsumerWidget {
           child: ListView(
             key: const Key('progress'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
             children: [
               ScreenHeader(
-                leading: HeaderButton(
-                  tooltip: l10n.back,
-                  // Opened from a notification there may be nothing to go back to.
-                  onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),
-                  child: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-                ),
+                // Opened from a notification there may be nothing to go back to.
+                onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),
                 title: l10n.progressTitle,
               ),
               const SizedBox(height: 20),
@@ -63,10 +58,7 @@ class ProgressPage extends ConsumerWidget {
                   failure: error is Failure ? error : const UnexpectedFailure(),
                   onRetry: () => refreshProgress(ref.invalidate),
                 ),
-                _ => const Padding(
-                  padding: EdgeInsets.all(48),
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
-                ),
+                _ => const LoadingNote(),
               },
             ],
           ),

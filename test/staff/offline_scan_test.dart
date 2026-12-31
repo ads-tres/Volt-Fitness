@@ -37,7 +37,7 @@ void main() {
     expect(find.text('The membership has ended'), findsOneWidget);
     await dismiss(tester);
 
-    expect(find.text('2 waiting'), findsOneWidget);
+    expect(find.byTooltip('2 waiting'), findsOneWidget);
     final waiting = containerOf(tester).read(scanOutboxProvider).pending;
     expect([for (final scan in waiting) (scan.letIn, scan.reasonCode)], [(true, null), (false, 'MEMBERSHIP_EXPIRED')]);
 
@@ -45,7 +45,7 @@ void main() {
     await tester.pump(DeskShell.retryEvery);
     await tester.pumpAndSettle();
     expect(containerOf(tester).read(scanOutboxProvider).pending, isEmpty);
-    expect(find.text('2 waiting'), findsNothing);
+    expect(find.byTooltip('2 waiting'), findsNothing);
   });
 
   testWidgets('without internet and without a door list, the desk says it can\'t check', (tester) async {

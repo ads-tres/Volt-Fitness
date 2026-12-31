@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
+import '../../../core/design/widgets/balanced_text.dart';
 import '../../../core/design/widgets/controls.dart';
+import '../../../core/design/widgets/dial.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/localization/l10n.dart';
-import '../../../core/localization/language_menu.dart';
+import '../../../core/localization/language.dart';
 import '../../../core/utils/ethiopian_phone.dart';
 import '../../auth/presentation/sign_out.dart';
 
@@ -26,23 +29,24 @@ class NoGymPage extends ConsumerWidget {
     };
 
     return Scaffold(
-      body: SoftBackground(
+      body: AppPage(
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 12),
-                const Align(alignment: Alignment.centerRight, child: LanguageMenu()),
+                const Align(alignment: AlignmentDirectional.centerEnd, child: LanguageSwitch()),
                 const Spacer(),
-                const Center(child: IconTile(icon: Icons.person_search_rounded, size: 72)),
+                Center(
+                  child: Dial(size: 136, total: Dial.most, left: 0, child: const Icon(VoltIcons.search, size: 40)),
+                ),
                 const SizedBox(height: 28),
-                Text(l10n.noGymTitle, textAlign: TextAlign.center, style: textTheme.headlineMedium),
+                Text(l10n.noGymTitle, textAlign: TextAlign.center, style: textTheme.headlineLarge),
                 const SizedBox(height: 10),
-                Text(
+                BalancedText(
                   l10n.noGymMessage(phone),
-                  textAlign: TextAlign.center,
                   style: textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
                 ),
                 const Spacer(),

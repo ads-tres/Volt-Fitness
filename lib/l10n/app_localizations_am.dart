@@ -120,15 +120,6 @@ class AppLocalizationsAm extends AppLocalizations {
       'ያለብዎትን ይመልከቱ፣ በስልክዎ ይክፈሉ እና ዕቅድዎ ከማለቁ በፊት ማስታወሻ ያግኙ።';
 
   @override
-  String get onboardingPinDaysLeft => '18 ቀናት ቀርተዋል';
-
-  @override
-  String get onboardingPinCheckedIn => 'ገብተዋል · 06:42';
-
-  @override
-  String get onboardingPinPaid => 'ተከፍሏል · 1,500 ብር';
-
-  @override
   String get next => 'ቀጣይ';
 
   @override
@@ -141,7 +132,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get navHome => 'መነሻ';
 
   @override
-  String get navMembership => 'አባልነት';
+  String get navMembership => 'ዕቅድ';
 
   @override
   String get navQr => 'የእኔ QR';
@@ -168,9 +159,6 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get quickAccess => 'ፈጣን መዳረሻ';
-
-  @override
-  String get yourGym => 'ጂምዎ';
 
   @override
   String get frontDesk => 'እንግዳ መቀበያ';
@@ -213,36 +201,19 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String gaugeUntil(String date) {
-    return 'እስከ $date';
-  }
-
-  @override
   String get gaugeLastDay => 'የመጨረሻ ቀን';
 
   @override
   String get gaugeEndsToday => 'ዛሬ ያበቃል';
 
   @override
-  String get gaugeExpired => 'አብቅቷል';
-
-  @override
-  String get gaugeFrozen => 'ለጊዜው ቆሟል';
-
-  @override
   String get gaugeCancelled => 'ተሰርዟል';
-
-  @override
-  String get gaugeStartsSoon => 'በቅርቡ ይጀምራል';
 
   @override
   String get gaugeNoPlan => 'ዕቅድ የለም';
 
   @override
   String get gaugeNoPlanHint => 'ጂምዎ ዕቅድ እንዲጀምርልዎ ይጠይቁ';
-
-  @override
-  String get gaugeRenewSoon => 'በቅርቡ ያድሱ';
 
   @override
   String get renew => 'አድስ';
@@ -317,12 +288,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get statusUnknown => 'ያልታወቀ';
 
   @override
-  String get startDate => 'የሚጀምርበት ቀን';
-
-  @override
-  String get endDate => 'የሚያበቃበት ቀን';
-
-  @override
   String daysLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -367,21 +332,12 @@ class AppLocalizationsAm extends AppLocalizations {
   String get renewPlan => 'ዕቅድ አድስ';
 
   @override
-  String qrMember(String name) {
-    return 'አባል · $name';
-  }
-
-  @override
   String qrNewCodeIn(int seconds) {
     return 'አዲስ ኮድ በ$seconds ሰከንድ';
   }
 
   @override
-  String get qrHint =>
-      'ይህንን በእንግዳ መቀበያው ያሳዩ። ኮዱ በየ30 ሰከንዱ ስለሚቀየር ስክሪንሾት አይሰራም።';
-
-  @override
-  String get qrWorksOffline => 'ያለ ኢንተርኔት ይሰራል';
+  String get qrWorksOffline => 'ያለ ኢንተርኔት ይሰራል።';
 
   @override
   String get qrImageLabel => 'ለመግቢያ የሚሆን QR ኮድ';
@@ -563,10 +519,7 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String get confirmPlanBody => 'ቻፓ ክፍያውን እንዳረጋገጠ አባልነትዎ ይራዘማል።';
-
-  @override
-  String get securedByChapa => 'ደህንነቱ የተጠበቀ ክፍያ በቻፓ፦ ቴሌብር፣ ሲቢኢ ብር እና ካርዶች';
+  String get securedByChapa => 'በቻፓ የተጠበቀ ክፍያ፦ ቴሌብር፣ ሲቢኢ ብር፣ ካርዶች';
 
   @override
   String get checkoutTitle => 'በቻፓ ይክፈሉ';
@@ -991,9 +944,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String deskWaitingBadge(int count) {
     return '$count በመጠባበቅ ላይ';
   }
-
-  @override
-  String get deskWaitingTitle => 'ለመላክ በመጠባበቅ ላይ';
 
   @override
   String get deskWaitingBody => 'ያለ ኢንተርኔት የተስካኑ። ዴስኩ ኢንተርኔት እንዳገኘ ይላካሉ።';
@@ -1543,9 +1493,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get deskAddMember => 'አባል ጨምር';
 
   @override
-  String get deskNoMembersFoundAdd => 'ገና አባል አይደሉም? ይጨምሯቸው።';
-
-  @override
   String get newMemberTitle => 'አዲስ አባል';
 
   @override
@@ -1819,11 +1766,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get memberStatusNoPlan => 'ዕቅድ የለም';
 
   @override
-  String memberSince(String date) {
-    return 'ከ$date ጀምሮ አባል';
-  }
-
-  @override
   String get memberMemberships => 'አባልነቶች';
 
   @override
@@ -2023,11 +1965,6 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String numbersAbout(int count) {
-    return 'ወደ $count ገደማ';
-  }
-
-  @override
   String get deskTopicTurnedAway => 'በበሩ የተመለሱ አባላት';
 
   @override
@@ -2053,11 +1990,6 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get cashCloseBody =>
       'ከመጨረሻው ቆጠራዎ ጀምሮ በእያንዳንዱ ቅርንጫፍ የተቀበሉትን ጥሬ ገንዘብ ይቁጠሩ። ቴሌብር፣ ሲቢኢ ብር እና የባንክ ዝውውሮች አይቆጠሩም።';
-
-  @override
-  String cashShouldHave(String amount) {
-    return 'ሊኖርዎ የሚገባ $amount';
-  }
 
   @override
   String get cashCounted => 'የተቆጠረ';
@@ -2280,9 +2212,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get classesTitle => 'የቡድን ስልጠናዎች';
 
   @override
-  String get classesSeeTimetable => 'መርሐ ግብሩን ይመልከቱ';
-
-  @override
   String get classesTimetableHint => 'በሚቀጥሉት ሁለት ሳምንታት ባለ ስልጠና ቦታ ይያዙ።';
 
   @override
@@ -2440,16 +2369,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get progressCardEmpty => 'ክብደትዎን፣ ወገብዎንና ሌሎችንም ይከታተሉ፤ ግቦችም ያስቀምጡ።';
 
   @override
-  String progressSince(String date) {
-    return 'ከ$date ጀምሮ';
-  }
-
-  @override
-  String progressBmi(String bmi) {
-    return 'BMI $bmi';
-  }
-
-  @override
   String get progressRecord => 'ልኬቶችን መዝግብ';
 
   @override
@@ -2541,9 +2460,6 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get progressDeleted => 'ልኬቱ ጠፍቷል።';
-
-  @override
-  String get progressOverTime => 'በጊዜ ሂደት';
 
   @override
   String get deskRaiseInvoice => 'የክፍያ መጠየቂያ ላክ';
@@ -2647,12 +2563,6 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get deskClassesNoneThisDay => 'በዚህ ቀን በዚህ ቅርንጫፍ የቡድን ስልጠና የለም።';
-
-  @override
-  String get deskDayBefore => 'ያለፈው ቀን';
-
-  @override
-  String get deskDayAfter => 'ቀጣዩ ቀን';
 
   @override
   String get deskClassTitle => 'የቡድን ስልጠና';
@@ -3084,9 +2994,6 @@ class AppLocalizationsAm extends AppLocalizations {
       'አባል ስለመሆን የጠየቀ ሰው። በስልክ ቁጥሩ የተመዘገበ ተጠባባቂ ደንበኛ ካለ፣ ይህ በእሱ ላይ ይጨመራል።';
 
   @override
-  String get leadAddFromSearch => 'አባል ስለመሆን እየጠየቁ ነው? ተጠባባቂ ደንበኛ ያክሉ።';
-
-  @override
   String get leadAdded => 'ተጠባባቂ ደንበኛው ተጨምሯል።';
 
   @override
@@ -3100,7 +3007,7 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String get leadsDue => 'ዛሬ ክትትል የሚፈልጉ';
+  String get leadsDue => 'ዛሬ';
 
   @override
   String get leadsOpen => 'ክፍት';
@@ -3579,9 +3486,6 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String get shopProducts => 'ዕቃዎች';
-
-  @override
   String shopLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -3610,18 +3514,6 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get shopPayLater => 'በክፍያ መጠየቂያ ላይ፣ በኋላ የሚከፈል';
-
-  @override
-  String shopTotal(int items, String total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      items,
-      locale: localeName,
-      other: 'ድምር $total፣ $items ዕቃዎች',
-      one: 'ድምር $total፣ 1 ዕቃ',
-      zero: 'ድምሩን ለማየት ዕቃ ያክሉ።',
-    );
-    return '$_temp0';
-  }
 
   @override
   String shopSold(String sale, String total) {
@@ -3912,11 +3804,6 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String partWasDue(String date) {
-    return 'የመክፈያ ቀኑ $date ነበር';
-  }
-
-  @override
   String partNextFor(String name) {
     return 'የ$name ቀጣይ ዙር';
   }
@@ -4067,21 +3954,6 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get referTitle => 'ጓደኛ ይጋብዙ';
-
-  @override
-  String referCardBoth(String reward, String welcome) {
-    return 'እርስዎ $reward፣ ጓደኛዎ ደግሞ $welcome ቅናሽ ያገኛሉ።';
-  }
-
-  @override
-  String referCardYou(String reward) {
-    return 'ጓደኛዎ አባል ሲሆን $reward ቅናሽ ያገኛሉ።';
-  }
-
-  @override
-  String referCardFriend(String welcome) {
-    return 'ጓደኛዎ $welcome ቅናሽ ያገኛል።';
-  }
 
   @override
   String get referYouGet => 'እርስዎ የሚያገኙት';
@@ -4458,7 +4330,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get shiftsToCome => 'የሚመጡ';
 
   @override
-  String get shiftsPast => 'ያለፉት ሁለት ወራት';
+  String get shiftsPast => 'ያለፉ';
 
   @override
   String shiftsFrom(String day) {
@@ -4688,9 +4560,6 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get timeOffNoneToAnswer =>
       'የተጠየቀ እረፍት የለም። የሚያስተዳድሯቸው ሰራተኞች የጠየቁት እዚህ ይታያል።';
-
-  @override
-  String get timeOffAskedBy => 'የጠየቀው';
 
   @override
   String get timeOffDaysAsked => 'ቀናት';
@@ -5833,4 +5702,316 @@ class AppLocalizationsAm extends AppLocalizations {
   @override
   String get payAccountChanged =>
       'ይህ ሂሳብ ከዚያ ወዲህ ስለተቀየረ ወይም ምላሽ ስላገኘ እየጠበቀ አይደለም። እንደገና ይመልከቱ።';
+
+  @override
+  String get close => 'ዝጋ';
+
+  @override
+  String get planTitle => 'ዕቅድዎ';
+
+  @override
+  String daysLeftWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ቀናት ቀርተዋል',
+      one: 'ቀን ቀርቷል',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysLeftPausedWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ቀናት ቀርተዋል፣ ቆሟል',
+      one: 'ቀን ቀርቷል፣ ቆሟል',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysToGoWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ቀናት ይቀራሉ',
+      one: 'ቀን ይቀራል',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysLeftOf(int left, int total) {
+    return 'ከ$total ቀናት $left ቀርተዋል';
+  }
+
+  @override
+  String get statusEndsSoon => 'በቅርቡ ያበቃል';
+
+  @override
+  String backOnDay(String date) {
+    return 'በ$date ይመለሳሉ';
+  }
+
+  @override
+  String get backEarly => 'ቀደም ብዬ ተመልሻለሁ';
+
+  @override
+  String frozenForDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'ለ$days ቀናት ቆሟል',
+      one: 'ለ1 ቀን ቆሟል',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get endsWord => 'ያበቃል';
+
+  @override
+  String fromTo(String from, String to) {
+    return 'ከ$from እስከ $to';
+  }
+
+  @override
+  String visitsThisWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'በዚህ ሳምንት $count ጊዜ መጥተዋል',
+      zero: 'በዚህ ሳምንት ገና አልመጡም',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String visitsInMonth(int count, String month) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ጉብኝቶች\nበ$month',
+      one: 'ጉብኝት\nበ$month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get visitsDialHint => 'ባለቀለሙ ምልክቶች የመጡባቸው ቀናት ናቸው።';
+
+  @override
+  String visitsInMonthLabel(int count, String month) {
+    return 'በ$month $count ጉብኝቶች';
+  }
+
+  @override
+  String visitDeniedFor(String reason) {
+    return 'አልገቡም። $reason';
+  }
+
+  @override
+  String get qrShowAtDesk => 'ይህን በእንግዳ መቀበያው ያሳዩ';
+
+  @override
+  String get qrSecondsLeft => 'አዲስ ኮድ እስኪመጣ የቀሩ ሰከንዶች';
+
+  @override
+  String get qrNoScreenshots => 'ስክሪንሾት አይሰራም';
+
+  @override
+  String nextClassTitle(String name, String time) {
+    return '$name፣ $time';
+  }
+
+  @override
+  String measureNow(String measure, String value) {
+    return '$measure፣ $value';
+  }
+
+  @override
+  String goalToGo(String amount) {
+    return 'ለግብዎ $amount ይቀራል';
+  }
+
+  @override
+  String classesNext(String name, String when) {
+    return 'ቀጣይ፦ $name፣ $when';
+  }
+
+  @override
+  String get planStarted => 'የጀመረበት';
+
+  @override
+  String get planStarts => 'የሚጀምረው';
+
+  @override
+  String get planVisits => 'ጉብኝቶች';
+
+  @override
+  String get freezeShort => 'አቁም';
+
+  @override
+  String notificationsNew(int count) {
+    return 'ማሳወቂያዎች፣ $count አዲስ';
+  }
+
+  @override
+  String get planBranches => 'ቅርንጫፎች';
+
+  @override
+  String fromTogether(String first, String second) {
+    return '$first፣ $second';
+  }
+
+  @override
+  String get invoiceWord => 'የክፍያ መጠየቂያ';
+
+  @override
+  String perDay(String price) {
+    return '$price በቀን';
+  }
+
+  @override
+  String get classGiveUpShort => 'ልቀቅ';
+
+  @override
+  String get classesNoneOnDay => 'በዚህ ቀን ስልጠና የለም።';
+
+  @override
+  String get plansNone => 'በመተግበሪያው የሚገዛ ዕቅድ የለም። በእንግዳ መቀበያው ይጠይቁ።';
+
+  @override
+  String get classLeaveShort => 'ውጣ';
+
+  @override
+  String get trainingLeftWord => 'ለመያዝ የቀሩ';
+
+  @override
+  String get trainingDates => 'ቀናት';
+
+  @override
+  String get languageSwitchTo => 'ወደ እንግሊዝኛ ቀይር';
+
+  @override
+  String get resendSeconds => 'እንደገና ለመላክ የቀሩ ሰከንዶች';
+
+  @override
+  String get resendHint => 'መልዕክቱ ትንሽ ሊዘገይ ይችላል';
+
+  @override
+  String onboardingPage(int page, int count) {
+    return 'ገጽ $page ከ$count';
+  }
+
+  @override
+  String progressLess(String amount, String date) {
+    return 'ከ$date ጀምሮ $amount ቀንሷል';
+  }
+
+  @override
+  String progressMoreSince(String amount, String date) {
+    return 'ከ$date ጀምሮ $amount ጨምሯል';
+  }
+
+  @override
+  String progressSame(String date) {
+    return 'ከ$date ጀምሮ አልተለወጠም';
+  }
+
+  @override
+  String progressGoalLine(String target) {
+    return 'ግብ $target';
+  }
+
+  @override
+  String progressGoalLineBy(String target, String date) {
+    return 'ግብ $target እስከ $date';
+  }
+
+  @override
+  String get progressBmiWord => 'BMI';
+
+  @override
+  String progressAtHeight(String height) {
+    return 'በ$height ቁመት';
+  }
+
+  @override
+  String clockSince(String time) {
+    return 'ከ$time ጀምሮ';
+  }
+
+  @override
+  String get deskOtherDay => 'ሌላ ቀን';
+
+  @override
+  String numbersTurnedAway(int count) {
+    return '$count ተመልሰዋል';
+  }
+
+  @override
+  String numbersNewCount(int count) {
+    return '$count አዲስ';
+  }
+
+  @override
+  String get leadsToFollowUp => 'ዛሬ የሚደውሉላቸው';
+
+  @override
+  String get requestsYours => 'ጥያቄዎችዎ';
+
+  @override
+  String get leaveLeftTitle => 'የቀረ የዓመት ዕረፍት';
+
+  @override
+  String leaveLeftUntil(int left, int allowed, String day) {
+    return 'ከ$allowed ቀናት $left፣ እስከ $day';
+  }
+
+  @override
+  String clockLeftToday(String time) {
+    return 'ከዛሬው ፈረቃ $time ይቀራል';
+  }
+
+  @override
+  String memberUntil(String plan, String day) {
+    return '$plan · እስከ $day';
+  }
+
+  @override
+  String get memberJoined => 'አባል የሆኑት';
+
+  @override
+  String get memberHomeBranch => 'ዋና ቅርንጫፍ';
+
+  @override
+  String get cashShouldHold => 'በመሳቢያዎ መኖር ያለበት';
+
+  @override
+  String whatDueOn(String what, String date) {
+    return '$what፣ እስከ $date';
+  }
+
+  @override
+  String whatOverdue(String what) {
+    return '$what፣ የመክፈያ ጊዜው ያለፈ';
+  }
+
+  @override
+  String whatWasDue(String what, String date) {
+    return '$what፣ የመክፈያ ቀኑ $date ነበር';
+  }
+
+  @override
+  String whatDueToday(String what) {
+    return '$what፣ ዛሬ የሚከፈል';
+  }
+
+  @override
+  String paymentDueOn(String date) {
+    return 'ያልተከፈለ ክፍያ፣ እስከ $date';
+  }
 }

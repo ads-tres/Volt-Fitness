@@ -52,7 +52,7 @@ class FollowUpDayField extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             note,
-            style: textTheme.bodySmall?.copyWith(color: error == null ? AppColors.textSecondary : AppColors.danger),
+            style: textTheme.bodySmall?.copyWith(color: error == null ? AppColors.textSecondary : AppColors.attention),
           ),
         ],
       ],

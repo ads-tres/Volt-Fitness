@@ -3,8 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/env.dart';
-import '../../../core/design/brand.dart';
-import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
 import '../../../core/design/widgets/controls.dart';
 import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
@@ -34,54 +33,33 @@ class NotificationSettingsPage extends ConsumerWidget {
     final preferences = ref.watch(notificationPreferencesProvider);
     final push = ref.watch(pushServiceProvider);
 
-    return SoftBackground(
+    return AppPage(
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
           children: [
-            ScreenHeader(
-              leading: HeaderButton(
-                tooltip: l10n.back,
-                onPressed: () => context.pop(),
-                child: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-              ),
-              title: l10n.notificationsTitle,
-            ),
-            const SizedBox(height: 24),
+            ScreenHeader(onBack: () => context.pop(), title: l10n.notificationsTitle),
+            const SizedBox(height: 18),
             if (!push.isAvailable)
               Padding(
                 padding: const EdgeInsets.only(bottom: 20),
-                child: Text(
-                  l10n.pushUnavailable,
-                  style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-                ),
+                child: NoticeBlock(icon: VoltIcons.info, title: l10n.pushUnavailable, quiet: true),
               ),
             const PushPermissionCard(padding: EdgeInsets.only(bottom: 20)),
-            SectionHeader(l10n.notifyMeAbout),
+            SectionHeader(l10n.notifyMeAbout, space: 0),
             switch (preferences) {
-              AsyncData(:final value) => AppCard(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  children: [
-                    for (final (index, topic) in _shownTopics(ref).indexed) ...[
-                      if (index > 0) const Divider(height: 1, indent: 66, color: AppColors.line),
-                      _TopicSwitch(topic: topic, enabled: value[topic]),
-                    ],
-                  ],
-                ),
+              AsyncData(:final value) => Column(
+                children: [for (final topic in _shownTopics(ref)) _TopicSwitch(topic: topic, enabled: value[topic])],
               ),
               AsyncError(:final error) => LoadFailedCard(
                 failure: error is Failure ? error : const UnexpectedFailure(),
                 onRetry: () => ref.invalidate(notificationPreferencesProvider),
               ),
-              _ => const Padding(
-                padding: EdgeInsets.all(48),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
-              ),
+              _ => const LoadingNote(),
             },
             const SizedBox(height: 14),
-            Text(l10n.inboxKeepsAll, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+            Text(l10n.inboxKeepsAll, style: textTheme.bodySmall),
             if (ref.watch(envProvider).usesFakeBackend) ...[const SizedBox(height: 28), const _FakePushButton()],
           ],
         ),
@@ -115,35 +93,29 @@ class _TopicSwitch extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    final brand = context.brand;
     final (title, hint) = _describe(l10n);
     // The whole row flips the switch, like the phone's own settings.
     return MergeSemantics(
-      child: InkWell(
+      child: LineRow(
+        padding: const EdgeInsets.symmetric(vertical: 10),
         onTap: () => _set(context, ref, !enabled),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-          child: Row(
-            children: [
-              _SettingIcon(topic: topic),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: textTheme.titleSmall),
-                    Text(hint, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-                  ],
-                ),
+        child: Row(
+          children: [
+            Icon(topicIcon(topic), size: 22),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: textTheme.titleSmall),
+                  Text(hint, style: textTheme.bodySmall),
+                ],
               ),
-              Switch(
-                value: enabled,
-                activeThumbColor: brand.onPrimary,
-                activeTrackColor: brand.primary,
-                onChanged: (value) => _set(context, ref, value),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 12),
+            Switch(value: enabled, onChanged: (value) => _set(context, ref, value)),
+          ],
         ),
       ),
     );
@@ -166,21 +138,6 @@ class _TopicSwitch extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failureMessage(context.l10n, failure))));
     }
   }
-}
-
-/// The topic's icon in a small cream square, like the profile's settings.
-class _SettingIcon extends StatelessWidget {
-  const _SettingIcon({required this.topic});
-
-  final NotificationTopic topic;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 36,
-    height: 36,
-    decoration: BoxDecoration(color: AppColors.canvas, borderRadius: BorderRadius.circular(11)),
-    child: Icon(topicIcon(topic), size: 19, color: AppColors.ink),
-  );
 }
 
 /// Dev builds only, in English: asks the fake backend for a notification
@@ -210,7 +167,7 @@ class _FakePushButton extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failureMessage(context.l10n, failure))));
       }
     },
-    icon: const Icon(Icons.science_outlined),
+    icon: const Icon(VoltIcons.bell),
     label: const Text('Send a test notification'),
   );
 }

@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -107,14 +110,17 @@ class _SwapShiftSheetState extends ConsumerState<_SwapShiftSheet> {
         ...fields,
         if (colleagues.hasValue && _waysOf(colleagues.requireValue).isNotEmpty) ...[
           const SizedBox(height: 16),
-          TextField(
-            key: const Key('swap-note'),
-            controller: _note,
-            enabled: !_asking,
-            maxLength: 200,
-            textCapitalization: TextCapitalization.sentences,
-            style: textTheme.bodyLarge,
-            decoration: InputDecoration(labelText: l10n.cashNote, counterText: ''),
+          FieldLabel(
+            l10n.cashNote,
+            child: TextField(
+              key: const Key('swap-note'),
+              controller: _note,
+              enabled: !_asking,
+              maxLength: 200,
+              textCapitalization: TextCapitalization.sentences,
+              style: textTheme.bodyLarge,
+              decoration: InputDecoration(counterText: ''),
+            ),
           ),
         ],
       ],
@@ -204,19 +210,21 @@ class _SwapShiftSheetState extends ConsumerState<_SwapShiftSheet> {
           Text(l10n.swapForTheirs, style: textTheme.titleSmall),
           Text(l10n.swapForTheirsHelp, style: faint),
           for (final exchange in exchanges)
-            ListTile(
-              key: Key('exchange-${exchange.id}'),
-              contentPadding: EdgeInsets.zero,
-              enabled: !_asking,
-              onTap: () => setState(() {
-                _backShiftId = exchange.id;
-                _error = null;
-              }),
-              leading: Icon(
-                exchange.id == back?.id ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                color: exchange.id == back?.id ? AppColors.ink : AppColors.textSecondary,
+            TileLine(
+              child: ListTile(
+                key: Key('exchange-${exchange.id}'),
+                contentPadding: EdgeInsets.zero,
+                enabled: !_asking,
+                onTap: () => setState(() {
+                  _backShiftId = exchange.id;
+                  _error = null;
+                }),
+                leading: Icon(
+                  exchange.id == back?.id ? VoltIcons.radioOn : VoltIcons.radioOff,
+                  color: exchange.id == back?.id ? AppColors.ink : AppColors.textSecondary,
+                ),
+                title: Text(swapShiftText(dates, exchange.shift), style: textTheme.bodyMedium),
               ),
-              title: Text(swapShiftText(dates, exchange.shift), style: textTheme.bodyMedium),
             ),
         ],
       ],

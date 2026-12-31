@@ -17,6 +17,7 @@ import '../../payments/data/desk_payments_repository.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_class_passes_repository.dart';
 import '../domain/desk_class_pass.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// Sells [member] a class pass at the desk's branch, then opens the payment
 /// sheet for what is due on it. A pass covering [forClassType] is chosen
@@ -29,12 +30,8 @@ Future<bool> showSellClassPassSheet(
   VoidCallback? onChanged,
 }) async {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  final sold = await showModalBottomSheet<DeskClassPass>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
+  final sold = await showAppSheet<DeskClassPass>(
+    context,
     builder: (context) => _SellClassPassSheet(member: member, forClassType: forClassType),
   );
   if (sold == null) return false;
@@ -130,36 +127,26 @@ class _SellClassPassSheetState extends ConsumerState<_SellClassPassSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.deskSellClassPassTitle(widget.member.name), style: textTheme.titleLarge),
-              const SizedBox(height: 6),
-              Text(l10n.deskSellClassPassBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-              ...switch (ref.watch(deskClassPassTypesProvider)) {
-                AsyncData(value: []) => [
-                  const SizedBox(height: 16),
-                  Text(l10n.deskNoClassPasses, style: textTheme.bodyMedium),
-                ],
-                AsyncData(:final value) => _choices(value),
-                AsyncError(:final error) => [
-                  const SizedBox(height: 16),
-                  LoadFailedCard(
-                    failure: error is Failure ? error : const UnexpectedFailure(),
-                    onRetry: () => ref.invalidate(deskClassPassTypesProvider),
-                  ),
-                ],
-                _ => const [listLoading],
-              },
-            ],
-          ),
-        ),
-      ),
+    return SheetFrame(
+      title: l10n.deskSellClassPassTitle(widget.member.name),
+      body: l10n.deskSellClassPassBody,
+      children: [
+        ...switch (ref.watch(deskClassPassTypesProvider)) {
+          AsyncData(value: []) => [
+            const SizedBox(height: 16),
+            Text(l10n.deskNoClassPasses, style: textTheme.bodyMedium),
+          ],
+          AsyncData(:final value) => _choices(value),
+          AsyncError(:final error) => [
+            const SizedBox(height: 16),
+            LoadFailedCard(
+              failure: error is Failure ? error : const UnexpectedFailure(),
+              onRetry: () => ref.invalidate(deskClassPassTypesProvider),
+            ),
+          ],
+          _ => const [listLoading],
+        },
+      ],
     );
   }
 
@@ -174,7 +161,6 @@ class _SellClassPassSheetState extends ConsumerState<_SellClassPassSheet> {
     final price = chosen.price.format(ref.watch(languageCodeProvider));
     return [
       SaleSection(
-        icon: Icons.confirmation_number_outlined,
         title: l10n.deskClassPass,
         children: [
           for (final type in types)
@@ -202,7 +188,6 @@ class _SellClassPassSheetState extends ConsumerState<_SellClassPassSheet> {
       ),
       if (SalePriceFields.show(ref, mayDiscount: ref.watch(deskRolesProvider).mayCancel))
         SaleSection(
-          icon: Icons.sell_rounded,
           title: l10n.sellPrice,
           children: [
             SalePriceFields(
@@ -224,7 +209,7 @@ class _SellClassPassSheetState extends ConsumerState<_SellClassPassSheet> {
       ),
       if (_error case final error?) ...[
         const SizedBox(height: 12),
-        Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
+        Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
       ],
       const SizedBox(height: 20),
       PrimaryButton(

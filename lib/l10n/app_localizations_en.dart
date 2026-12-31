@@ -125,15 +125,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'See what you owe, pay from your phone and get a reminder before your plan ends.';
 
   @override
-  String get onboardingPinDaysLeft => '18 days left';
-
-  @override
-  String get onboardingPinCheckedIn => 'Checked in · 06:42';
-
-  @override
-  String get onboardingPinPaid => 'Paid · 1,500 ETB';
-
-  @override
   String get next => 'Next';
 
   @override
@@ -146,7 +137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
-  String get navMembership => 'Membership';
+  String get navMembership => 'Plan';
 
   @override
   String get navQr => 'My QR';
@@ -173,9 +164,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickAccess => 'Quick access';
-
-  @override
-  String get yourGym => 'Your gym';
 
   @override
   String get frontDesk => 'Front desk';
@@ -218,36 +206,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String gaugeUntil(String date) {
-    return 'Until $date';
-  }
-
-  @override
   String get gaugeLastDay => 'Last day';
 
   @override
   String get gaugeEndsToday => 'Ends today';
 
   @override
-  String get gaugeExpired => 'Expired';
-
-  @override
-  String get gaugeFrozen => 'Frozen';
-
-  @override
   String get gaugeCancelled => 'Cancelled';
-
-  @override
-  String get gaugeStartsSoon => 'Starts soon';
 
   @override
   String get gaugeNoPlan => 'No plan';
 
   @override
   String get gaugeNoPlanHint => 'Ask your gym to start one';
-
-  @override
-  String get gaugeRenewSoon => 'Renew soon';
 
   @override
   String get renew => 'Renew';
@@ -322,12 +293,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusUnknown => 'Unknown';
 
   @override
-  String get startDate => 'Start date';
-
-  @override
-  String get endDate => 'End date';
-
-  @override
   String daysLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -373,21 +338,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get renewPlan => 'Renew plan';
 
   @override
-  String qrMember(String name) {
-    return 'Member · $name';
-  }
-
-  @override
   String qrNewCodeIn(int seconds) {
     return 'New code in $seconds s';
   }
 
   @override
-  String get qrHint =>
-      'Show this at the front desk. The code changes every 30 seconds, so a screenshot won\'t work.';
-
-  @override
-  String get qrWorksOffline => 'Works without internet';
+  String get qrWorksOffline => 'It works without internet.';
 
   @override
   String get qrImageLabel => 'QR code for check-in';
@@ -570,12 +526,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get confirmPlanBody =>
-      'Your membership is extended as soon as Chapa confirms the payment.';
-
-  @override
   String get securedByChapa =>
-      'Secure checkout by Chapa: telebirr, CBE Birr and cards';
+      'Secure checkout by Chapa: telebirr, CBE Birr, cards';
 
   @override
   String get checkoutTitle => 'Pay with Chapa';
@@ -1013,9 +965,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String deskWaitingBadge(int count) {
     return '$count waiting';
   }
-
-  @override
-  String get deskWaitingTitle => 'Waiting to send';
 
   @override
   String get deskWaitingBody =>
@@ -1574,9 +1523,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deskAddMember => 'Add member';
 
   @override
-  String get deskNoMembersFoundAdd => 'Not a member yet? Add them.';
-
-  @override
   String get newMemberTitle => 'New member';
 
   @override
@@ -1854,11 +1800,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memberStatusNoPlan => 'No plan';
 
   @override
-  String memberSince(String date) {
-    return 'Member since $date';
-  }
-
-  @override
   String get memberMemberships => 'Memberships';
 
   @override
@@ -2059,11 +2000,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String numbersAbout(int count) {
-    return 'About $count';
-  }
-
-  @override
   String get deskTopicTurnedAway => 'Members turned away at the door';
 
   @override
@@ -2089,11 +2025,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cashCloseBody =>
       'Count the cash you took at each branch since your last count. Telebirr, CBE Birr and bank transfers aren\'t counted.';
-
-  @override
-  String cashShouldHave(String amount) {
-    return 'You should have $amount';
-  }
 
   @override
   String get cashCounted => 'Counted';
@@ -2316,9 +2247,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classesTitle => 'Group classes';
 
   @override
-  String get classesSeeTimetable => 'See the timetable';
-
-  @override
   String get classesTimetableHint =>
       'Book a place in a class in the next two weeks.';
 
@@ -2482,16 +2410,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Track your weight, waist and more, and set goals.';
 
   @override
-  String progressSince(String date) {
-    return 'since $date';
-  }
-
-  @override
-  String progressBmi(String bmi) {
-    return 'BMI $bmi';
-  }
-
-  @override
   String get progressRecord => 'Record measurements';
 
   @override
@@ -2584,9 +2502,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progressDeleted => 'Measurement deleted.';
-
-  @override
-  String get progressOverTime => 'Over time';
 
   @override
   String get deskRaiseInvoice => 'Raise invoice';
@@ -2691,12 +2606,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskClassesNoneThisDay => 'No classes at this branch this day.';
-
-  @override
-  String get deskDayBefore => 'The day before';
-
-  @override
-  String get deskDayAfter => 'The day after';
 
   @override
   String get deskClassTitle => 'Group class';
@@ -3135,9 +3044,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Someone who asked about joining. If their phone already has a lead, this is added to it.';
 
   @override
-  String get leadAddFromSearch => 'Only asking about joining? Add a lead.';
-
-  @override
   String get leadAdded => 'Lead added.';
 
   @override
@@ -3151,7 +3057,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get leadsDue => 'To follow up today';
+  String get leadsDue => 'Today';
 
   @override
   String get leadsOpen => 'Open';
@@ -3634,9 +3540,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shopProducts => 'Products';
-
-  @override
   String shopLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -3665,18 +3568,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shopPayLater => 'On an invoice, to pay later';
-
-  @override
-  String shopTotal(int items, String total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      items,
-      locale: localeName,
-      other: 'Total $total, $items items',
-      one: 'Total $total, 1 item',
-      zero: 'Add a product to see the total.',
-    );
-    return '$_temp0';
-  }
 
   @override
   String shopSold(String sale, String total) {
@@ -3970,11 +3861,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String partWasDue(String date) {
-    return 'Was due $date';
-  }
-
-  @override
   String partNextFor(String name) {
     return 'Next part for $name';
   }
@@ -4125,21 +4011,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get referTitle => 'Refer a friend';
-
-  @override
-  String referCardBoth(String reward, String welcome) {
-    return 'You get $reward off, and your friend $welcome.';
-  }
-
-  @override
-  String referCardYou(String reward) {
-    return 'Get $reward off when a friend joins.';
-  }
-
-  @override
-  String referCardFriend(String welcome) {
-    return 'Your friend gets $welcome off.';
-  }
 
   @override
   String get referYouGet => 'You get';
@@ -4525,7 +4396,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shiftsToCome => 'To come';
 
   @override
-  String get shiftsPast => 'The last two months';
+  String get shiftsPast => 'Past';
 
   @override
   String shiftsFrom(String day) {
@@ -4757,9 +4628,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get timeOffNoneToAnswer =>
       'No time off asked for. What the staff you manage ask for shows here.';
-
-  @override
-  String get timeOffAskedBy => 'Asked by';
 
   @override
   String get timeOffDaysAsked => 'Days';
@@ -5927,4 +5795,323 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get payAccountChanged =>
       'This account no longer waits: it was changed or answered since. Look again.';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get planTitle => 'Your plan';
+
+  @override
+  String daysLeftWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days left',
+      one: 'day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysLeftPausedWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days left, paused',
+      one: 'day left, paused',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysToGoWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days to go',
+      one: 'day to go',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysLeftOf(int left, int total) {
+    return '$left of $total days left';
+  }
+
+  @override
+  String get statusEndsSoon => 'Ends soon';
+
+  @override
+  String backOnDay(String date) {
+    return 'Back on $date';
+  }
+
+  @override
+  String get backEarly => 'I\'m back early';
+
+  @override
+  String frozenForDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Frozen for $days days',
+      one: 'Frozen for 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get endsWord => 'Ends';
+
+  @override
+  String fromTo(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String visitsThisWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visits this week',
+      one: '1 visit this week',
+      zero: 'No visits this week yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String visitsInMonth(int count, String month) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'visits in\n$month',
+      one: 'visit in\n$month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get visitsDialHint => 'One mark a day, coloured when you came.';
+
+  @override
+  String visitsInMonthLabel(int count, String month) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visits in $month',
+      one: '1 visit in $month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String visitDeniedFor(String reason) {
+    return 'Not let in. $reason';
+  }
+
+  @override
+  String get qrShowAtDesk => 'Show this at the front desk';
+
+  @override
+  String get qrSecondsLeft => 'Seconds to a new code';
+
+  @override
+  String get qrNoScreenshots => 'Screenshots won\'t work';
+
+  @override
+  String nextClassTitle(String name, String time) {
+    return '$name, $time';
+  }
+
+  @override
+  String measureNow(String measure, String value) {
+    return '$measure, $value';
+  }
+
+  @override
+  String goalToGo(String amount) {
+    return '$amount to your goal';
+  }
+
+  @override
+  String classesNext(String name, String when) {
+    return 'Next: $name, $when';
+  }
+
+  @override
+  String get planStarted => 'Started';
+
+  @override
+  String get planStarts => 'Starts';
+
+  @override
+  String get planVisits => 'Visits';
+
+  @override
+  String get freezeShort => 'Freeze';
+
+  @override
+  String notificationsNew(int count) {
+    return 'Notifications, $count new';
+  }
+
+  @override
+  String get planBranches => 'Branches';
+
+  @override
+  String fromTogether(String first, String second) {
+    return '$first, $second';
+  }
+
+  @override
+  String get invoiceWord => 'Invoice';
+
+  @override
+  String perDay(String price) {
+    return '$price a day';
+  }
+
+  @override
+  String get classGiveUpShort => 'Give up';
+
+  @override
+  String get classesNoneOnDay => 'No classes this day.';
+
+  @override
+  String get plansNone => 'No plans to buy in the app. Ask at the front desk.';
+
+  @override
+  String get classLeaveShort => 'Leave';
+
+  @override
+  String get trainingLeftWord => 'left to book';
+
+  @override
+  String get trainingDates => 'Dates';
+
+  @override
+  String get languageSwitchTo => 'Switch to Amharic';
+
+  @override
+  String get resendSeconds => 'Seconds to resend';
+
+  @override
+  String get resendHint => 'The SMS can take a moment';
+
+  @override
+  String onboardingPage(int page, int count) {
+    return 'Page $page of $count';
+  }
+
+  @override
+  String progressLess(String amount, String date) {
+    return '$amount less since $date';
+  }
+
+  @override
+  String progressMoreSince(String amount, String date) {
+    return '$amount more since $date';
+  }
+
+  @override
+  String progressSame(String date) {
+    return 'No change since $date';
+  }
+
+  @override
+  String progressGoalLine(String target) {
+    return 'Goal $target';
+  }
+
+  @override
+  String progressGoalLineBy(String target, String date) {
+    return 'Goal $target by $date';
+  }
+
+  @override
+  String get progressBmiWord => 'BMI';
+
+  @override
+  String progressAtHeight(String height) {
+    return 'At $height';
+  }
+
+  @override
+  String clockSince(String time) {
+    return 'Since $time';
+  }
+
+  @override
+  String get deskOtherDay => 'Another day';
+
+  @override
+  String numbersTurnedAway(int count) {
+    return '$count turned away';
+  }
+
+  @override
+  String numbersNewCount(int count) {
+    return '$count new';
+  }
+
+  @override
+  String get leadsToFollowUp => 'To follow up today';
+
+  @override
+  String get requestsYours => 'Your requests';
+
+  @override
+  String get leaveLeftTitle => 'Annual leave left';
+
+  @override
+  String leaveLeftUntil(int left, int allowed, String day) {
+    return '$left of $allowed days, until $day';
+  }
+
+  @override
+  String clockLeftToday(String time) {
+    return '$time left of today\'s shift';
+  }
+
+  @override
+  String memberUntil(String plan, String day) {
+    return '$plan · until $day';
+  }
+
+  @override
+  String get memberJoined => 'Member since';
+
+  @override
+  String get memberHomeBranch => 'Home branch';
+
+  @override
+  String get cashShouldHold => 'Your drawer should hold';
+
+  @override
+  String whatDueOn(String what, String date) {
+    return '$what, due $date';
+  }
+
+  @override
+  String whatOverdue(String what) {
+    return '$what, overdue';
+  }
+
+  @override
+  String whatWasDue(String what, String date) {
+    return '$what, was due $date';
+  }
+
+  @override
+  String whatDueToday(String what) {
+    return '$what, due today';
+  }
+
+  @override
+  String paymentDueOn(String date) {
+    return 'Payment due $date';
+  }
 }

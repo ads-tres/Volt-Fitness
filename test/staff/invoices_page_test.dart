@@ -17,19 +17,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String owes(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('member-owes'))).data!;
+  String owes(WidgetTester tester) => textOf(tester, 'member-owes');
 
   testWidgets('the desk takes money for each thing a member owes on', (tester) async {
     await startDesk(tester);
     await openScanner(tester);
     await openMember(tester, 'Meron Bekele');
-    expect(owes(tester), 'Owes 3,050.00 ETB');
+    expect(owes(tester), 'Owes 3,050 ETB');
 
     await tester.tap(find.byKey(const Key('member-page-pay')));
     await tester.pumpAndSettle();
     expect(find.text('What they are paying for'), findsOneWidget);
     // The overdue invoice comes first and is chosen.
-    expect(find.text('Up to 300.00 ETB is due'), findsOneWidget);
+    expect(find.text('Up to 300 ETB is due'), findsOneWidget);
     for (final (key, name) in [
       ('due-invoice-309', 'Invoice INV-9'),
       ('due-training-601', '10 sessions'),
@@ -41,10 +41,10 @@ void main() {
 
     await tester.tap(find.byKey(const Key('due-training-601')));
     await tester.pumpAndSettle();
-    expect(find.text('Up to 2,000.00 ETB is due'), findsOneWidget);
+    expect(find.text('Up to 2,000 ETB is due'), findsOneWidget);
     await tapInView(tester, find.text('Record payment'));
-    expect(find.text('Receipt 100 · 2,000.00 ETB'), findsOneWidget);
-    expect(owes(tester), 'Owes 1,050.00 ETB');
+    expect(find.text('Receipt 100 · 2,000 ETB'), findsOneWidget);
+    expect(owes(tester), 'Owes 1,050 ETB');
 
     final receipt = find.byKey(const Key('receipt-100'));
     await bringIntoView(tester, receipt);
@@ -76,7 +76,7 @@ void main() {
     await tester.tap(find.byKey(const Key('charge-2')));
     await tester.tap(find.byKey(const Key('charge-2')));
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const Key('line-quantity-0'))).data, '2');
+    expect(textOf(tester, 'line-quantity-0'), '2');
     await tapInView(tester, find.byKey(const Key('add-line')));
     // A line without its price is caught before it is sent.
     await tester.enterText(find.byKey(const Key('line-description-1')), 'A lost key');
@@ -86,17 +86,17 @@ void main() {
     await bringIntoView(tester, find.byKey(const Key('line-price-1')));
     await tester.enterText(find.byKey(const Key('line-price-1')), '150');
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const Key('invoice-total'))).data, '250.00 ETB');
+    expect(textOf(tester, 'invoice-total'), '250 ETB');
     await tapInView(tester, find.widgetWithText(FilledButton, 'Raise invoice'));
 
     // Straight on to taking the money, for that invoice.
-    expect(find.text('Invoice INV-13 raised for 250.00 ETB.'), findsOneWidget);
-    expect(find.text('Up to 250.00 ETB is due'), findsOneWidget);
+    expect(find.text('Invoice INV-13 raised for 250 ETB.'), findsOneWidget);
+    expect(find.text('Up to 250 ETB is due'), findsOneWidget);
     await tapInView(tester, find.text('Record payment'));
     expect(find.byKey(const Key('member-owes')), findsNothing);
     final invoice = find.byKey(const Key('invoice-313'));
     await bringIntoView(tester, invoice);
-    expect(find.descendant(of: invoice, matching: find.text('INV-13 · Paid')), findsOneWidget);
+    expect(find.descendant(of: invoice, matching: find.text('Paid')), findsOneWidget);
   });
 
   testWidgets('a line taken off no longer counts, and nothing on it means nothing to raise', (tester) async {
@@ -109,7 +109,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapInView(tester, find.byKey(const Key('line-fewer-0')));
     expect(find.byKey(const Key('line-description-0')), findsNothing);
-    expect(tester.widget<Text>(find.byKey(const Key('invoice-total'))).data, '300.00 ETB');
+    expect(textOf(tester, 'invoice-total'), '300 ETB');
     await tapInView(tester, find.byKey(const Key('line-fewer-0')));
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Raise invoice')).onPressed, isNull);
   });
@@ -134,7 +134,7 @@ void main() {
     expect(find.text('The invoice is cancelled.'), findsOneWidget);
     final invoice = find.byKey(const Key('invoice-312'));
     await bringIntoView(tester, invoice);
-    expect(find.descendant(of: invoice, matching: find.text('INV-12 · Cancelled')), findsOneWidget);
+    expect(find.descendant(of: invoice, matching: find.text('Cancelled')), findsOneWidget);
   });
 
   testWidgets('Numbers leads to the overdue invoices, and paying one clears it', (tester) async {
@@ -156,8 +156,7 @@ void main() {
     await tapInView(tester, find.text('Record payment'));
     expect(find.text('No invoices here.'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('invoices-paid')));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.byKey(const Key('invoices-paid')));
     expect(find.byKey(const Key('invoice-309')), findsOneWidget);
   });
 

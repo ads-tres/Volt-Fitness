@@ -4,13 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/clock.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/day_switcher.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../data/desk_training_repository.dart';
 import '../domain/desk_training.dart';
@@ -30,17 +34,9 @@ class TrainingPage extends StatelessWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.trainingTitle),
-          actions: [
-            IconButton(
-              key: const Key('trainer-hours'),
-              tooltip: l10n.deskTrainerHours,
-              onPressed: () => unawaited(context.push(StaffRoutes.trainerHours)),
-              icon: const Icon(Icons.schedule_rounded),
-            ),
-          ],
-          bottom: TabBar(
+        appBar: PageBar(
+          title: l10n.trainingTitle,
+          bottom: PageTabs(
             tabs: [
               Tab(text: l10n.trainingSessionsTitle),
               Tab(text: l10n.deskMembersTraining),
@@ -59,10 +55,8 @@ class _Heading extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 12, bottom: 10),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-  );
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.only(top: 22), child: SectionHeader(text, space: 4));
 }
 
 class _Sessions extends ConsumerStatefulWidget {
@@ -97,16 +91,21 @@ class _SessionsState extends ConsumerState<_Sessions> {
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
+          DaySwitcher(day: _chosen, onChanged: (day) => setState(() => _chosen = day)),
           if (waiting != null && waiting.asked.isNotEmpty) ...[
             _Heading(l10n.deskSessionsAsked),
             for (final session in waiting.asked) card(session, showDay: true),
           ],
-          DaySwitcher(name: 'sessions', day: _chosen, onChanged: (day) => setState(() => _chosen = day)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 22),
+          SectionHeader(
+            l10n.trainingSessionsTitle,
+            space: 4,
+            action: DayPicker(name: 'sessions', day: _chosen, onChanged: (day) => setState(() => _chosen = day)),
+          ),
           ...switch (sessions) {
-            AsyncData(value: []) => [Text(l10n.deskSessionsNoneThisDay, style: Theme.of(context).textTheme.bodyMedium)],
+            AsyncData(value: []) => [EmptyNote(l10n.deskSessionsNoneThisDay)],
             AsyncData(:final value) => [for (final session in value) card(session)],
             AsyncError(:final error) => [
               LoadFailedCard(
@@ -122,6 +121,14 @@ class _SessionsState extends ConsumerState<_Sessions> {
             _Heading(l10n.deskSessionsToMark),
             for (final session in waiting.toMark) card(session, showDay: true),
           ],
+          const SizedBox(height: 22),
+          SettingRow(
+            key: const Key('trainer-hours'),
+            icon: VoltIcons.clock,
+            label: l10n.deskTrainerHours,
+            lineAbove: true,
+            onTap: () => unawaited(context.push(StaffRoutes.trainerHours)),
+          ),
         ],
       ),
     );
@@ -138,11 +145,9 @@ class _CurrentTraining extends ConsumerWidget {
       onRefresh: () => ref.refresh(currentTrainingProvider.future).then((_) {}, onError: (_) {}),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: switch (training) {
-          AsyncData(value: []) => [
-            Text(context.l10n.deskMembersTrainingNone, style: Theme.of(context).textTheme.bodyMedium),
-          ],
+          AsyncData(value: []) => [EmptyNote(context.l10n.deskMembersTrainingNone)],
           AsyncData(:final value) => [
             for (final each in value)
               MemberTrainingTile(

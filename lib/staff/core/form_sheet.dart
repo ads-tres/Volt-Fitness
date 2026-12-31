@@ -1,20 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/design/tokens.dart';
 import '../../core/design/widgets/controls.dart';
+import '../../core/design/widgets/sheet.dart';
 
 /// Opens [sheet], a [FormSheet], over the page.
 Future<T?> showFormSheet<T>(BuildContext context, Widget sheet) {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-    builder: (context) => sheet,
-  );
+  return showAppSheet<T>(context, builder: (context) => sheet);
 }
 
 /// The frame of a sheet with a form: what it does, its fields, what was
@@ -42,36 +34,16 @@ class FormSheet extends StatelessWidget {
   final String? error;
 
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(title, style: textTheme.titleLarge),
-            const SizedBox(height: 6),
-            Text(body, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-            const SizedBox(height: 16),
-            ...children,
-            if (error case final error?) ...[
-              const SizedBox(height: 12),
-              Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-            ],
-            const SizedBox(height: 20),
-            PrimaryButton(
-              key: Key('save-$name'),
-              label: saveLabel,
-              isLoading: isSaving,
-              onPressed: isSaving ? null : onSave,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SheetFrame(
+    title: title,
+    body: body,
+    children: [
+      ...children,
+      if (error case final error?) ...[const SizedBox(height: 14), FormMessage(error)],
+      const SizedBox(height: 22),
+      PrimaryButton(key: Key('save-$name'), label: saveLabel, isLoading: isSaving, onPressed: isSaving ? null : onSave),
+    ],
+  );
 }
 
 /// A titled choice of one of [options] in a form, with what was refused
@@ -100,21 +72,10 @@ class FormChoice<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: textTheme.titleSmall),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final (value, label) in options)
-              ChoiceChip(
-                label: Text(label),
-                selected: selected == value,
-                onSelected: onSelected == null ? null : (_) => onSelected!(value),
-              ),
-          ],
-        ),
-        if (error case final error?) Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
+        Text(title, style: textTheme.labelLarge),
+        const SizedBox(height: 8),
+        PillChoice<T>(options: options, selected: selected, onSelected: onSelected),
+        if (error case final error?) ...[const SizedBox(height: 6), FormMessage(error)],
       ],
     );
   }

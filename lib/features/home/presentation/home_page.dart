@@ -7,7 +7,9 @@ import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
 import '../../../core/design/widgets/controls.dart';
+import '../../../core/design/widgets/dial.dart';
 import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure_messages.dart';
@@ -17,20 +19,23 @@ import '../../../core/tenant/selected_organization.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
 import '../../../core/time/local_date.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../attendance/presentation/visit_card.dart';
+import '../../attendance/data/visits_controller.dart';
+import '../../attendance/domain/visit.dart';
+import '../../classes/data/classes_repository.dart';
+import '../../classes/presentation/classes_section.dart';
 import '../../membership/domain/membership.dart';
+import '../../membership/presentation/end_freeze.dart';
+import '../../membership/presentation/plan_dial.dart';
 import '../../notifications/data/inbox_controller.dart';
 import '../../notifications/presentation/notification_bell.dart';
 import '../../notifications/presentation/push_permission_card.dart';
 import '../../payments/presentation/payments_page.dart';
 import '../../progress/presentation/progress_card.dart';
-import '../../referrals/presentation/refer_card.dart';
 import '../data/dashboard_repository.dart';
-import 'membership_gauge.dart';
+import '../domain/dashboard.dart';
 
-/// The member's start screen, in their gym's colours: how much of the plan
-/// is left, the way to the QR, and the latest visits.
+/// The member's start screen, in their gym's colour: how much of the plan is
+/// left, the one thing to do about it, what comes next, and this week.
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
@@ -42,15 +47,10 @@ class HomePage extends ConsumerWidget {
     final session = ref.watch(sessionControllerProvider);
     if (session is! SignedIn) return const SizedBox.shrink();
     final firstName = session.profile.user.firstName;
-    final contactPhone = session.organization?.branding.contactPhone;
     final loaded = ref.watch(dashboardProvider);
     final dashboard = loaded.value;
-    final today = ref.watch(todayProvider);
-    final membership = dashboard?.membership;
-    final canRenew =
-        membership != null && (membership.endsSoon(today) || membership.status == MembershipStatus.expired);
 
-    return SoftBackground(
+    return AppPage(
       child: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -58,116 +58,68 @@ class HomePage extends ConsumerWidget {
               Future.wait([ref.read(dashboardProvider.notifier).refresh(), ref.read(inboxProvider.notifier).refresh()]),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
             children: [
-              ScreenHeader(
-                leading: GymAvatar(brand: brand),
-                title: brand.name,
-                trailing: const NotificationBell(),
+              Row(
+                children: [
+                  GymAvatar(brand: brand, color: AppColors.ink),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            firstName == null ? l10n.greetingNoName : l10n.greeting(firstName),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleLarge?.copyWith(fontSize: 19, letterSpacing: 19 * -0.02),
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(brand.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const NotificationBell(),
+                ],
               ),
-              const SizedBox(height: 20),
-              Text(firstName == null ? l10n.greetingNoName : l10n.greeting(firstName), style: textTheme.headlineSmall),
+              const SizedBox(height: 14),
               if (loaded.failure != null &&
                   dashboard != null &&
                   !isGymPaused(loaded.failure!) &&
                   !isGymClosed(loaded.failure!)) ...[
-                const SizedBox(height: 12),
                 const OfflineNotice(),
+                const SizedBox(height: 14),
               ],
-              const SizedBox(height: 12),
               if (loaded.failure case final failure? when isGymClosed(failure))
                 const _GymPausedCard(closed: true)
               else if (loaded.failure case final failure? when isGymPaused(failure))
                 const _GymPausedCard()
               else if (dashboard == null && loaded.failure != null)
                 LoadFailedCard(failure: loaded.failure!, onRetry: () => ref.read(dashboardProvider.notifier).refresh())
+              else if (dashboard == null)
+                const _Loading()
               else ...[
-                if (dashboard == null)
-                  const MembershipGauge(
-                    share: 0,
-                    color: MembershipGauge.emptyColor,
-                    child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
-                  )
-                else
-                  _Gauge(membership: membership, today: today),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _PillButton(
-                        icon: Icons.qr_code_scanner_rounded,
-                        label: l10n.showQrTitle,
-                        onTap: () => context.go(AppRoutes.qr),
-                      ),
-                    ),
-                    if (canRenew) ...[
-                      const SizedBox(width: 10),
-                      _PillButton(
-                        icon: Icons.autorenew_rounded,
-                        label: l10n.renew,
-                        filled: true,
-                        onTap: () => context.go(AppRoutes.payments),
-                      ),
-                    ],
-                  ],
-                ),
-                if (dashboard?.nextPart case final part?) ...[
-                  const SizedBox(height: 16),
-                  NextPartCard(part: part),
-                ],
+                _Plan(membership: dashboard.membership),
+                const SizedBox(height: 26),
+                const Divider(),
                 // Its parts say when the rest is due.
-                if (dashboard?.outstanding case final outstanding? when outstanding.parts == null) ...[
-                  const SizedBox(height: 16),
+                if (dashboard.nextPart case final part?) NextPartCard(part: part),
+                if (dashboard.outstanding case final outstanding? when outstanding.parts == null)
                   DueCard(outstanding: outstanding, compact: true),
-                ],
                 if (!ref.watch(pushOfferDismissedProvider))
-                  PushPermissionCard(
-                    padding: const EdgeInsets.only(top: 16),
-                    onNotNow: ref.read(pushOfferDismissedProvider.notifier).dismiss,
-                  ),
+                  PushPermissionCard(onNotNow: ref.read(pushOfferDismissedProvider.notifier).dismiss),
+                if (dashboard.membership case final membership? when membership.status == MembershipStatus.frozen)
+                  _FreezeRow(membership: membership),
+                if (ref.watch(gymShowsProvider(GymFeature.classes))) const _NextClassRow(),
                 // Measurements and goals; nothing until they load.
-                if (dashboard != null && ref.watch(gymShowsProvider(GymFeature.progress))) const ProgressCard(),
-                const SizedBox(height: 28),
-                SectionHeader(
-                  l10n.recentVisits,
-                  action: TextButton(onPressed: () => context.go(AppRoutes.visits), child: Text(l10n.seeAll)),
-                ),
-                if (dashboard != null && dashboard.recentVisits.isEmpty)
-                  AppCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      l10n.noVisitsYet,
-                      textAlign: TextAlign.center,
-                      style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-                    ),
-                  ),
-                for (final visit in dashboard?.recentVisits.take(3) ?? const <Never>[])
-                  Padding(padding: const EdgeInsets.only(bottom: 12), child: VisitCard(visit: visit)),
-                // Only while the gym gives something for a friend.
-                if (dashboard != null) const ReferCard(),
+                if (ref.watch(gymShowsProvider(GymFeature.progress))) const ProgressCard(),
+                const SizedBox(height: 22),
+                _ThisWeek(recent: dashboard.recentVisits),
               ],
-              const SizedBox(height: 16),
-              SectionHeader(l10n.yourGym),
-              AppCard(
-                child: Row(
-                  children: [
-                    GymAvatar(brand: brand, size: 52, round: true),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(brand.name, style: textTheme.titleMedium),
-                          if (contactPhone != null) ...[
-                            const SizedBox(height: 2),
-                            Text('${l10n.frontDesk} · $contactPhone', style: textTheme.bodySmall),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
@@ -176,142 +128,308 @@ class HomePage extends ConsumerWidget {
   }
 }
 
-class _Gauge extends ConsumerWidget {
-  const _Gauge({required this.membership, required this.today});
+/// The dial with the plan's name and standing over it, and the main button:
+/// renew when it runs out, come back early from a freeze, or show the QR.
+class _Plan extends ConsumerWidget {
+  const _Plan({required this.membership});
 
   final Membership? membership;
-  final LocalDate today;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final brand = context.brand;
-    final dates = ref.watch(dateTextProvider);
+    final today = ref.watch(todayProvider);
     final membership = this.membership;
-    final (:share, :color, :top, :big, :caption, :captionIsWarning) = _describe(l10n, dates, brand.primary, membership);
-    final textTheme = Theme.of(context).textTheme;
+    final canRenew =
+        membership != null && (membership.endsSoon(today) || membership.status == MembershipStatus.expired);
+    final freeze = membership?.status == MembershipStatus.frozen ? membership?.currentOrNextFreeze(today) : null;
 
-    return MembershipGauge(
-      share: share,
-      color: color,
-      child: Column(
-        children: [
-          Icon(Icons.bolt_rounded, color: brand.primary, size: 24),
-          if (top != null) Text(top, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary, fontSize: 13)),
-          Text(big, style: textTheme.headlineMedium?.copyWith(fontSize: 32, letterSpacing: -0.6)),
-          if (caption != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 52),
-              child: Text(
-                caption,
-                textAlign: TextAlign.center,
-                style: textTheme.labelLarge?.copyWith(
-                  color: captionIsWarning ? AppColors.danger : brand.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (membership != null)
+          _DialWithNames(
+            name: membership.planName,
+            standing: PlanStanding.of(l10n, ref.watch(dateTextProvider), today, membership),
+            dial: PlanDial(membership: membership),
+          )
+        else
+          const Padding(
+            padding: EdgeInsets.only(top: 22),
+            child: Center(child: PlanDial(membership: null)),
+          ),
+        const SizedBox(height: 28),
+        if (canRenew)
+          PrimaryButton(label: l10n.renewPlan, onPressed: () => context.go(AppRoutes.payments))
+        else if (membership != null && freeze != null && freeze.hasStarted(today))
+          EndFreezeButton(membership: membership, freeze: freeze)
+        else
+          PrimaryButton(label: l10n.showQrTitle, icon: VoltIcons.qr, onPressed: () => context.go(AppRoutes.qr)),
+      ],
     );
-  }
-
-  ({double share, Color color, String? top, String big, String? caption, bool captionIsWarning}) _describe(
-    AppLocalizations l10n,
-    DateText dates,
-    Color primary,
-    Membership? membership,
-  ) {
-    if (membership == null) {
-      return (share: 0, color: primary, top: null, big: l10n.gaugeNoPlan, caption: l10n.gaugeNoPlanHint, captionIsWarning: false);
-    }
-    final daysLeft = membership.daysLeft(today);
-    final faded = Color.lerp(primary, Colors.white, 0.55)!;
-    return switch (membership.status) {
-      MembershipStatus.expired => (
-        share: 0,
-        color: primary,
-        top: l10n.gaugeEnded(dates.dayMonth(membership.endsOn)),
-        big: l10n.gaugeExpired,
-        caption: membership.planName,
-        captionIsWarning: false,
-      ),
-      MembershipStatus.frozen => (
-        share: membership.shareLeft(today),
-        color: faded,
-        top: l10n.gaugeUntil(dates.dayMonth(membership.frozenUntil ?? membership.endsOn)),
-        big: l10n.gaugeFrozen,
-        caption: membership.planName,
-        captionIsWarning: false,
-      ),
-      MembershipStatus.pending => (
-        share: 1,
-        color: faded,
-        top: l10n.gaugeStarts(dates.dayMonth(membership.startsOn)),
-        big: l10n.gaugeStartsSoon,
-        caption: membership.planName,
-        captionIsWarning: false,
-      ),
-      MembershipStatus.cancelled => (
-        share: 0,
-        color: primary,
-        top: null,
-        big: l10n.gaugeCancelled,
-        caption: membership.planName,
-        captionIsWarning: false,
-      ),
-      MembershipStatus.active || MembershipStatus.unknown => (
-        share: membership.shareLeft(today),
-        color: primary,
-        top: daysLeft == 0 ? l10n.gaugeEndsToday : l10n.gaugeEnds(dates.dayMonth(membership.endsOn)),
-        big: daysLeft == 0 ? l10n.gaugeLastDay : l10n.gaugeDays(daysLeft),
-        caption: membership.endsSoon(today) ? l10n.gaugeRenewSoon : membership.planName,
-        captionIsWarning: membership.endsSoon(today),
-      ),
-    };
   }
 }
 
-/// A wide rounded button under the gauge.
-class _PillButton extends StatelessWidget {
-  const _PillButton({required this.icon, required this.label, required this.onTap, this.filled = false});
+/// The plan's name and standing in the top corners beside the dial, or on a
+/// line of their own when they would run into it.
+class _DialWithNames extends StatelessWidget {
+  const _DialWithNames({required this.name, required this.standing, required this.dial});
 
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool filled;
+  final String name;
+  final PlanStanding standing;
+  final Widget dial;
 
   @override
   Widget build(BuildContext context) {
-    final brand = context.brand;
-    final foreground = filled ? brand.onPrimary : AppColors.ink;
-    return Material(
-      color: filled ? brand.primary : const Color(0xFFE9E4DD),
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 20, color: foreground),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(color: foreground),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final style = Theme.of(context).textTheme.labelLarge;
+    final names = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(child: Text(name, style: style)),
+        const SizedBox(width: 12),
+        Text(standing.status, style: style?.copyWith(color: standing.statusColor)),
+      ],
+    );
+    double width(String text) => (TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout()).width;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The dial is this far from the edge at the height of the names.
+        final room = constraints.maxWidth / 2 - 66;
+        final fits = width(name) <= room && width(standing.status) <= room;
+        return fits
+            ? Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 22),
+                    child: Center(child: dial),
+                  ),
+                  Positioned(top: 14, left: 0, right: 0, child: names),
+                ],
+              )
+            : Column(children: [const SizedBox(height: 8), names, const SizedBox(height: 16), dial]);
+      },
     );
   }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 22),
+    child: Center(
+      child: Dial(size: 236, total: Dial.most, left: 0, child: const CircularProgressIndicator(strokeWidth: 2.4)),
+    ),
+  );
+}
+
+/// A row of the home screen: a date or a picture on the left, and what it
+/// is about beside it.
+class HomeRow extends StatelessWidget {
+  const HomeRow({
+    super.key,
+    required this.leading,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.subtitleColor,
+  });
+
+  /// "Fri" over "Jan 1".
+  HomeRow.date({
+    super.key,
+    required String over,
+    required String date,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.subtitleColor,
+  }) : leading = _DateColumn(over: over, date: date);
+
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final Color? subtitleColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => OpenRow(
+    leading: SizedBox(width: 60, child: leading),
+    title: title,
+    subtitle: subtitle,
+    subtitleColor: subtitleColor,
+    onTap: onTap,
+  );
+}
+
+class _DateColumn extends StatelessWidget {
+  const _DateColumn({required this.over, required this.date});
+
+  final String over;
+  final String date;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(over, style: textTheme.bodySmall),
+        const SizedBox(height: 1),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(date, maxLines: 1, style: textTheme.titleMedium?.copyWith(letterSpacing: 16 * -0.02)),
+        ),
+      ],
+    );
+  }
+}
+
+/// When a frozen plan ends now, and the days it is frozen.
+class _FreezeRow extends ConsumerWidget {
+  const _FreezeRow({required this.membership});
+
+  final Membership membership;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final freeze = membership.currentOrNextFreeze(ref.watch(todayProvider));
+    if (freeze == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final dates = ref.watch(dateTextProvider);
+    return HomeRow.date(
+      over: l10n.endsWord,
+      date: dates.dayMonth(membership.endsOn),
+      title: l10n.frozenForDays(freeze.days),
+      subtitle: l10n.fromTo(dates.dayMonth(freeze.startsOn), dates.dayMonth(freeze.endsOn)),
+      onTap: () => context.go(AppRoutes.membership),
+    );
+  }
+}
+
+/// The member's next place in a class; nothing without one.
+class _NextClassRow extends ConsumerWidget {
+  const _NextClassRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final booking = comingPlaces(
+      ref.watch(classBookingsProvider).value ?? const [],
+      ref.watch(todayProvider),
+    ).firstOrNull;
+    if (booking == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final dates = ref.watch(dateTextProvider);
+    final groupClass = booking.groupClass!;
+    final where = groupClass.room ?? groupClass.branchName;
+    return HomeRow.date(
+      key: const Key('next-class'),
+      over: dates.weekday(groupClass.startsAt.date),
+      date: dates.dayMonth(groupClass.startsAt.date),
+      title: l10n.nextClassTitle(groupClass.name, dates.time(groupClass.startsAt.wallClock)),
+      subtitle: [placeStatusLabel(l10n, booking.status), if (where.isNotEmpty) where].join(' · '),
+      onTap: () => context.go(AppRoutes.classes),
+    );
+  }
+}
+
+/// The days the member came since Monday, and the way to every visit.
+class _ThisWeek extends ConsumerWidget {
+  const _ThisWeek({required this.recent});
+
+  /// The latest few, as the dashboard has them.
+  final List<Visit> recent;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    final dates = ref.watch(dateTextProvider);
+    final today = ref.watch(todayProvider);
+    final monday = today.addDays(1 - today.toDateTime().weekday);
+    LocalDate dayOf(Visit visit) => LocalDate.of(visit.checkedInAt.toLocal());
+    // The dashboard has only the latest few; when all of them are from this
+    // week there may be more.
+    final mayHaveMore = recent.length >= Dashboard.recentVisitsSent && dayOf(recent.last).compareTo(monday) >= 0;
+    final all = mayHaveMore ? ref.watch(visitsProvider).visits : const <Visit>[];
+    final visits = [
+      for (final visit in all.isEmpty ? recent : all)
+        if (visit.result == VisitResult.allowed && dayOf(visit).compareTo(monday) >= 0) visit,
+    ];
+    final days = visits.map(dayOf).toSet();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(l10n.visitsThisWeek(visits.length), style: textTheme.titleSmall)),
+            TextButton(
+              onPressed: () => context.go(AppRoutes.visits),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondary,
+                padding: const EdgeInsetsDirectional.only(start: 12),
+              ),
+              child: Text(l10n.seeAll),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: _WeekDay(
+                  label: dates.weekday(monday.addDays(i)),
+                  came: days.contains(monday.addDays(i)),
+                  isToday: monday.addDays(i) == today,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _WeekDay extends StatelessWidget {
+  const _WeekDay({required this.label, required this.came, required this.isToday});
+
+  final String label;
+  final bool came;
+  final bool isToday;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    checked: came,
+    child: Column(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(color: came ? AppColors.ink : AppColors.press, shape: BoxShape.circle),
+          child: came ? const Icon(VoltIcons.check, size: 16, color: Colors.white) : null,
+        ),
+        const SizedBox(height: 5),
+        Text(
+          label,
+          maxLines: 1,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: isToday ? AppColors.ink : AppColors.textSecondary,
+            fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// The platform paused the gym: nothing here works until it is back, so the
@@ -323,23 +441,9 @@ class _GymPausedCard extends StatelessWidget {
   final bool closed;
 
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return AppCard(
-      key: Key(closed ? 'gym-closed' : 'gym-paused'),
-      child: Row(
-        children: [
-          Icon(
-            closed ? Icons.door_front_door_outlined : Icons.pause_circle_outline_rounded,
-            color: AppColors.danger,
-            size: 32,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(closed ? context.l10n.gymClosedMember : context.l10n.gymPausedMember, style: textTheme.titleMedium),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NoticeBlock(
+    key: Key(closed ? 'gym-closed' : 'gym-paused'),
+    icon: closed ? VoltIcons.door : VoltIcons.pause,
+    title: closed ? context.l10n.gymClosedMember : context.l10n.gymPausedMember,
+  );
 }

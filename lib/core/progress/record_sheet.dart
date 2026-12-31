@@ -4,8 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../design/tokens.dart';
+import '../design/volt_icons.dart';
 import '../design/widgets/controls.dart';
+import '../design/widgets/day_field.dart';
 import '../errors/failure.dart';
 import '../errors/failure_messages.dart';
 import '../localization/l10n.dart';
@@ -14,17 +15,14 @@ import '../time/date_text.dart';
 import '../time/local_date.dart';
 import 'progress.dart';
 import 'progress_source.dart';
+import '../design/widgets/sheet.dart';
 
 /// Shows the sheet to record a day's measurements for [source]'s member.
 Future<void> showRecordSheet(BuildContext context, ProgressOverview overview, {required ProgressSource source}) {
   // A message about the last change would cover the sheet's button.
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
+  return showAppSheet<void>(
+    context,
     builder: (context) => _RecordSheet(overview: overview, source: source),
   );
 }
@@ -128,19 +126,21 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
   }
 
   Widget _field(Measure measure) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
-      key: Key('measure-${measure.key}'),
-      controller: _fields[measure.key],
-      enabled: !_saving,
-      keyboardType: TextInputType.numberWithOptions(decimal: measure.decimals > 0),
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-      decoration: InputDecoration(
-        labelText: measure.label,
-        suffixText: measure.unit,
-        hintText: '${measure.number(measure.least)}–${measure.number(measure.most)}',
-        errorText: _errors[measure.key],
-        errorMaxLines: 3,
+    padding: const EdgeInsets.only(bottom: 14),
+    child: FieldLabel(
+      measure.label,
+      child: TextField(
+        key: Key('measure-${measure.key}'),
+        controller: _fields[measure.key],
+        enabled: !_saving,
+        keyboardType: TextInputType.numberWithOptions(decimal: measure.decimals > 0),
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+        decoration: InputDecoration(
+          suffixText: measure.unit,
+          hintText: '${measure.number(measure.least)}–${measure.number(measure.most)}',
+          errorText: _errors[measure.key],
+          errorMaxLines: 3,
+        ),
       ),
     ),
   );
@@ -148,7 +148,6 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final leading = _leading(widget.overview);
     final rest = [
@@ -156,65 +155,51 @@ class _RecordSheetState extends ConsumerState<_RecordSheet> {
         if (!leading.contains(measure)) measure,
     ];
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.progressRecord, style: textTheme.headlineSmall),
-              if (widget.source.memberName case final name?) ...[
-                const SizedBox(height: 6),
-                Text(
-                  l10n.deskProgressRecordHelp(name),
-                  style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-                ),
-              ],
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event_rounded),
-                title: Text(l10n.progressDay),
-                trailing: Text(dates.date(_day), style: textTheme.titleSmall),
-                onTap: _saving ? null : () => unawaited(_pickDay()),
+    return SheetFrame(
+      title: l10n.progressRecord,
+      body: switch (widget.source.memberName) {
+        final name? => l10n.deskProgressRecordHelp(name),
+        null => null,
+      },
+      children: [
+        DayField(
+          label: l10n.progressDay,
+          text: dates.date(_day),
+          error: _errors['taken_on'],
+          onTap: _saving ? null : () => unawaited(_pickDay()),
+        ),
+        const SizedBox(height: 14),
+        for (final measure in leading) _field(measure),
+        if (rest.isNotEmpty)
+          if (_more)
+            for (final measure in rest) _field(measure)
+          else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => setState(() => _more = true),
+                icon: const Icon(VoltIcons.down),
+                label: Text(l10n.progressMore),
               ),
-              if (_errors['taken_on'] case final error?)
-                Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-              const SizedBox(height: 8),
-              for (final measure in leading) _field(measure),
-              if (rest.isNotEmpty)
-                if (_more)
-                  for (final measure in rest) _field(measure)
-                else
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: () => setState(() => _more = true),
-                      icon: const Icon(Icons.expand_more_rounded),
-                      label: Text(l10n.progressMore),
-                    ),
-                  ),
-              TextField(
-                key: const Key('measurement-note'),
-                controller: _note,
-                enabled: !_saving,
-                maxLength: 500,
-                decoration: InputDecoration(labelText: l10n.progressNote),
-              ),
-              if (_error case final error?) ...[const SizedBox(height: 8), FormMessage(error)],
-              const SizedBox(height: 16),
-              PrimaryButton(
-                label: l10n.progressSave,
-                isLoading: _saving,
-                onPressed: _values.isEmpty ? null : () => unawaited(_save()),
-              ),
-            ],
+            ),
+        FieldLabel(
+          l10n.progressNote,
+          child: TextField(
+            key: const Key('measurement-note'),
+            controller: _note,
+            enabled: !_saving,
+            maxLength: 500,
+            decoration: const InputDecoration(counterText: ''),
           ),
         ),
-      ),
+        if (_error case final error?) ...[const SizedBox(height: 8), FormMessage(error)],
+        const SizedBox(height: 22),
+        PrimaryButton(
+          label: l10n.progressSave,
+          isLoading: _saving,
+          onPressed: _values.isEmpty ? null : () => unawaited(_save()),
+        ),
+      ],
     );
   }
 }

@@ -101,16 +101,16 @@ Paid receipts come from `GET /me/gyms/{gym}/payments`. Amounts are always
 
 ### Invoices
 
-Besides plans, the gym can charge a member for a locker, a towel or a lost
-key: staff raise an invoice (the gym platform's ADR 0071), some repeating
-monthly or weekly (ADR 0072). The Payments tab lists them under **Invoices**
-(`GET /me/gyms/{gym}/invoices`), those still owed on first and above the
-plans, marked **Overdue** once past their due date. An invoice opens with its
-lines, what was paid and what is still owed, and **Pay** opens Chapa as for a
-plan (`POST …/invoices/{id}/payment-link`). `invoice_raised`,
-`invoice_due_soon`, `invoice_due_today` and `invoice_overdue` notifications
-open the invoice; a payment's notification opens its receipt, which names
-the invoice, class pass or shop sale it paid for.
+Besides plans, the gym can charge a member for a locker, a towel or a lost key:
+staff raise an invoice (the gym platform's ADR 0071), some repeating monthly or
+weekly (ADR 0072). The Payments tab lists those still owed on first, above the
+plans (`GET /me/gyms/{gym}/invoices`), marked overdue once past their due date,
+and the settled ones under **Invoices** below. An invoice opens with its lines,
+what was paid and what is still owed, and **Pay** opens Chapa as for a plan
+(`POST …/invoices/{id}/payment-link`). `invoice_raised`, `invoice_due_soon`,
+`invoice_due_today` and `invoice_overdue` notifications open the invoice; a
+payment's notification opens its receipt, which names the invoice, class pass
+or shop sale it paid for.
 
 In code, `MemberInvoice` is the gym's invoice. The older `Invoice` is a
 receipt, at `/payments/receipts/{id}`; invoices are at `/payments/invoices/{id}`.
@@ -149,22 +149,22 @@ Sundays.
 
 ### Group classes
 
-The Membership tab has **Group classes**, with or without a plan, as a
-class pass is enough to book one: the member's places still to come
-(`GET class-bookings`, the gym platform's ADR 0055), booked or waiting, and
-**See the timetable**. The timetable (`GET classes`) lists the next two
-weeks' classes day by day, each with its trainer, branch, room, places left
-or how many wait, and the member's own place. **Book a place** (`POST
-classes/{id}/book`) books it, or, when the class is full, reads **Join the
-waiting list**. A class the member can't book says why, in the API's
-words (`why_not`), and one a class pass would pay for says so first ("Uses
-your 5 classes pass", ADR 0057). **Give up your place** and **Leave the
-waiting list** ask first, then `POST class-bookings/{id}/cancel`; a booked
-place can be given up free until the class's `cancel_until` (see **Cancelling
-late**). A visit pack shows the visits booked classes hold beside those left
-(`visits_held`, ADR 0063). `class_*` notifications, class passes' included,
-open the timetable, and Notification settings has a **Group classes**
-switch (the API's `classes` preference).
+The Membership tab has **Group classes**, with or without a plan, as a class
+pass is enough to book one: the member's places still to come (`GET
+class-bookings`, the gym platform's ADR 0055), booked or waiting. A tap opens
+the timetable (`GET classes`): the next two weeks, a day at a time, each class
+with its trainer, branch, room, places left or how many wait, and the member's
+own place. Home shows the next class they are booked into. **Book a place**
+(`POST classes/{id}/book`) books it, or, when the class is full, reads **Join
+the waiting list**. A class the member can't book says why, in the API's words
+(`why_not`), and one a class pass would pay for says so first ("Uses your 5
+classes pass", ADR 0057). **Give up** and, on the waiting list, **Leave** ask
+first, then `POST class-bookings/{id}/cancel`; a booked place can be given up
+free until the class's `cancel_until` (see **Cancelling late**). A visit pack
+shows the visits booked classes hold beside those left (`visits_held`, ADR
+0063). `class_*` notifications, class passes' included, open the timetable, and
+Notification settings has a **Group classes** switch (the API's `classes`
+preference).
 
 In the fake, `0930 30 30 30` is on a visit pack at Bole Iron Gym, booked
 into Yoga tomorrow at 7:00 and waiting for a place in tomorrow's full HIIT.
@@ -219,11 +219,12 @@ classes.
 
 ### Progress
 
-Home has a **Progress** card: the member's latest weight, the change since
-the first, and how far they are to a goal. It opens the page (`GET progress`,
-the gym platform's ADR 0074) with the latest of each measure, the BMI, the
-goals (`GET goals`), a chart of one measure over time (`GET
-measurements?measure=`) and the newest 50 measurements (`GET measurements`).
+Home has a **Progress** row: the member's latest weight, how it went, and how
+far they are from a goal. It opens the page (`GET progress`, the gym
+platform's ADR 0074) with one measure large and its chart over time (`GET
+measurements?measure=`), the others under it, a tap away from taking its
+place, the BMI, the goals (`GET goals`) and the newest 50 measurements (`GET
+measurements`).
 
 **Record measurements** (`POST measurements`) takes a day up to today, any of
 the measures and a note. The measures, their units and limits come from the
@@ -377,8 +378,8 @@ and 1,000 in 34; and the last 600 ETB of a class pass in 11 days.
 ### Refer a friend
 
 A member can invite friends (`GET referrals`, the gym platform's ADR 0076).
-The home screen has a **Refer a friend** card, only while the gym gives
-something for it (`on`). It opens a page with:
+Profile has **Refer a friend**, only while the gym gives something for it
+(`on`). It opens a page with:
 
 - what each side gets, and when. The member's code comes once the friend's
   first plan is paid in full, and is for memberships, training and class
@@ -400,13 +401,14 @@ joined, and one of them earned `GIFT-7K2QXM`, 300 ETB off anything.
 
 ### Freezing
 
-Members freeze their own membership from the Membership tab, within the
-freeze days their plan allows: `POST /me/gyms/{gym}/memberships/{id}/freezes`
-with the first and last day (from today, never in the past) and an optional
-reason. The plan's end date moves later by as many days. A freeze covering
-today or coming shows as a card with **I'm back** (or **Cancel freeze** before
-it starts), which calls `…/freezes/{freeze}/end`; the unused days come back.
-The API checks every rule and its refusal shows under the day it is about.
+Members freeze their own membership from the Membership tab, within the freeze
+days their plan allows: `POST /me/gyms/{gym}/memberships/{id}/freezes` with the
+first and last day (from today, never in the past) and an optional reason. The
+plan's end date moves later by as many days. A freeze covering today or coming
+shows under the plan with **I'm back** (or **Cancel freeze** before it starts),
+and one going on has **I'm back early** on Home. Both call
+`…/freezes/{freeze}/end`; the unused days come back. The API checks every rule
+and its refusal shows under the day it is about.
 
 Each freeze says whether the member made it in the app or the gym did
 (`frozen_in_app`).
@@ -446,7 +448,7 @@ both. VS Code has run configurations for all six.
 
 Staff sign in with their phone and password (`POST /auth/tokens`). The app
 picks the gym and branch when there is only one and asks otherwise, then
-opens on the scanner. Three tabs:
+opens on the scanner. Four tabs:
 
 - **Scan** reads a member's QR code (only `GQ1:` codes; others are ignored)
   and sends it once to `check-ins/scan` with a new `Idempotency-Key`. The
@@ -454,18 +456,19 @@ opens on the scanner. Three tabs:
   away, with what the member owes either way, and goes back to the camera
   after five seconds or a tap.
 - **Desk** finds a member who came without their phone by name or phone
-  number and checks them in at the branch, with the same answer.
+  number and checks them in at the branch, with the same answer. A tap on one
+  of several shows what else the desk may do for them, and another opens
+  their page.
 - **Today** lists the branch's check-ins for the day, newest first.
-
-The menu at the top changes the branch, opens the rest, such as **Numbers**
-and **Notifications**, or signs out.
+- **Menu** opens the rest, such as **Numbers** and **Notifications**, changes
+  the branch and the language, and signs out.
 
 **Numbers.** The gym's figures from the staff dashboard
 (`GET /organizations/{gym}/dashboard`), for today or the last 7 or 30 days,
 at this branch or every branch: check-ins with the top reasons for turning
 away, money and what is owed with the overdue invoices, members and plans sold, leads, the busy hours, and
 the members to call, with a button to call each. The API leaves money out
-for roles that don't see it, so a receptionist sees no money cards, and
+for roles that don't see it, so a receptionist sees no amounts, and
 leads for those who don't work with them.
 
 **Cash.** Staff who take cash keep their drawer, and close their count, from
@@ -709,7 +712,7 @@ member app.
   says so if they are.
 - **My shifts** lists the next four weeks, or the last two months with how
   each went: late, left early, missed, when they came and went, and who they
-  swapped with (`GET my-shifts`). Above it is what they worked each month
+  swapped with (`GET my-shifts`). Under them is what they worked each month
   (`GET staff-hours/mine`), with the times they forgot to clock out, which an
   owner or manager corrects.
 - **Staff in now** lists who is clocked in at their branches (`GET
@@ -855,11 +858,11 @@ first, with **Open**, **On trial**, **Joined** and **Lost** beside it; a
 name or phone looks through all of them. A lead opens from there or from a
 message about an online sign-up.
 
-- **Add lead** is at the top, and in Desk search under "no member matches",
-  with what was typed (`POST leads`). It takes a name, a phone, what they
-  want, where they came from, the member who sent them, a branch or **Not
-  sure yet**, and the day to follow up. A phone that already has a lead is added to that lead's
-  history, and a lost lead is reopened.
+- **Add lead** is at the top, and under Desk search, with what was typed (`POST
+  leads`). It takes a name, a phone, what they want, where they came from, the
+  member who sent them, a branch or **Not sure yet**, and the day to follow up.
+  A phone that already has a lead is added to that lead's history, and a lost
+  lead is reopened.
 - **Log a call or note** keeps what they said and the next day to follow up
   (`POST leads/{id}/notes`). A call or visit makes a new lead **Contacted**.
 - **Start trial** gives them a plan for trials from today at the desk's
@@ -892,17 +895,16 @@ their discount group's and the promo code's, which the payment sheet then
 shows as due. A clashing start day, an unknown code and the other refusals
 show under their field.
 
-**New members.** Owners, managers and receptionists see **Add member** in
-Desk search, and under "no member matches". The form starts from what was
-typed (digits go in the phone, anything else in the name) and asks for the
-full name and phone, with optional gender, date of birth, message language,
-email and an emergency contact (both halves or neither). It sends `POST
-members` with the desk's branch as home branch; Ethiopian mobiles go as
-E.164. A phone another member has comes back with **Find them instead**.
-Once added, the desk takes their photo, sells a plan and takes the payment
-in one go, or does it later.
+**New members.** Owners, managers and receptionists see **Add member** under
+Desk search. The form starts from what was typed (digits go in the phone,
+anything else in the name) and asks for the full name and phone, with optional
+gender, date of birth, message language, email and an emergency contact (both
+halves or neither). It sends `POST members` with the desk's branch as home
+branch; Ethiopian mobiles go as E.164. A phone another member has comes back
+with **Find them instead**. Once added, the desk takes their photo, sells a
+plan and takes the payment in one go, or does it later.
 
-**The member page.** Tapping a member's name in Desk search, or **Member
+**The member page.** Tapping a member found in Desk search, or **Member
 page** on a check-in result, opens everything about them in one place:
 
 - **Header:** their photo (tap to take or remove), phone (tap to call),
@@ -1163,15 +1165,16 @@ flutter test
 ```
 
 **In Amharic.** `test/app/amharic_tour_test.dart` and
-`test/staff/amharic_tour_test.dart` walk every screen and sheet of each app
-in Amharic on a 360 × 780 phone, at normal and at 1.3× text, and fail on any
-text that overflows (`test/support/layout_errors.dart` collects them, naming
-each screen). A new screen joins its app's tour. `startApp` and `startDesk`
+`test/staff/amharic_tour_test.dart` walk every screen and sheet of each app in
+Amharic on a 360 × 780 phone, at normal and at 1.3× text, and fail on any text
+that overflows (`test/support/layout_errors.dart` collects them, naming each
+screen). A new screen joins its app's tour. A tap that misses fails the test,
+so a tour can't skip a screen without saying so. `startApp` and `startDesk`
 take `language: 'am'` and `textScale:` for any test that needs them.
-`test/core/localization/amharic_messages_test.dart` checks that both
-languages have the same messages and placeholders, and that none is left in
-English. One Amharic word per idea: ዕቅድ plan, አባልነት membership, ክፍያ
-payment, ማቆም (የማቆሚያ ቀናት) freeze, ቅርንጫፍ branch.
+`test/core/localization/amharic_messages_test.dart` checks that both languages
+have the same messages and placeholders, and that none is left in English. One
+Amharic word per idea: ዕቅድ plan, አባልነት membership, ክፍያ payment, ማቆም (የማቆሚያ ቀናት)
+freeze, ቅርንጫፍ branch.
 
 ## Structure
 
@@ -1200,20 +1203,21 @@ lib/
     attendance/   visit history
     auth/         phone and SMS code sign-in
     gyms/         choosing a gym
-    home/         the dashboard
+    home/         the plan's dial, what is next and this week's visits
     membership/   the plan
     notifications/ inbox, push handling and notification settings
     onboarding/   welcome pages
     payments/     plans, invoices, receipts and Chapa checkout
     profile/      account, settings, signed-in devices
-    progress/     the member's own progress page and home card
+    progress/     the member's own progress page and its row on Home
     referrals/    refer a friend
     shell/        tabs and navigation bar
   staff/        the front desk app, laid out the same way
     app/          app widget, router, tabs
     core/         the desk's session: who is signed in, at which gym and branch,
                   what the gym has of the platform, and its branches' numbers
-    features/     auth, gym (gym and branch), scan, desk (search), today
+    features/     auth, gym (gym and branch), scan, desk (search), today, menu
+                  and the rest it opens
     fake_front_desk.dart
   l10n/         English and Amharic strings (ARB) and generated code
 ```
@@ -1257,24 +1261,35 @@ Other rules:
 
 ## Design
 
-Warm and photo-led: a cream page, white cards with large radii, charcoal
-buttons and a dark, icon-only navigation bar the pages curve down into, with
-the QR as a brand-coloured square in the middle. Real photos carry the
-welcome pages and the main cards; icons stay for navigation and small
-controls. Montserrat for Latin text, Noto Sans Ethiopic for Amharic. Light
-mode only for V1.
+Both apps look the same: white pages without cards or shadows, where a thin
+line parts one row from the next, large numbers, fully round buttons, and one
+sign, the dial. Light mode only for V1.
 
+- **The dial** (`Dial`) is a ring of marks that empty as something runs out:
+  the days of a plan, the sessions of a training, the places of a class, the
+  seconds of a QR code. The marks left are in the brand's colour, or ink at
+  the desk.
 - **Brand colours come from the gym.** Before sign-in the app is Volt red
   (`#C3203A`) with the Volt logo. After sign-in, `brandProvider` switches to
   the selected gym's `primary_color` and logo. Read colours from
   `context.brand` or the theme, never hard-code a gym's colour.
-- **Neutrals are shared** (`AppColors` in `core/design/tokens.dart`): ink for
-  text and dark surfaces, greys for secondary text and lines.
-- **Reuse the building blocks** in `core/design/widgets/`: `SoftBackground`,
-  `AppCard`, `PhotoActionCard`, `IconTile`, `HeaderButton`, `GymAvatar`,
-  `PrimaryButton`, `ScreenHeader`, `SectionHeader`.
+- **The rest is shared** (`core/design/tokens.dart`): ink, greys and lines,
+  green for what went well and brown for what needs a look. There is no red
+  for errors, as a gym's own colour may be red.
+- **Sizes:** 20 at the sides of a page, 28 between its sections, and at least
+  44 for anything to tap. The main button is 54 high, one in a row 44.
+- **Reuse the building blocks** in `core/design/widgets/`: `LineRow`,
+  `SettingRow`, `OpenRow` and `DetailRow` for rows, `PrimaryButton` and
+  `RoundButton`, `SegmentBar` and `PillChoice` to choose, `BigAmount` and
+  `StatusText`, `NoticeBlock`, `Paper` for receipts, `DayStrip` for days, and
+  `showAppSheet` with `SheetFrame` for sheets.
+- **Texts are long in Amharic.** Something at the left and its value at the
+  right go in an `EndRow`, which wraps the value instead of cutting it.
 - **Navigation:** five tabs with the QR in the middle, since members open it
-  at the gym door on every visit.
+  at the gym door on every visit; the desk has four.
+- **Fonts:** Montserrat for Latin text, Noto Sans Ethiopic for Amharic. The
+  icons are a font too, `VoltIcons`, drawn by `tool/volt_icons.py`: add an
+  icon there, run it, and commit the font and `core/design/volt_icons.dart`.
 
 ### Photos
 
@@ -1286,6 +1301,5 @@ cropped and compressed to about 100 KB.
 | File | Source |
 | --- | --- |
 | `onboarding_train.jpg` | [Black man training with dumbbells in gym](https://www.pexels.com/photo/black-man-training-with-dumbbells-in-gym-6455963/) |
-| `onboarding_check_in.jpg` | [Person with headphones holding a smartphone](https://www.pexels.com/photo/person-with-headphones-holding-a-smartphone-4162581/) |
+| `onboarding_check_in.jpg` | [Person with headphones holding a smartphone](https://www.pexels.com/photo/person-with-headphones-holding-a-smartphone-4162581/), with the app's QR screen drawn on the phone |
 | `onboarding_renew.jpg` | [Woman in black hijab lifting dumbbells](https://www.pexels.com/photo/woman-in-black-hijab-lifting-a-dumbbells-7690849/) |
-| `home_check_in.jpg` | [Man holding black barbell in the gym](https://www.pexels.com/photo/man-holding-black-barbell-in-the-gym-4720813/) |

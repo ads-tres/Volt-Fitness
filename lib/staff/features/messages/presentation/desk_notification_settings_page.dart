@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../core/desk_settings.dart';
+import '../../../core/page_bar.dart';
 import '../data/staff_messages_repository.dart';
 import '../domain/staff_message.dart';
 
@@ -100,39 +103,40 @@ class _DeskNotificationSettingsPageState extends ConsumerState<DeskNotificationS
     final choices = _choices;
     final package = ref.watch(deskPackageProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.deskNotificationSettings)),
+      appBar: PageBar(title: l10n.deskNotificationSettings),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
           if (_failure case final failure? when choices == null)
-            Padding(padding: const EdgeInsets.all(20), child: LoadFailedCard(failure: failure, onRetry: _load))
+            LoadFailedCard(failure: failure, onRetry: _load)
           else if (choices == null)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
-            )
+            const LoadingNote()
           else ...[
             for (final topic in StaffTopic.values)
               if (_featureOf(topic) case final feature when feature == null || package.shows(feature)) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Text(staffTopicName(l10n, topic), style: textTheme.titleSmall),
-              ),
-              SwitchListTile(
-                key: Key('${topic.apiName}.push'),
-                title: Text(l10n.deskChannelPush),
-                value: choices[topic]!.push,
-                onChanged: (on) => unawaited(_change(topic, push: on)),
-              ),
-              SwitchListTile(
-                key: Key('${topic.apiName}.sms'),
-                title: Text(l10n.deskChannelSms),
-                value: choices[topic]!.sms,
-                onChanged: (on) => unawaited(_change(topic, sms: on)),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: SectionHeader(staffTopicName(l10n, topic), space: 0),
+                ),
+                TileLine(
+                  child: SwitchListTile(
+                    key: Key('${topic.apiName}.push'),
+                    title: Text(l10n.deskChannelPush),
+                    value: choices[topic]!.push,
+                    onChanged: (on) => unawaited(_change(topic, push: on)),
+                  ),
+                ),
+                TileLine(
+                  child: SwitchListTile(
+                    key: Key('${topic.apiName}.sms'),
+                    title: Text(l10n.deskChannelSms),
+                    value: choices[topic]!.sms,
+                    onChanged: (on) => unawaited(_change(topic, sms: on)),
+                  ),
+                ),
+              ],
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.only(top: 18),
               child: Text(l10n.deskQuietHours, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
             ),
           ],

@@ -31,8 +31,8 @@ String clockText(AppLocalizations l10n, DateText dates, ClockStatus status) =>
   final late = shift.minutesLate > 0 ? l10n.shiftLateBy(durationText(l10n, shift.minutesLate)) : null;
   final early = shift.minutesEarly > 0 ? l10n.shiftEarlyBy(durationText(l10n, shift.minutesEarly)) : null;
   return switch (shift.state) {
-    ShiftState.late => (l10n.shiftNotInYet, AppColors.danger),
-    ShiftState.missed => (l10n.shiftMissed, AppColors.danger),
+    ShiftState.late => (l10n.shiftNotInYet, AppColors.attention),
+    ShiftState.missed => (l10n.shiftMissed, AppColors.attention),
     ShiftState.off => (l10n.rotaOff, AppColors.textSecondary),
     ShiftState.inside when late != null => (late, offlineColor),
     ShiftState.inside => (l10n.shiftIn, CheckInResultView.letInColor),

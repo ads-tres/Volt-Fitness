@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
@@ -13,6 +15,7 @@ import '../../../../core/time/clock.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../data/rota_repository.dart';
@@ -176,12 +179,12 @@ class _PersonWeekPageState extends ConsumerState<PersonWeekPage> {
     final person = week.value?.people.where((each) => each.person.id == widget.staffId).firstOrNull;
     final lastDay = week.value?.lastDay ?? today.addDays(27);
     return Scaffold(
-      appBar: AppBar(title: Text(person?.person.name ?? l10n.rotaTitle)),
+      appBar: PageBar(title: person?.person.name ?? l10n.rotaTitle),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             PeriodSwitcher(
               name: 'week',
@@ -238,11 +241,11 @@ class _PersonWeekPageState extends ConsumerState<PersonWeekPage> {
                 ),
               ),
               if (mayChange)
-                IconButton(
+                RoundButton(
                   key: Key('change-${day.toIso()}'),
+                  icon: VoltIcons.edit,
                   tooltip: l10n.rotaChangeDay,
                   onPressed: () => _changeDay(person, day, shifts),
-                  icon: const Icon(Icons.edit_rounded, size: 20),
                 ),
             ],
           ),
@@ -255,45 +258,54 @@ class _PersonWeekPageState extends ConsumerState<PersonWeekPage> {
         for (final shift in shifts)
           ShiftTile(
             shift: shift,
+            showDay: false,
             actions: [
               if (mayCorrect && shift.hasStartedAt(now)) ...[
                 if (rights.mayRecord && (shift.state == ShiftState.missed || shift.state == ShiftState.late))
-                  TextButton(
+                  PrimaryButton(
                     key: Key('record-${shift.id}'),
+                    label: l10n.timesRecord,
+                    tone: ButtonTone.quiet,
+                    compact: true,
                     onPressed: () => _recordTime(person, shift),
-                    child: Text(l10n.timesRecord),
                   ),
                 if (!shift.isOff && _countsAgainstThem(shift))
-                  TextButton(
+                  PrimaryButton(
                     key: Key('take-off-${shift.id}'),
+                    label: l10n.rotaTakeOff,
+                    tone: ButtonTone.quiet,
+                    compact: true,
                     onPressed: () => _takeOff(shift),
-                    child: Text(l10n.rotaTakeOff),
                   ),
                 // One taken off for time off comes back with its removal.
                 if (shift.isOff && shift.changed && off == null)
-                  TextButton(
+                  PrimaryButton(
                     key: Key('put-back-${shift.id}'),
+                    label: l10n.rotaPutBack,
+                    tone: ButtonTone.quiet,
+                    compact: true,
                     onPressed: () => _putBack(shift),
-                    child: Text(l10n.rotaPutBack),
                   ),
               ],
             ],
           ),
         if (mayPlan && changed.isNotEmpty)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: PrimaryButton(
               key: Key('undo-${day.toIso()}'),
+              label: l10n.rotaUndo,
+              icon: VoltIcons.undo,
+              tone: ButtonTone.quiet,
+              compact: true,
               onPressed: () => _undoDay(changed),
-              icon: const Icon(Icons.undo_rounded, size: 18),
-              label: Text(l10n.rotaUndo),
             ),
           ),
       ];
     }
 
     return [
-      AppCard(
+      LineRow(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -306,46 +318,50 @@ class _PersonWeekPageState extends ConsumerState<PersonWeekPage> {
               const SizedBox(height: 6),
               Text(l10n.rotaTrainer, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
             ],
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
+            const SizedBox(height: 14),
+            PairGrid(
               children: [
                 if (mayPlan) ...[
-                  OutlinedButton.icon(
+                  PrimaryButton(
                     key: const Key('set-week'),
+                    label: l10n.rotaSetWeek,
+                    icon: VoltIcons.calendar,
+                    tone: ButtonTone.quiet,
+                    compact: true,
                     onPressed: () => _setWeek(person),
-                    icon: const Icon(Icons.date_range_rounded, size: 18),
-                    label: Text(l10n.rotaSetWeek),
                   ),
-                  OutlinedButton.icon(
+                  PrimaryButton(
                     key: const Key('add-time-off'),
+                    label: l10n.deskTimeOffAdd,
+                    icon: VoltIcons.sun,
+                    tone: ButtonTone.quiet,
+                    compact: true,
                     onPressed: () => _addTimeOff(person, rights),
-                    icon: const Icon(Icons.beach_access_rounded, size: 18),
-                    label: Text(l10n.deskTimeOffAdd),
                   ),
                 ],
                 if (isTrainer && ref.watch(deskRolesProvider).mayManageTrainers)
-                  OutlinedButton.icon(
+                  PrimaryButton(
                     key: const Key('open-trainer-hours'),
+                    label: l10n.deskTrainerHours,
+                    icon: VoltIcons.clock,
+                    tone: ButtonTone.quiet,
+                    compact: true,
                     onPressed: _openTrainerHours,
-                    icon: const Icon(Icons.schedule_rounded, size: 18),
-                    label: Text(l10n.deskTrainerHours),
                   ),
-                TextButton(
-                  key: const Key('open-times'),
-                  onPressed: () =>
-                      unawaited(context.push(StaffRoutes.staffTimes(staffId: person.id, name: person.name))),
-                  child: Text(l10n.timesOpen),
-                ),
               ],
             ),
           ],
         ),
       ),
+      SettingRow(
+        key: const Key('open-times'),
+        icon: VoltIcons.history,
+        label: l10n.timesOpen,
+        onTap: () => unawaited(context.push(StaffRoutes.staffTimes(staffId: person.id, name: person.name))),
+      ),
       for (final off in week.timeOff) ...[
         const SizedBox(height: 8),
-        AppCard(
+        LineRow(
           key: Key('time-off-${off.id}'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,10 +375,12 @@ class _PersonWeekPageState extends ConsumerState<PersonWeekPage> {
               if (off.reason case final reason? when reason.isNotEmpty)
                 Text(reason, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
               if (mayPlan && (mayCorrect || off.startsOn.compareTo(today) >= 0))
-                TextButton(
+                PrimaryButton(
                   key: Key('remove-time-off-${off.id}'),
+                  label: l10n.deskTimeOffRemove,
+                  tone: ButtonTone.quiet,
+                  compact: true,
                   onPressed: () => _removeTimeOff(off),
-                  child: Text(l10n.deskTimeOffRemove),
                 ),
             ],
           ),

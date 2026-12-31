@@ -2,15 +2,16 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/clock.dart';
 import '../../../../core/time/date_text.dart';
-import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../core/branch_rules.dart';
 import '../../../core/cancel_booked.dart';
@@ -118,7 +119,7 @@ class _SessionCardState extends ConsumerState<SessionCard> {
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(context.l10n.sessionKeep)),
           FilledButton(
             key: const Key('confirm-session-change'),
-            style: isDanger ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
+            style: isDanger ? FilledButton.styleFrom(backgroundColor: AppColors.attention) : null,
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(confirm),
           ),
@@ -202,7 +203,6 @@ class _SessionCardState extends ConsumerState<SessionCard> {
     final dates = ref.watch(dateTextProvider);
     final now = ref.read(serverClockProvider).now();
     final mayRun = ref.watch(deskRolesProvider).mayRunClasses;
-    final faint = textTheme.bodySmall?.copyWith(color: AppColors.textSecondary);
     final time = dates.time(_session.startsAt.wallClock);
     final id = _session.id;
     final canMark = mayRun && _session.canMark(now);
@@ -214,106 +214,91 @@ class _SessionCardState extends ConsumerState<SessionCard> {
       _ => null,
     };
     final costs = branch != null && ref.watch(branchRulesProvider(branch.id)).value?.sessionNoShowFee != null;
-    final compact = FilledButton.styleFrom(minimumSize: const Size(0, 40));
-    final compactOutlined = OutlinedButton.styleFrom(minimumSize: const Size(0, 40));
+    final when = widget.showDay
+        ? l10n.sessionWhen(dates.weekdayDate(_session.startsAt.date), time, _session.minutes)
+        : '$time · ${l10n.trainingMinutes(_session.minutes)}';
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        key: Key('session-$id'),
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          side: const BorderSide(color: AppColors.line),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          onTap: widget.onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+    return LineRow(
+      key: Key('session-$id'),
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      onTap: widget.onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (widget.showMember) ...[Initials(name: _session.memberName), const SizedBox(width: 14)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.showMember ? _session.memberName : when, style: textTheme.titleSmall),
+                    if (widget.showMember) ...[
+                      Text(when, style: textTheme.bodySmall),
                       Text(
-                        widget.showDay
-                            ? l10n.sessionWhen(dates.weekdayDate(_session.startsAt.date), time, _session.minutes)
-                            : '$time · ${l10n.trainingMinutes(_session.minutes)}',
-                        style: widget.showMember ? faint : textTheme.titleSmall,
+                        [_session.packageName, l10n.deskWithTrainer(_session.trainerName)].join(' · '),
+                        style: textTheme.bodySmall,
                       ),
-                      if (widget.showMember) ...[
-                        const SizedBox(height: 2),
-                        Text(_session.memberName, style: textTheme.titleMedium),
-                        Text(
-                          '${_session.packageName} · ${l10n.deskWithTrainer(_session.trainerName)}',
-                          style: textTheme.bodyMedium,
-                        ),
-                      ],
-                      if (_session.note case final note?) Text(note, style: faint),
-                      const SizedBox(height: 4),
-                      Text(
-                        deskSessionStatus(l10n, _session.status),
-                        style: textTheme.titleSmall?.copyWith(
-                          color: _session.status == DeskSessionStatus.noShow ? AppColors.danger : null,
-                        ),
-                      ),
-                      if (canMark || canAnswer)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              FilledButton(
-                                key: Key(canMark ? 'done-$id' : 'confirm-$id'),
-                                style: compact,
-                                onPressed: _busy
-                                    ? null
-                                    : canMark
-                                    ? () => _mark(done: true)
-                                    : _confirm,
-                                child: Text(canMark ? l10n.deskSessionMarkDone : l10n.deskSessionConfirm),
-                              ),
-                              OutlinedButton(
-                                key: Key(canMark ? 'no-show-$id' : 'decline-$id'),
-                                style: compactOutlined,
-                                onPressed: _busy
-                                    ? null
-                                    : canMark
-                                    ? () => _mark(done: false, costs: costs)
-                                    : _decline,
-                                child: Text(canMark ? l10n.deskSessionMarkNoShow : l10n.deskSessionDecline),
-                              ),
-                            ],
-                          ),
-                        ),
                     ],
+                    if (_session.note case final note?) Text(note, style: textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              if (!canAnswer) ...[
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 110),
+                  child: StatusText(
+                    deskSessionStatus(l10n, _session.status),
+                    textAlign: TextAlign.end,
+                    color: switch (_session.status) {
+                      DeskSessionStatus.done => AppColors.success,
+                      DeskSessionStatus.noShow => AppColors.attention,
+                      _ => AppColors.textSecondary,
+                    },
                   ),
                 ),
-                Column(
-                  children: [
-                    if (widget.showMember)
-                      IconButton(
-                        tooltip: l10n.numbersCall(EthiopianPhone.format(_session.memberPhone)),
-                        onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: _session.memberPhone))),
-                        icon: const Icon(Icons.phone_rounded, size: 20),
-                      ),
-                    if (mayRun && _session.canCancel)
-                      IconButton(
-                        key: Key('cancel-session-$id'),
-                        tooltip: l10n.sessionCancelConfirm,
-                        onPressed: _busy ? null : _cancel,
-                        icon: const Icon(Icons.close_rounded, size: 20),
-                      ),
-                  ],
+              ],
+              if (mayRun && _session.canCancel && !canAnswer) ...[
+                const SizedBox(width: 10),
+                RoundButton(
+                  key: Key('cancel-session-$id'),
+                  icon: VoltIcons.close,
+                  tooltip: l10n.sessionCancelConfirm,
+                  onPressed: _busy ? null : _cancel,
+                ),
+              ],
+            ],
+          ),
+          if (canMark || canAnswer) ...[
+            const SizedBox(height: 12),
+            PairGrid(
+              children: [
+                PrimaryButton(
+                  key: Key(canMark ? 'no-show-$id' : 'decline-$id'),
+                  label: canMark ? l10n.deskSessionMarkNoShow : l10n.deskSessionDecline,
+                  tone: ButtonTone.quiet,
+                  compact: true,
+                  onPressed: _busy
+                      ? null
+                      : canMark
+                      ? () => _mark(done: false, costs: costs)
+                      : _decline,
+                ),
+                PrimaryButton(
+                  key: Key(canMark ? 'done-$id' : 'confirm-$id'),
+                  label: canMark ? l10n.deskSessionMarkDone : l10n.deskSessionConfirm,
+                  compact: true,
+                  onPressed: _busy
+                      ? null
+                      : canMark
+                      ? () => _mark(done: true)
+                      : _confirm,
                 ),
               ],
             ),
-          ),
-        ),
+          ],
+        ],
       ),
     );
   }

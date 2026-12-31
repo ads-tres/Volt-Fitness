@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/date_text.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../shifts/presentation/answer_dialog.dart';
 import '../../shifts/presentation/shift_text.dart';
@@ -103,14 +104,13 @@ class _PayAccountsPageState extends ConsumerState<PayAccountsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.payAccountsTitle)),
+      appBar: PageBar(title: l10n.payAccountsTitle),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(accountsToConfirmProvider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch (ref.watch(accountsToConfirmProvider)) {
             AsyncError(:final error) => [
               LoadFailedCard(
@@ -118,9 +118,7 @@ class _PayAccountsPageState extends ConsumerState<PayAccountsPage> {
                 onRetry: () => ref.invalidate(accountsToConfirmProvider),
               ),
             ],
-            AsyncValue(value: final waiting?) when waiting.isEmpty => [
-              Text(l10n.payAccountsNone, style: textTheme.bodyMedium),
-            ],
+            AsyncValue(value: final waiting?) when waiting.isEmpty => [EmptyNote(l10n.payAccountsNone)],
             AsyncValue(value: final waiting?) => [for (final each in waiting) _card(each)],
             _ => const [listLoading],
           },
@@ -132,47 +130,62 @@ class _PayAccountsPageState extends ConsumerState<PayAccountsPage> {
   Widget _card(AccountToConfirm waiting) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    final quiet = textTheme.bodySmall?.copyWith(color: AppColors.textSecondary);
     final account = waiting.account;
-    return Padding(
+    return LineRow(
       key: Key('account-${account.id}'),
-      padding: const EdgeInsets.only(bottom: 10),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(waiting.person.name, style: textTheme.titleMedium),
-            Text(staffRoleName(l10n, waiting.person.role), style: quiet),
-            const SizedBox(height: 10),
-            PayAccountLines(account: account),
-            Text(
-              payStepText(l10n.payAccountEnteredBy, ref.watch(dateTextProvider), (
-                by: account.enteredBy,
-                at: account.enteredAt,
-              )),
-              style: quiet,
-            ),
-            const SizedBox(height: 10),
-            Text(l10n.payAccountNow, style: textTheme.titleSmall?.copyWith(color: AppColors.textSecondary)),
-            if (waiting.inUse case final now?)
-              PayAccountLines(account: now)
-            else
-              Text(l10n.payAccountNone, style: textTheme.bodyMedium),
-            const SizedBox(height: 10),
-            FilledButton(
-              key: Key('confirm-${account.id}'),
-              onPressed: () => _confirm(waiting),
-              child: Text(l10n.deskSessionConfirm),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              key: Key('refuse-${account.id}'),
-              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-              onPressed: () => _refuse(waiting),
-              child: Text(l10n.requestRefuse),
-            ),
-          ],
-        ),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Initials(name: waiting.person.name),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(waiting.person.name, style: textTheme.titleSmall),
+                    Text(staffRoleName(l10n, waiting.person.role), style: textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          PayAccountLines(account: account),
+          Text(
+            payStepText(l10n.payAccountEnteredBy, ref.watch(dateTextProvider), (
+              by: account.enteredBy,
+              at: account.enteredAt,
+            )),
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          StatusText(l10n.payAccountNow),
+          if (waiting.inUse case final now?)
+            PayAccountLines(account: now)
+          else
+            Text(l10n.payAccountNone, style: textTheme.bodyMedium),
+          const SizedBox(height: 14),
+          PairGrid(
+            children: [
+              PrimaryButton(
+                key: Key('refuse-${account.id}'),
+                label: l10n.requestRefuse,
+                tone: ButtonTone.quiet,
+                compact: true,
+                onPressed: () => _refuse(waiting),
+              ),
+              PrimaryButton(
+                key: Key('confirm-${account.id}'),
+                label: l10n.deskSessionConfirm,
+                compact: true,
+                onPressed: () => _confirm(waiting),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

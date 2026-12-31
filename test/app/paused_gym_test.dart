@@ -27,7 +27,7 @@ void main() {
     await tester.tap(find.text('Monthly plan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Receipt 142'), findsOneWidget);
+    expect(find.text('142'), findsOneWidget);
     expect(find.text('Paid before'), findsOneWidget);
   });
 }

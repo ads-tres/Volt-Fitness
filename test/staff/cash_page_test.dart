@@ -15,7 +15,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     // The list builds rows as they scroll in.
-    await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+    await bringIntoView(tester, finder);
     await tester.pumpAndSettle();
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
@@ -29,21 +29,22 @@ void main() {
     await openCash(tester);
 
     final main = find.byKey(const Key('close-1'));
-    expect(find.descendant(of: main, matching: find.text('You should have 2,500.00 ETB')), findsOneWidget);
+    expect(find.descendant(of: main, matching: find.textContaining('Your drawer should hold')), findsOneWidget);
+    expect(textOf(tester, 'expected-1'), '2,500 ETB');
     await tester.enterText(find.byKey(const Key('counted-1')), '2450');
     await tester.pump();
-    expect(find.text('50.00 ETB short'), findsOneWidget);
+    expect(find.text('50 ETB short'), findsOneWidget);
     expect(find.text("Why it's off (needed)"), findsOneWidget);
     await tapVisible(tester, find.byKey(const Key('close-cash-1')));
     expect(find.text('The cash counted is -50.00 ETB off. Say why in a note.'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('counted-1')), '2500');
     await tester.pump();
-    expect(tester.widget<Text>(find.byKey(const Key('difference-1'))).data, 'Matches');
+    expect(textOf(tester, 'difference-1'), 'Matches');
     await tapVisible(tester, find.byKey(const Key('close-cash-1')));
-    expect(find.text('Closed: 2,500.00 ETB counted · Matches'), findsOneWidget);
-    expect(find.descendant(of: main, matching: find.text('You should have 500.00 ETB')), findsOneWidget, reason: 'the float');
-    await tester.scrollUntilVisible(find.byKey(const Key('count-3')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Closed: 2,500 ETB counted · Matches'), findsOneWidget);
+    expect(textOf(tester, 'expected-1'), '500 ETB', reason: 'the float');
+    await bringIntoView(tester, find.byKey(const Key('count-3')));
   });
 
   testWidgets('the owner checks the receptionist\'s count with a note', (tester) async {
@@ -51,8 +52,8 @@ void main() {
     await openScanner(tester);
     await openCash(tester);
 
-    await tapVisible(tester, find.byKey(const Key('to-check')));
-    await tester.scrollUntilVisible(find.byKey(const Key('count-1')), 200, scrollable: find.byType(Scrollable).first);
+    await tapVisible(tester, find.byKey(const Key('counts-true')));
+    await bringIntoView(tester, find.byKey(const Key('count-1')));
     expect(find.byKey(const Key('count-2')), findsNothing, reason: 'already checked');
     await tapVisible(tester, find.byKey(const Key('count-1')));
     expect(find.text("Check Demo Receptionist's count?"), findsOneWidget);
@@ -69,8 +70,8 @@ void main() {
     await tester.pumpAndSettle();
     await openCash(tester);
 
-    expect(find.byKey(const Key('to-check')), findsNothing);
-    await tester.scrollUntilVisible(find.byKey(const Key('count-1')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.byKey(const Key('counts-true')), findsNothing);
+    await bringIntoView(tester, find.byKey(const Key('count-1')));
     expect(find.byKey(const Key('count-2')), findsNothing, reason: "the owner's count");
     await tapVisible(tester, find.byKey(const Key('count-1')));
     expect(find.byType(AlertDialog), findsNothing);

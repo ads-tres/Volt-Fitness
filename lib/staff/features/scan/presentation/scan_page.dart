@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -15,6 +17,7 @@ import '../../memberships/presentation/membership_sheet.dart';
 import '../../offline/data/door_list_controller.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../../plans/presentation/sell_plan_sheet.dart';
+import '../../shifts/data/shifts_repository.dart';
 import '../data/check_in_repository.dart';
 import '../data/scan_outbox.dart';
 import '../domain/desk_check_in.dart';
@@ -70,9 +73,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
       final now = ref.read(clockProvider)().toUtc();
       final decision = await ref.read(doorListProvider.notifier).decide(code);
       if (decision != null) {
-        await ref
-            .read(scanOutboxProvider.notifier)
-            .add(code, letIn: decision.letIn, reasonCode: decision.reasonCode);
+        await ref.read(scanOutboxProvider.notifier).add(code, letIn: decision.letIn, reasonCode: decision.reasonCode);
       }
       if (!mounted) return;
       setState(
@@ -130,11 +131,11 @@ class _ScanPageState extends ConsumerState<ScanPage> {
   void _endFreeze(DeskCheckIn checkIn) {
     _done();
     unawaited(
-      showMembershipSheet(
-        context,
-        (id: checkIn.memberId!, name: checkIn.memberName ?? '', phone: checkIn.memberPhone ?? ''),
-        onChanged: () {},
-      ),
+      showMembershipSheet(context, (
+        id: checkIn.memberId!,
+        name: checkIn.memberName ?? '',
+        phone: checkIn.memberPhone ?? '',
+      ), onChanged: () {}),
     );
   }
 
@@ -148,40 +149,141 @@ class _ScanPageState extends ConsumerState<ScanPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // The top bar is gone while an answer shows. Its clock is kept, so it isn't
+    // asked for again after every check-in.
+    ref.listen(clockStatusProvider, (_, _) {});
     final result = _result;
+    // The answer fills the screen over the camera, so the desk can read it
+    // from where it stands.
+    if (result != null) {
+      return CheckInResultView(
+        checkIn: result,
+        onDone: _done,
+        onTakePayment: () => _takePayment(result),
+        onRenew: ref.watch(deskRolesProvider).maySell ? () => _renew(result) : null,
+        onEndFreeze: ref.watch(deskRolesProvider).mayFreeze ? () => _endFreeze(result) : null,
+        onOpenMember: () {
+          _done();
+          unawaited(context.push(StaffRoutes.member(result.memberId!)));
+        },
+      );
+    }
     return Scaffold(
       appBar: const DeskAppBar(),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          ref.watch(codeCameraProvider).build(context, _onCode),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadii.sheet),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ref.watch(codeCameraProvider).build(context, _onCode),
+              const IgnorePointer(child: _Viewfinder()),
+              Align(
+                alignment: Alignment.bottomCenter,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Text(l10n.deskPointCamera, style: const TextStyle(color: Colors.white)),
+                  padding: const EdgeInsets.all(16),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.page,
+                      borderRadius: BorderRadius.circular(AppRadii.block),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 36),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_sending)
+                              const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.4))
+                            else
+                              const Icon(VoltIcons.scan, size: 18),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Text(
+                                l10n.deskPointCamera,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.labelLarge,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-          if (_sending) const ColoredBox(color: Colors.black26, child: Center(child: CircularProgressIndicator())),
-          if (result != null) CheckInResultView(
-              checkIn: result,
-              onDone: _done,
-              onTakePayment: () => _takePayment(result),
-              onRenew: ref.watch(deskRolesProvider).maySell ? () => _renew(result) : null,
-              onEndFreeze: ref.watch(deskRolesProvider).mayFreeze ? () => _endFreeze(result) : null,
-              onOpenMember: () {
-                _done();
-                unawaited(context.push(StaffRoutes.member(result.memberId!)));
-              },
-            ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Four corners around where the code goes.
+class _Viewfinder extends StatelessWidget {
+  const _Viewfinder();
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: const Alignment(0, -0.08),
+    child: FractionallySizedBox(
+      widthFactor: 0.75,
+      child: AspectRatio(
+        aspectRatio: 262 / 313,
+        child: CustomPaint(painter: _CornersPainter()),
+      ),
+    ),
+  );
+}
+
+class _CornersPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const long = 48.0;
+    const round = Radius.circular(16);
+    final pen = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5;
+    final (w, h) = (size.width, size.height);
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(0, long)
+          ..lineTo(0, 16)
+          ..arcToPoint(const Offset(16, 0), radius: round)
+          ..lineTo(long, 0),
+        pen,
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(w - long, 0)
+          ..lineTo(w - 16, 0)
+          ..arcToPoint(Offset(w, 16), radius: round)
+          ..lineTo(w, long),
+        pen,
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(w, h - long)
+          ..lineTo(w, h - 16)
+          ..arcToPoint(Offset(w - 16, h), radius: round)
+          ..lineTo(w - long, h),
+        pen,
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(long, h)
+          ..lineTo(16, h)
+          ..arcToPoint(Offset(0, h - 16), radius: round)
+          ..lineTo(0, h - long),
+        pen,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_CornersPainter old) => false;
 }

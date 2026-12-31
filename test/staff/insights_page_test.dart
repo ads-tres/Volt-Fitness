@@ -24,13 +24,13 @@ void main() {
 
     expect(find.widgetWithText(AppBar, 'Month by month'), findsOneWidget);
     expect(find.text('Taken in the last 12 months, net of refunds'), findsOneWidget);
-    final twelveMonths = tester.widget<Text>(find.byKey(const Key('revenue-total'))).data;
-    await tester.scrollUntilVisible(find.text('Paid before'), 200, scrollable: find.byType(Scrollable).last);
+    final twelveMonths = textOf(tester, 'revenue-total');
+    await bringIntoView(tester, find.text('Paid before'));
 
     await tester.tap(find.byKey(const Key('months-3')));
     await tester.pumpAndSettle();
     expect(find.text('Taken in the last 3 months, net of refunds'), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const Key('revenue-total'))).data, isNot(twelveMonths));
+    expect(textOf(tester, 'revenue-total'), isNot(twelveMonths));
 
     await tester.tap(find.text('Renewals'));
     await tester.pumpAndSettle();

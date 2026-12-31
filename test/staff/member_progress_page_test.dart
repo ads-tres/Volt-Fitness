@@ -45,8 +45,8 @@ void main() {
   testWidgets("a trainer opens their member's progress from the member's page", (tester) async {
     await openMember(tester, 'meron', 4, phone: dawit);
     await bringIntoView(tester, find.byKey(const Key('member-progress')));
-    expect(within('member-progress', find.text('Weight 81.5 kg · −2.5 kg since Sep 24')), findsOneWidget);
-    expect(within('member-progress', find.text('Weight: 84.0 kg → 78.0 kg')), findsOneWidget);
+    expect(within('member-progress', find.text('Weight, 81.5 kg · 2.5 kg less since Sep 24')), findsOneWidget);
+    expect(within('member-progress', find.text('Weight: 84 kg → 78 kg')), findsOneWidget);
 
     await tapInView(tester, find.byKey(const Key('member-progress')));
     expect(find.byKey(const Key('member-progress-page')), findsOneWidget);
@@ -55,13 +55,13 @@ void main() {
       find.text('Body measurements and goals, seen only by the member, their trainers, owners and managers.'),
       findsOneWidget,
     );
-    expect(within('latest', find.text('81.5 kg')), findsOneWidget);
+    expect(textOf(tester, 'latest-weight'), '81.5 kg');
     expect(within('latest', find.text('91.8 cm')), findsOneWidget);
     expect(within('latest', find.text('72 bpm')), findsOneWidget);
-    expect(find.text('BMI 28.9'), findsOneWidget);
+    expect(within('bmi', find.text('28.9')), findsOneWidget);
 
     await bringIntoView(tester, find.byKey(const Key('goal-52')));
-    expect(within('goal-52', find.text('84.0 kg → 78.0 kg · by Dec 23, 2026')), findsOneWidget);
+    expect(within('goal-52', find.text('84 kg → 78 kg · by Dec 23, 2026')), findsOneWidget);
     await bringIntoView(tester, find.byKey(const Key('goal-51')));
     expect(within('goal-51', find.text('Goal reached')), findsOneWidget);
     await bringIntoView(tester, find.byKey(const Key('chart-weight')));
@@ -100,7 +100,7 @@ void main() {
 
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('Measurements recorded.'), findsOneWidget);
-    expect(within('latest', find.text('78.0 kg')), findsOneWidget);
+    expect(textOf(tester, 'latest-weight'), '78 kg');
     await bringIntoView(tester, find.byKey(const Key('goal-52')));
     expect(within('goal-52', find.text('Goal reached')), findsOneWidget);
     await bringIntoView(tester, find.byKey(const Key('measurement-520')));
@@ -113,7 +113,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await bringIntoView(tester, find.byKey(const Key('member-progress')));
-    expect(within('member-progress', find.text('Weight 78.0 kg · −6.0 kg since Sep 24')), findsOneWidget);
+    expect(within('member-progress', find.text('Weight, 78 kg · 6 kg less since Sep 24')), findsOneWidget);
   });
 
   testWidgets("a trainer doesn't see the progress of a member they don't train", (tester) async {
@@ -146,7 +146,7 @@ void main() {
 
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
     await tester.pumpAndSettle();
-    expect(within('latest', find.text('82.3 kg')), findsOneWidget);
+    expect(textOf(tester, 'latest-weight'), '82.3 kg');
     await tapInView(tester, within('goal-52', find.text('Stop the goal')));
     expect(find.text("The goal is no longer followed. It stays in the member's history."), findsOneWidget);
     await confirm(tester, 'Stop the goal');
@@ -168,7 +168,7 @@ void main() {
     await tapInView(tester, find.widgetWithText(FilledButton, 'Set a goal'));
     expect(find.text('Goal set.'), findsOneWidget);
     await bringIntoView(tester, find.byKey(const Key('goal-60')));
-    expect(within('goal-60', find.text('82.3 kg → 80.0 kg')), findsOneWidget);
+    expect(within('goal-60', find.text('82.3 kg → 80 kg')), findsOneWidget);
     expect(within('goal-60', find.text('Set by Demo Owner')), findsOneWidget);
   });
 
@@ -183,7 +183,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('measure-weight')), '70.5');
     await tester.pumpAndSettle();
     await tapInView(tester, find.widgetWithText(FilledButton, 'Save'));
-    expect(within('latest', find.text('70.5 kg')), findsOneWidget);
+    expect(textOf(tester, 'latest-weight'), '70.5 kg');
     expect(find.text('No goals yet.'), findsOneWidget);
   });
 }

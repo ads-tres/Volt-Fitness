@@ -293,24 +293,6 @@ abstract class AppLocalizations {
   /// **'See what you owe, pay from your phone and get a reminder before your plan ends.'**
   String get onboardingRenewBody;
 
-  /// Sample value on a welcome photo, showing what the app tracks.
-  ///
-  /// In en, this message translates to:
-  /// **'18 days left'**
-  String get onboardingPinDaysLeft;
-
-  /// No description provided for @onboardingPinCheckedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Checked in · 06:42'**
-  String get onboardingPinCheckedIn;
-
-  /// No description provided for @onboardingPinPaid.
-  ///
-  /// In en, this message translates to:
-  /// **'Paid · 1,500 ETB'**
-  String get onboardingPinPaid;
-
   /// No description provided for @next.
   ///
   /// In en, this message translates to:
@@ -338,7 +320,7 @@ abstract class AppLocalizations {
   /// No description provided for @navMembership.
   ///
   /// In en, this message translates to:
-  /// **'Membership'**
+  /// **'Plan'**
   String get navMembership;
 
   /// No description provided for @navQr.
@@ -389,12 +371,6 @@ abstract class AppLocalizations {
   /// **'Quick access'**
   String get quickAccess;
 
-  /// No description provided for @yourGym.
-  ///
-  /// In en, this message translates to:
-  /// **'Your gym'**
-  String get yourGym;
-
   /// No description provided for @frontDesk.
   ///
   /// In en, this message translates to:
@@ -443,12 +419,6 @@ abstract class AppLocalizations {
   /// **'Starts {date}'**
   String gaugeStarts(String date);
 
-  /// No description provided for @gaugeUntil.
-  ///
-  /// In en, this message translates to:
-  /// **'Until {date}'**
-  String gaugeUntil(String date);
-
   /// No description provided for @gaugeLastDay.
   ///
   /// In en, this message translates to:
@@ -461,29 +431,11 @@ abstract class AppLocalizations {
   /// **'Ends today'**
   String get gaugeEndsToday;
 
-  /// No description provided for @gaugeExpired.
-  ///
-  /// In en, this message translates to:
-  /// **'Expired'**
-  String get gaugeExpired;
-
-  /// No description provided for @gaugeFrozen.
-  ///
-  /// In en, this message translates to:
-  /// **'Frozen'**
-  String get gaugeFrozen;
-
   /// No description provided for @gaugeCancelled.
   ///
   /// In en, this message translates to:
   /// **'Cancelled'**
   String get gaugeCancelled;
-
-  /// No description provided for @gaugeStartsSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Starts soon'**
-  String get gaugeStartsSoon;
 
   /// No description provided for @gaugeNoPlan.
   ///
@@ -496,12 +448,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask your gym to start one'**
   String get gaugeNoPlanHint;
-
-  /// No description provided for @gaugeRenewSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Renew soon'**
-  String get gaugeRenewSoon;
 
   /// No description provided for @renew.
   ///
@@ -647,18 +593,6 @@ abstract class AppLocalizations {
   /// **'Unknown'**
   String get statusUnknown;
 
-  /// No description provided for @startDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Start date'**
-  String get startDate;
-
-  /// No description provided for @endDate.
-  ///
-  /// In en, this message translates to:
-  /// **'End date'**
-  String get endDate;
-
   /// No description provided for @daysLeft.
   ///
   /// In en, this message translates to:
@@ -707,28 +641,16 @@ abstract class AppLocalizations {
   /// **'Renew plan'**
   String get renewPlan;
 
-  /// No description provided for @qrMember.
-  ///
-  /// In en, this message translates to:
-  /// **'Member · {name}'**
-  String qrMember(String name);
-
   /// No description provided for @qrNewCodeIn.
   ///
   /// In en, this message translates to:
   /// **'New code in {seconds} s'**
   String qrNewCodeIn(int seconds);
 
-  /// No description provided for @qrHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Show this at the front desk. The code changes every 30 seconds, so a screenshot won\'t work.'**
-  String get qrHint;
-
   /// No description provided for @qrWorksOffline.
   ///
   /// In en, this message translates to:
-  /// **'Works without internet'**
+  /// **'It works without internet.'**
   String get qrWorksOffline;
 
   /// No description provided for @qrImageLabel.
@@ -1055,16 +977,10 @@ abstract class AppLocalizations {
   /// **'Receipt {number}'**
   String receiptNumberTitle(String number);
 
-  /// No description provided for @confirmPlanBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your membership is extended as soon as Chapa confirms the payment.'**
-  String get confirmPlanBody;
-
   /// No description provided for @securedByChapa.
   ///
   /// In en, this message translates to:
-  /// **'Secure checkout by Chapa: telebirr, CBE Birr and cards'**
+  /// **'Secure checkout by Chapa: telebirr, CBE Birr, cards'**
   String get securedByChapa;
 
   /// No description provided for @checkoutTitle.
@@ -1798,12 +1714,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} waiting'**
   String deskWaitingBadge(int count);
-
-  /// No description provided for @deskWaitingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting to send'**
-  String get deskWaitingTitle;
 
   /// No description provided for @deskWaitingBody.
   ///
@@ -2609,12 +2519,6 @@ abstract class AppLocalizations {
   /// **'Add member'**
   String get deskAddMember;
 
-  /// No description provided for @deskNoMembersFoundAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Not a member yet? Add them.'**
-  String get deskNoMembersFoundAdd;
-
   /// No description provided for @newMemberTitle.
   ///
   /// In en, this message translates to:
@@ -3053,12 +2957,6 @@ abstract class AppLocalizations {
   /// **'No plan'**
   String get memberStatusNoPlan;
 
-  /// No description provided for @memberSince.
-  ///
-  /// In en, this message translates to:
-  /// **'Member since {date}'**
-  String memberSince(String date);
-
   /// No description provided for @memberMemberships.
   ///
   /// In en, this message translates to:
@@ -3407,12 +3305,6 @@ abstract class AppLocalizations {
   /// **'let in during the last {minutes} minutes'**
   String numbersInsideNowHint(int minutes);
 
-  /// No description provided for @numbersAbout.
-  ///
-  /// In en, this message translates to:
-  /// **'About {count}'**
-  String numbersAbout(int count);
-
   /// No description provided for @deskTopicTurnedAway.
   ///
   /// In en, this message translates to:
@@ -3460,12 +3352,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Count the cash you took at each branch since your last count. Telebirr, CBE Birr and bank transfers aren\'t counted.'**
   String get cashCloseBody;
-
-  /// No description provided for @cashShouldHave.
-  ///
-  /// In en, this message translates to:
-  /// **'You should have {amount}'**
-  String cashShouldHave(String amount);
 
   /// No description provided for @cashCounted.
   ///
@@ -3833,12 +3719,6 @@ abstract class AppLocalizations {
   /// **'Group classes'**
   String get classesTitle;
 
-  /// No description provided for @classesSeeTimetable.
-  ///
-  /// In en, this message translates to:
-  /// **'See the timetable'**
-  String get classesSeeTimetable;
-
   /// No description provided for @classesTimetableHint.
   ///
   /// In en, this message translates to:
@@ -4073,18 +3953,6 @@ abstract class AppLocalizations {
   /// **'Track your weight, waist and more, and set goals.'**
   String get progressCardEmpty;
 
-  /// No description provided for @progressSince.
-  ///
-  /// In en, this message translates to:
-  /// **'since {date}'**
-  String progressSince(String date);
-
-  /// No description provided for @progressBmi.
-  ///
-  /// In en, this message translates to:
-  /// **'BMI {bmi}'**
-  String progressBmi(String bmi);
-
   /// No description provided for @progressRecord.
   ///
   /// In en, this message translates to:
@@ -4259,12 +4127,6 @@ abstract class AppLocalizations {
   /// **'Measurement deleted.'**
   String get progressDeleted;
 
-  /// No description provided for @progressOverTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Over time'**
-  String get progressOverTime;
-
   /// No description provided for @deskRaiseInvoice.
   ///
   /// In en, this message translates to:
@@ -4426,18 +4288,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No classes at this branch this day.'**
   String get deskClassesNoneThisDay;
-
-  /// No description provided for @deskDayBefore.
-  ///
-  /// In en, this message translates to:
-  /// **'The day before'**
-  String get deskDayBefore;
-
-  /// No description provided for @deskDayAfter.
-  ///
-  /// In en, this message translates to:
-  /// **'The day after'**
-  String get deskDayAfter;
 
   /// No description provided for @deskClassTitle.
   ///
@@ -5141,12 +4991,6 @@ abstract class AppLocalizations {
   /// **'Someone who asked about joining. If their phone already has a lead, this is added to it.'**
   String get leadAddBody;
 
-  /// No description provided for @leadAddFromSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Only asking about joining? Add a lead.'**
-  String get leadAddFromSearch;
-
   /// No description provided for @leadAdded.
   ///
   /// In en, this message translates to:
@@ -5168,7 +5012,7 @@ abstract class AppLocalizations {
   /// No description provided for @leadsDue.
   ///
   /// In en, this message translates to:
-  /// **'To follow up today'**
+  /// **'Today'**
   String get leadsDue;
 
   /// No description provided for @leadsOpen.
@@ -6011,12 +5855,6 @@ abstract class AppLocalizations {
   /// **'Products from the shop for {name}. The stock at {branch} goes down.'**
   String shopSellToBody(String name, String branch);
 
-  /// No description provided for @shopProducts.
-  ///
-  /// In en, this message translates to:
-  /// **'Products'**
-  String get shopProducts;
-
   /// No description provided for @shopLeft.
   ///
   /// In en, this message translates to:
@@ -6058,12 +5896,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On an invoice, to pay later'**
   String get shopPayLater;
-
-  /// No description provided for @shopTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'{items, plural, =0{Add a product to see the total.} =1{Total {total}, 1 item} other{Total {total}, {items} items}}'**
-  String shopTotal(int items, String total);
 
   /// No description provided for @shopSold.
   ///
@@ -6485,12 +6317,6 @@ abstract class AppLocalizations {
   /// **'{amount} left'**
   String partLeft(String amount);
 
-  /// No description provided for @partWasDue.
-  ///
-  /// In en, this message translates to:
-  /// **'Was due {date}'**
-  String partWasDue(String date);
-
   /// No description provided for @partNextFor.
   ///
   /// In en, this message translates to:
@@ -6688,24 +6514,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refer a friend'**
   String get referTitle;
-
-  /// No description provided for @referCardBoth.
-  ///
-  /// In en, this message translates to:
-  /// **'You get {reward} off, and your friend {welcome}.'**
-  String referCardBoth(String reward, String welcome);
-
-  /// No description provided for @referCardYou.
-  ///
-  /// In en, this message translates to:
-  /// **'Get {reward} off when a friend joins.'**
-  String referCardYou(String reward);
-
-  /// No description provided for @referCardFriend.
-  ///
-  /// In en, this message translates to:
-  /// **'Your friend gets {welcome} off.'**
-  String referCardFriend(String welcome);
 
   /// No description provided for @referYouGet.
   ///
@@ -7285,7 +7093,7 @@ abstract class AppLocalizations {
   /// No description provided for @shiftsPast.
   ///
   /// In en, this message translates to:
-  /// **'The last two months'**
+  /// **'Past'**
   String get shiftsPast;
 
   /// No description provided for @shiftsFrom.
@@ -7677,12 +7485,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No time off asked for. What the staff you manage ask for shows here.'**
   String get timeOffNoneToAnswer;
-
-  /// No description provided for @timeOffAskedBy.
-  ///
-  /// In en, this message translates to:
-  /// **'Asked by'**
-  String get timeOffAskedBy;
 
   /// No description provided for @timeOffDaysAsked.
   ///
@@ -9423,6 +9225,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This account no longer waits: it was changed or answered since. Look again.'**
   String get payAccountChanged;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @planTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan'**
+  String get planTitle;
+
+  /// No description provided for @daysLeftWord.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day left} other{days left}}'**
+  String daysLeftWord(int count);
+
+  /// No description provided for @daysLeftPausedWord.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day left, paused} other{days left, paused}}'**
+  String daysLeftPausedWord(int count);
+
+  /// No description provided for @daysToGoWord.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day to go} other{days to go}}'**
+  String daysToGoWord(int count);
+
+  /// No description provided for @daysLeftOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {total} days left'**
+  String daysLeftOf(int left, int total);
+
+  /// No description provided for @statusEndsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends soon'**
+  String get statusEndsSoon;
+
+  /// No description provided for @backOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Back on {date}'**
+  String backOnDay(String date);
+
+  /// No description provided for @backEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m back early'**
+  String get backEarly;
+
+  /// No description provided for @frozenForDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Frozen for 1 day} other{Frozen for {days} days}}'**
+  String frozenForDays(int days);
+
+  /// No description provided for @endsWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get endsWord;
+
+  /// No description provided for @fromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String fromTo(String from, String to);
+
+  /// No description provided for @visitsThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No visits this week yet} =1{1 visit this week} other{{count} visits this week}}'**
+  String visitsThisWeek(int count);
+
+  /// No description provided for @visitsInMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{visit in\n{month}} other{visits in\n{month}}}'**
+  String visitsInMonth(int count, String month);
+
+  /// No description provided for @visitsDialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One mark a day, coloured when you came.'**
+  String get visitsDialHint;
+
+  /// No description provided for @visitsInMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 visit in {month}} other{{count} visits in {month}}}'**
+  String visitsInMonthLabel(int count, String month);
+
+  /// No description provided for @visitDeniedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Not let in. {reason}'**
+  String visitDeniedFor(String reason);
+
+  /// No description provided for @qrShowAtDesk.
+  ///
+  /// In en, this message translates to:
+  /// **'Show this at the front desk'**
+  String get qrShowAtDesk;
+
+  /// No description provided for @qrSecondsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds to a new code'**
+  String get qrSecondsLeft;
+
+  /// No description provided for @qrNoScreenshots.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshots won\'t work'**
+  String get qrNoScreenshots;
+
+  /// No description provided for @nextClassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {time}'**
+  String nextClassTitle(String name, String time);
+
+  /// No description provided for @measureNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{measure}, {value}'**
+  String measureNow(String measure, String value);
+
+  /// No description provided for @goalToGo.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to your goal'**
+  String goalToGo(String amount);
+
+  /// No description provided for @classesNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name}, {when}'**
+  String classesNext(String name, String when);
+
+  /// No description provided for @planStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started'**
+  String get planStarted;
+
+  /// No description provided for @planStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get planStarts;
+
+  /// No description provided for @planVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits'**
+  String get planVisits;
+
+  /// No description provided for @freezeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze'**
+  String get freezeShort;
+
+  /// No description provided for @notificationsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, {count} new'**
+  String notificationsNew(int count);
+
+  /// No description provided for @planBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Branches'**
+  String get planBranches;
+
+  /// No description provided for @fromTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second}'**
+  String fromTogether(String first, String second);
+
+  /// No description provided for @invoiceWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get invoiceWord;
+
+  /// No description provided for @perDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} a day'**
+  String perDay(String price);
+
+  /// No description provided for @classGiveUpShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up'**
+  String get classGiveUpShort;
+
+  /// No description provided for @classesNoneOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes this day.'**
+  String get classesNoneOnDay;
+
+  /// No description provided for @plansNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans to buy in the app. Ask at the front desk.'**
+  String get plansNone;
+
+  /// No description provided for @classLeaveShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get classLeaveShort;
+
+  /// No description provided for @trainingLeftWord.
+  ///
+  /// In en, this message translates to:
+  /// **'left to book'**
+  String get trainingLeftWord;
+
+  /// No description provided for @trainingDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get trainingDates;
+
+  /// No description provided for @languageSwitchTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Amharic'**
+  String get languageSwitchTo;
+
+  /// No description provided for @resendSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds to resend'**
+  String get resendSeconds;
+
+  /// No description provided for @resendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The SMS can take a moment'**
+  String get resendHint;
+
+  /// No description provided for @onboardingPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String onboardingPage(int page, int count);
+
+  /// No description provided for @progressLess.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} less since {date}'**
+  String progressLess(String amount, String date);
+
+  /// No description provided for @progressMoreSince.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more since {date}'**
+  String progressMoreSince(String amount, String date);
+
+  /// No description provided for @progressSame.
+  ///
+  /// In en, this message translates to:
+  /// **'No change since {date}'**
+  String progressSame(String date);
+
+  /// No description provided for @progressGoalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal {target}'**
+  String progressGoalLine(String target);
+
+  /// No description provided for @progressGoalLineBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal {target} by {date}'**
+  String progressGoalLineBy(String target, String date);
+
+  /// No description provided for @progressBmiWord.
+  ///
+  /// In en, this message translates to:
+  /// **'BMI'**
+  String get progressBmiWord;
+
+  /// No description provided for @progressAtHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'At {height}'**
+  String progressAtHeight(String height);
+
+  /// No description provided for @clockSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {time}'**
+  String clockSince(String time);
+
+  /// No description provided for @deskOtherDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Another day'**
+  String get deskOtherDay;
+
+  /// No description provided for @numbersTurnedAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} turned away'**
+  String numbersTurnedAway(int count);
+
+  /// No description provided for @numbersNewCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String numbersNewCount(int count);
+
+  /// No description provided for @leadsToFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'To follow up today'**
+  String get leadsToFollowUp;
+
+  /// No description provided for @requestsYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your requests'**
+  String get requestsYours;
+
+  /// No description provided for @leaveLeftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual leave left'**
+  String get leaveLeftTitle;
+
+  /// No description provided for @leaveLeftUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {allowed} days, until {day}'**
+  String leaveLeftUntil(int left, int allowed, String day);
+
+  /// No description provided for @clockLeftToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left of today\'s shift'**
+  String clockLeftToday(String time);
+
+  /// No description provided for @memberUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} · until {day}'**
+  String memberUntil(String plan, String day);
+
+  /// No description provided for @memberJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Member since'**
+  String get memberJoined;
+
+  /// No description provided for @memberHomeBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Home branch'**
+  String get memberHomeBranch;
+
+  /// No description provided for @cashShouldHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drawer should hold'**
+  String get cashShouldHold;
+
+  /// No description provided for @whatDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}, due {date}'**
+  String whatDueOn(String what, String date);
+
+  /// No description provided for @whatOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}, overdue'**
+  String whatOverdue(String what);
+
+  /// No description provided for @whatWasDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}, was due {date}'**
+  String whatWasDue(String what, String date);
+
+  /// No description provided for @whatDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}, due today'**
+  String whatDueToday(String what);
+
+  /// No description provided for @paymentDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment due {date}'**
+  String paymentDueOn(String date);
 }
 
 class _AppLocalizationsDelegate

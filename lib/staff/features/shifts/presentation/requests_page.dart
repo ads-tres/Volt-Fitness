@@ -4,18 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/end_row.dart';
+import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../data/requests_repository.dart';
 import '../domain/requests.dart';
 import 'answer_dialog.dart';
 import 'ask_time_off_sheet.dart';
 import 'request_text.dart';
+import 'rota_widgets.dart';
 
 /// Asks for time off, then opens the request, which says what it takes.
 Future<void> askForTimeOff(BuildContext context) async {
@@ -40,7 +45,7 @@ class RequestsPage extends ConsumerWidget {
     final l10n = context.l10n;
     if (!ref.watch(requestRightsProvider).seesSwaps) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.requestsTimeOff)),
+        appBar: PageBar(title: l10n.requestsTimeOff),
         body: const _TimeOff(),
       );
     }
@@ -50,9 +55,9 @@ class RequestsPage extends ConsumerWidget {
       length: 2,
       initialIndex: showsSwaps ? 1 : 0,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.requestsTitle),
-          bottom: TabBar(
+        appBar: PageBar(
+          title: l10n.requestsTitle,
+          bottom: PageTabs(
             tabs: [
               Tab(key: const Key('tab-time-off'), text: l10n.requestsTimeOff),
               Tab(key: const Key('tab-swaps'), text: l10n.requestsSwaps),
@@ -82,62 +87,77 @@ class _TimeOff extends ConsumerWidget {
     final dates = ref.watch(dateTextProvider);
     final rights = ref.watch(requestRightsProvider);
     final requests = ref.watch(timeOffRequestsProvider);
+    // Only those who ask have days of their own.
+    final balance = rights.mayAsk ? ref.watch(myLeaveProvider(null)).value : null;
     final notifier = ref.read(timeOffRequestsProvider.notifier);
     return RefreshIndicator(
       onRefresh: notifier.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
-          if (rights.mayAsk)
-            FilledButton.icon(
-              key: const Key('ask-time-off'),
-              onPressed: () => askForTimeOff(context),
-              icon: const Icon(Icons.beach_access_rounded, size: 20),
-              label: Text(l10n.timeOffAsk),
-            ),
-          if (rights.answers)
-            OutlinedButton.icon(
-              key: const Key('open-leave'),
-              onPressed: () => unawaited(context.push(StaffRoutes.leave)),
-              icon: const Icon(Icons.event_available_rounded, size: 20),
-              label: Text(l10n.leaveTitle),
-            ),
-          const SizedBox(height: 8),
+          if (!rights.answers && requests.items.isNotEmpty) SectionHeader(l10n.requestsYours, space: 4),
           if (requests.items.isEmpty && !requests.isLoading && requests.failure == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(rights.answers ? l10n.timeOffNoneToAnswer : l10n.timeOffNone, style: textTheme.bodyMedium),
-            ),
+            EmptyNote(rights.answers ? l10n.timeOffNoneToAnswer : l10n.timeOffNone),
           for (final request in requests.items)
             if (leaveStatusText(l10n, request.status) case (final status, final color))
-              ListTile(
+              LineRow(
                 key: Key('time-off-request-${request.id}'),
-                contentPadding: EdgeInsets.zero,
+                padding: const EdgeInsets.symmetric(vertical: 13),
                 onTap: () => unawaited(context.push(StaffRoutes.timeOffRequest(request.id))),
-                leading: Icon(Icons.beach_access_rounded, color: color),
-                title: Text(
-                  rights.answers ? request.staff.name : leaveDaysText(dates, request.startsOn, request.endsOn),
-                ),
-                subtitle: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: [
-                          if (rights.answers) leaveDaysText(dates, request.startsOn, request.endsOn),
-                          if (request.kind case final kind?) leaveKindName(l10n, kind),
-                        ].join(' · '),
+                child: Row(
+                  children: [
+                    if (rights.answers) ...[Initials(name: request.staff.name), const SizedBox(width: 14)],
+                    Expanded(
+                      child: EndRow(
+                        start: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              rights.answers
+                                  ? request.staff.name
+                                  : leaveDaysText(dates, request.startsOn, request.endsOn),
+                              style: textTheme.titleSmall,
+                            ),
+                            Text(
+                              [
+                                if (request.kind case final kind?) leaveKindName(l10n, kind),
+                                if (rights.answers) leaveDaysText(dates, request.startsOn, request.endsOn),
+                              ].join(' · '),
+                              style: textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                        end: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 108),
+                          child: StatusText(status, color: color, textAlign: TextAlign.end),
+                        ),
                       ),
-                      const TextSpan(text: '\n'),
-                      TextSpan(
-                        text: status,
-                        style: TextStyle(color: color, fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
               ),
+          if (balance != null) ...[const SizedBox(height: 18), AnnualLeaveLeft(balance)],
+          const SizedBox(height: 18),
+          if (rights.mayAsk)
+            PrimaryButton(
+              key: const Key('ask-time-off'),
+              label: l10n.timeOffAsk,
+              icon: VoltIcons.plus,
+              tone: ButtonTone.second,
+              onPressed: () => askForTimeOff(context),
+            ),
+          if (rights.answers) ...[
+            const SizedBox(height: 8),
+            PrimaryButton(
+              key: const Key('open-leave'),
+              label: l10n.leaveTitle,
+              icon: VoltIcons.calendar,
+              tone: ButtonTone.quiet,
+              onPressed: () => unawaited(context.push(StaffRoutes.leave)),
+            ),
+          ],
           ...pagedFooter(context, requests, notifier.loadMore, notifier.refresh),
         ],
       ),
@@ -206,11 +226,28 @@ class _SwapsState extends ConsumerState<_Swaps> {
 
   List<Widget> _buttons(ShiftSwap swap) {
     final l10n = context.l10n;
-    final danger = OutlinedButton.styleFrom(foregroundColor: AppColors.danger);
     return [
+      if (swap.canDecline)
+        PrimaryButton(
+          key: Key('decline-swap-${swap.id}'),
+          label: l10n.swapDecline,
+          tone: ButtonTone.quiet,
+          compact: true,
+          onPressed: () => _answer(
+            name: 'decline',
+            title: l10n.swapDeclineTitle,
+            body: [l10n.swapDeclineBody],
+            confirmLabel: l10n.swapDecline,
+            done: l10n.swapDeclinedDone,
+            isRefusal: true,
+            send: (requests, _) => requests.declineSwap(swap.id),
+          ),
+        ),
       if (swap.canAccept)
-        FilledButton(
+        PrimaryButton(
           key: Key('accept-swap-${swap.id}'),
+          label: swap.isForEveryone ? l10n.swapTakeIt : l10n.swapAgree,
+          compact: true,
           onPressed: () => _answer(
             name: 'accept',
             title: swap.isForEveryone ? l10n.swapTakeTitle : l10n.swapAgreeTitle,
@@ -221,39 +258,13 @@ class _SwapsState extends ConsumerState<_Swaps> {
             forbidden: l10n.swapGone,
             send: (requests, _) => requests.acceptSwap(swap.id),
           ),
-          child: Text(swap.isForEveryone ? l10n.swapTakeIt : l10n.swapAgree),
-        ),
-      if (swap.canDecline)
-        OutlinedButton(
-          key: Key('decline-swap-${swap.id}'),
-          style: danger,
-          onPressed: () => _answer(
-            name: 'decline',
-            title: l10n.swapDeclineTitle,
-            body: [l10n.swapDeclineBody],
-            confirmLabel: l10n.swapDecline,
-            done: l10n.swapDeclinedDone,
-            isRefusal: true,
-            send: (requests, _) => requests.declineSwap(swap.id),
-          ),
-          child: Text(l10n.swapDecline),
         ),
       if (swap.canApprove) ...[
-        FilledButton(
-          key: Key('approve-swap-${swap.id}'),
-          onPressed: () => _answer(
-            name: 'approve',
-            title: l10n.requestApproveTitle,
-            body: [..._changes(swap), l10n.swapApproveBody],
-            confirmLabel: l10n.requestApprove,
-            done: l10n.requestApprovedDone,
-            send: (requests, _) => requests.approveSwap(swap.id),
-          ),
-          child: Text(l10n.requestApprove),
-        ),
-        OutlinedButton(
+        PrimaryButton(
           key: Key('refuse-swap-${swap.id}'),
-          style: danger,
+          label: l10n.requestRefuse,
+          tone: ButtonTone.quiet,
+          compact: true,
           onPressed: () => _answer(
             name: 'refuse',
             title: l10n.requestRefuseTitle,
@@ -264,12 +275,27 @@ class _SwapsState extends ConsumerState<_Swaps> {
             isRefusal: true,
             send: (requests, note) => requests.refuseSwap(swap.id, note: note),
           ),
-          child: Text(l10n.requestRefuse),
+        ),
+        PrimaryButton(
+          key: Key('approve-swap-${swap.id}'),
+          label: l10n.requestApprove,
+          compact: true,
+          onPressed: () => _answer(
+            name: 'approve',
+            title: l10n.requestApproveTitle,
+            body: [..._changes(swap), l10n.swapApproveBody],
+            confirmLabel: l10n.requestApprove,
+            done: l10n.requestApprovedDone,
+            send: (requests, _) => requests.approveSwap(swap.id),
+          ),
         ),
       ],
       if (swap.canWithdraw)
-        OutlinedButton(
+        PrimaryButton(
           key: Key('withdraw-swap-${swap.id}'),
+          label: l10n.requestTakeBack,
+          tone: ButtonTone.quiet,
+          compact: true,
           onPressed: () => _answer(
             name: 'withdraw',
             title: l10n.requestTakeBackTitle,
@@ -278,7 +304,6 @@ class _SwapsState extends ConsumerState<_Swaps> {
             done: l10n.requestTakenBackDone,
             send: (requests, _) => requests.withdrawSwap(swap.id),
           ),
-          child: Text(l10n.requestTakeBack),
         ),
     ];
   }
@@ -314,7 +339,7 @@ class _SwapsState extends ConsumerState<_Swaps> {
       onRefresh: notifier.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
           if (isGone)
             Padding(
@@ -322,10 +347,7 @@ class _SwapsState extends ConsumerState<_Swaps> {
               child: Text(l10n.swapGone, key: const Key('swap-gone'), style: textTheme.titleSmall),
             ),
           if (swaps.items.isEmpty && isLoaded)
-            Text(
-              ref.watch(requestRightsProvider).isOwner ? l10n.swapsNoneToApprove : l10n.swapsNone,
-              style: textTheme.bodyMedium,
-            ),
+            EmptyNote(ref.watch(requestRightsProvider).isOwner ? l10n.swapsNoneToApprove : l10n.swapsNone),
           for (final swap in _inOrder(swaps.items)) _SwapCard(swap: swap, buttons: _buttons(swap)),
           ...pagedFooter(context, swaps, notifier.loadMore, notifier.refresh),
         ],
@@ -348,25 +370,36 @@ class _SwapCard extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final (status, color) = swapStatusText(l10n, swap.status);
-    return Padding(
+    return LineRow(
       key: Key('shift-swap-${swap.id}'),
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(status, style: textTheme.titleSmall?.copyWith(color: color)),
-            const SizedBox(height: 6),
-            RequestLine(l10n.timeOffAskedBy, swap.staff.name),
-            RequestLine(l10n.swapShift, swapShiftText(dates, swap.shift)),
-            RequestLine(l10n.swapColleague, swap.colleague?.name ?? l10n.swapEveryone),
-            if (swap.inReturn case final back?) RequestLine(l10n.swapInReturn, swapShiftText(dates, back)),
-            if (swap.note case final note?) RequestLine(l10n.cashNote, note),
-            if (swap.answeredBy case final name?) RequestLine(l10n.requestAnsweredBy, name),
-            if (swap.answerNote case final note?) RequestLine(l10n.requestTheirAnswer, note),
-            if (buttons.isNotEmpty) ...[const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 4, children: buttons)],
-          ],
-        ),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Initials(name: swap.staff.name),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(swap.staff.name, style: textTheme.titleSmall),
+                    StatusText(status, color: color),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          RequestLine(l10n.swapShift, swapShiftText(dates, swap.shift)),
+          RequestLine(l10n.swapColleague, swap.colleague?.name ?? l10n.swapEveryone),
+          if (swap.inReturn case final back?) RequestLine(l10n.swapInReturn, swapShiftText(dates, back)),
+          if (swap.note case final note?) RequestLine(l10n.cashNote, note),
+          if (swap.answeredBy case final name?) RequestLine(l10n.requestAnsweredBy, name),
+          if (swap.answerNote case final note?) RequestLine(l10n.requestTheirAnswer, note),
+          if (buttons.isNotEmpty) ...[const SizedBox(height: 12), PairGrid(children: buttons)],
+        ],
       ),
     );
   }
@@ -380,24 +413,5 @@ class RequestLine extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(label, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: Text(text, textAlign: TextAlign.end, style: textTheme.bodyMedium),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DetailRow(label: label, value: text);
 }

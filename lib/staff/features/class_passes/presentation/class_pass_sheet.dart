@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/design/tokens.dart';
 import '../../../../core/design/widgets/agreed_parts_list.dart';
 import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/dial.dart';
+import '../../../../core/design/widgets/end_row.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
@@ -16,6 +19,7 @@ import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_class_passes_repository.dart';
 import '../domain/desk_class_pass.dart';
 import 'sell_class_pass_sheet.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 String deskClassPassStatus(AppLocalizations l10n, DeskClassPassStatus status) => switch (status) {
   DeskClassPassStatus.active => l10n.trainingStatusActive,
@@ -38,25 +42,54 @@ class DeskClassPassTile extends ConsumerWidget {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
+    final active = pass.status == DeskClassPassStatus.active;
+    final languageCode = ref.watch(languageCodeProvider);
+    return LineRow(
+      padding: const EdgeInsets.symmetric(vertical: 13),
       onTap: onTap,
-      title: Text('${pass.name} · ${deskClassPassStatus(l10n, pass.status)}'),
-      subtitle: Text(
-        [
-          if (pass.status == DeskClassPassStatus.active)
-            l10n.classPassLeftToBook(pass.classesLeftToBook, pass.classesCount),
-          '${dates.date(pass.startsOn)} – ${dates.date(pass.endsOn)}',
-          if (pass.parts case final parts?)
-            ?partsInShort(l10n, dates, ref.watch(languageCodeProvider), sale: pass.name, parts: parts),
-        ].join('\n'),
+      child: Row(
+        children: [
+          Dial(
+            size: 52,
+            total: pass.classesCount,
+            left: active ? pass.classesLeftToBook : 0,
+            color: AppColors.ink,
+            child: ExcludeSemantics(child: DialNumber('${active ? pass.classesLeftToBook : 0}', size: 17)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: EndRow(
+              start: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(pass.name, style: textTheme.titleSmall),
+                  for (final line in [
+                    if (active) l10n.classPassLeftToBook(pass.classesLeftToBook, pass.classesCount),
+                    '${dates.date(pass.startsOn)} – ${dates.date(pass.endsOn)}',
+                    if (pass.parts case final parts?)
+                      ?partsInShort(l10n, dates, languageCode, sale: pass.name, parts: parts),
+                  ])
+                    Text(line, style: textTheme.bodySmall),
+                ],
+              ),
+              end: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  StatusText(
+                    deskClassPassStatus(l10n, pass.status),
+                    textAlign: TextAlign.end,
+                    color: active ? AppColors.success : AppColors.textSecondary,
+                  ),
+                  if (pass.balanceDue.amountMinor > 0)
+                    StatusText.attention(l10n.deskOwes(pass.balanceDue.format(languageCode)), textAlign: TextAlign.end),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-      trailing: pass.balanceDue.amountMinor > 0
-          ? Text(
-              l10n.deskOwes(pass.balanceDue.format(ref.watch(languageCodeProvider))),
-              style: textTheme.bodySmall?.copyWith(color: AppColors.danger),
-            )
-          : null,
     );
   }
 }
@@ -67,14 +100,7 @@ enum _Next { pay, cancelled }
 /// and managers can cancel it. [onChanged] runs after either.
 Future<void> showDeskClassPassSheet(BuildContext context, DeskClassPass pass, {required VoidCallback onChanged}) async {
   final l10n = context.l10n;
-  final next = await showModalBottomSheet<_Next>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-    builder: (context) => _ClassPassSheet(pass: pass),
-  );
+  final next = await showAppSheet<_Next>(context, builder: (context) => _ClassPassSheet(pass: pass));
   if (next == null) return;
   if (next == _Next.cancelled) onChanged();
   if (!context.mounted) return;
@@ -120,69 +146,42 @@ class _ClassPassSheet extends ConsumerWidget {
     final languageCode = ref.watch(languageCodeProvider);
     final dates = ref.watch(dateTextProvider);
 
-    Widget row(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(label, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(value, textAlign: TextAlign.end, style: textTheme.bodyMedium),
-          ),
-        ],
-      ),
-    );
+    Widget row(String label, String value) => DetailRow(label: label, value: value);
 
     final owes = pass.balanceDue.amountMinor > 0;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(pass.name, style: textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text('${pass.memberName} · ${deskClassPassStatus(l10n, pass.status)}', style: textTheme.titleSmall),
-            const Divider(height: 28, color: AppColors.line),
-            if (pass.status == DeskClassPassStatus.active)
-              row(l10n.deskClassPassLeft, '${pass.classesLeftToBook} / ${pass.classesCount}'),
-            row(l10n.deskClassPassUse, l10n.trainingUsedBooked(pass.classesUsed, pass.classesBooked)),
-            row(
-              l10n.deskClassPassCovers,
-              deskPassCovers(l10n, everyClass: pass.coversEveryClass, classNames: pass.classNames),
-            ),
-            row(l10n.deskClassPassRuns, '${dates.date(pass.startsOn)} – ${dates.date(pass.endsOn)}'),
-            if (pass.branchName case final branch?) row(l10n.invoiceBranch, branch),
-            const Divider(height: 28, color: AppColors.line),
-            row(l10n.sellPrice, pass.price.format(languageCode)),
-            if (pass.discountReason case final reason?) row(l10n.sellDiscount, reason),
-            row(l10n.invoicePaidSoFar, pass.amountPaid.format(languageCode)),
-            if (owes) row(l10n.invoiceBalanceDue, pass.balanceDue.format(languageCode)),
-            if (pass.parts case final parts? when owes) ...[
-              const SizedBox(height: 8),
-              AgreedPartsList(agreed: parts),
-            ],
-            if (pass.cancelReason case final reason?) row(l10n.deskCancelReason, reason),
-            if (owes) ...[
-              const SizedBox(height: 20),
-              PrimaryButton(label: l10n.deskTakePayment, onPressed: () => Navigator.of(context).pop(_Next.pay)),
-            ],
-            if (ref.watch(deskRolesProvider).mayCancel && pass.status != DeskClassPassStatus.cancelled) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                key: const Key('cancel-pass'),
-                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                onPressed: () => _cancel(context, ref),
-                icon: const Icon(Icons.cancel_outlined, size: 18),
-                label: Text(l10n.deskCancelClassPass),
-              ),
-            ],
-          ],
+    return SheetFrame(
+      title: pass.name,
+      children: [
+        Text('${pass.memberName} · ${deskClassPassStatus(l10n, pass.status)}', style: textTheme.titleSmall),
+        if (pass.status == DeskClassPassStatus.active)
+          row(l10n.deskClassPassLeft, '${pass.classesLeftToBook} / ${pass.classesCount}'),
+        row(l10n.deskClassPassUse, l10n.trainingUsedBooked(pass.classesUsed, pass.classesBooked)),
+        row(
+          l10n.deskClassPassCovers,
+          deskPassCovers(l10n, everyClass: pass.coversEveryClass, classNames: pass.classNames),
         ),
-      ),
+        row(l10n.deskClassPassRuns, '${dates.date(pass.startsOn)} – ${dates.date(pass.endsOn)}'),
+        if (pass.branchName case final branch?) row(l10n.invoiceBranch, branch),
+        row(l10n.sellPrice, pass.price.format(languageCode)),
+        if (pass.discountReason case final reason?) row(l10n.sellDiscount, reason),
+        row(l10n.invoicePaidSoFar, pass.amountPaid.format(languageCode)),
+        if (owes) row(l10n.invoiceBalanceDue, pass.balanceDue.format(languageCode)),
+        if (pass.parts case final parts? when owes) ...[const SizedBox(height: 8), AgreedPartsList(agreed: parts)],
+        if (pass.cancelReason case final reason?) row(l10n.deskCancelReason, reason),
+        if (owes) ...[
+          const SizedBox(height: 20),
+          PrimaryButton(label: l10n.deskTakePayment, onPressed: () => Navigator.of(context).pop(_Next.pay)),
+        ],
+        if (ref.watch(deskRolesProvider).mayCancel && pass.status != DeskClassPassStatus.cancelled) ...[
+          const SizedBox(height: 8),
+          PrimaryButton(
+            key: const Key('cancel-pass'),
+            label: l10n.deskCancelClassPass,
+            tone: ButtonTone.quiet,
+            onPressed: () => _cancel(context, ref),
+          ),
+        ],
+      ],
     );
   }
 }

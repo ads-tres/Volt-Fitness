@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -183,13 +185,16 @@ class _TimeSheetState extends ConsumerState<_TimeSheet> {
           Text(widget.person!.name, style: textTheme.titleMedium),
         if (branches != null && branches.length > 1) ...[
           const SizedBox(height: 14),
-          DropdownButtonFormField<int>(
-            key: Key('time-branch-${person?.id}'),
-            initialValue: branchId,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l10n.invoiceBranch),
-            items: [for (final branch in branches) DropdownMenuItem(value: branch.id, child: Text(branch.name))],
-            onChanged: _saving ? null : (id) => _change(() => _branchId = id),
+          FieldLabel(
+            l10n.invoiceBranch,
+            child: DropdownButtonFormField<int>(
+              key: Key('time-branch-${person?.id}'),
+              initialValue: branchId,
+              isExpanded: true,
+              decoration: InputDecoration(),
+              items: [for (final branch in branches) DropdownMenuItem(value: branch.id, child: Text(branch.name))],
+              onChanged: _saving ? null : (id) => _change(() => _branchId = id),
+            ),
           ),
         ],
         const SizedBox(height: 14),
@@ -201,7 +206,7 @@ class _TimeSheetState extends ConsumerState<_TimeSheet> {
         const SizedBox(height: 6),
         DayField(
           key: const Key('time-in'),
-          icon: Icons.schedule_rounded,
+          icon: VoltIcons.clock,
           text: came == null ? l10n.timesChoose : timeText(came),
           onTap: _saving ? null : () => _pickTime(came, (time) => _in = time),
         ),
@@ -210,7 +215,7 @@ class _TimeSheetState extends ConsumerState<_TimeSheet> {
         const SizedBox(height: 6),
         DayField(
           key: const Key('time-out'),
-          icon: Icons.schedule_rounded,
+          icon: VoltIcons.clock,
           text: switch (_out) {
             final out? => timeText(out),
             null when corrects?.isEndUnknown ?? false => l10n.timesChoose,
@@ -223,14 +228,17 @@ class _TimeSheetState extends ConsumerState<_TimeSheet> {
         const SizedBox(height: 6),
         Text(l10n.timesWentHelp, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
         const SizedBox(height: 14),
-        TextField(
-          key: const Key('time-reason'),
-          controller: _reason,
-          enabled: !_saving,
-          maxLength: 200,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(labelText: l10n.timesReason, hintText: l10n.timesReasonHint, counterText: ''),
+        FieldLabel(
+          l10n.timesReason,
+          child: TextField(
+            key: const Key('time-reason'),
+            controller: _reason,
+            enabled: !_saving,
+            maxLength: 200,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(hintText: l10n.timesReasonHint, counterText: ''),
+          ),
         ),
       ],
     );
@@ -254,21 +262,24 @@ class _PersonField extends ConsumerWidget {
     if (staff case AsyncError(:final error)) {
       return Text(
         failureMessage(l10n, error is Failure ? error : const UnexpectedFailure()),
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.danger),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.attention),
       );
     }
     final people = staff.value?.where((member) => rights.mayCorrect(member.id)).toList()
       ?..sort((a, b) => a.name.compareTo(b.name));
     if (people == null) return listLoading;
-    return DropdownButtonFormField<int>(
-      key: const Key('time-person'),
-      initialValue: selected?.id,
-      isExpanded: true,
-      decoration: InputDecoration(labelText: l10n.timesPerson),
-      items: [for (final member in people) DropdownMenuItem(value: member.id, child: Text(member.name))],
-      onChanged: onSelected == null
-          ? null
-          : (id) => onSelected!((id: id!, name: people.firstWhere((member) => member.id == id).name)),
+    return FieldLabel(
+      l10n.timesPerson,
+      child: DropdownButtonFormField<int>(
+        key: const Key('time-person'),
+        initialValue: selected?.id,
+        isExpanded: true,
+        decoration: InputDecoration(),
+        items: [for (final member in people) DropdownMenuItem(value: member.id, child: Text(member.name))],
+        onChanged: onSelected == null
+            ? null
+            : (id) => onSelected!((id: id!, name: people.firstWhere((member) => member.id == id).name)),
+      ),
     );
   }
 }

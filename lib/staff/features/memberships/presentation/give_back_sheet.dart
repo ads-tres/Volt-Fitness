@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -119,19 +121,21 @@ class _GiveBackSheetState extends ConsumerState<_GiveBackSheet> {
       onSave: _save,
       error: _error,
       children: [
-        TextField(
-          key: const Key('give-back-amount'),
-          controller: _amount,
-          enabled: !_saving,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
-          onChanged: (_) => _change(() {}),
-          decoration: InputDecoration(
-            labelText: l10n.payAmountLabel,
-            suffixText: widget.left.currency,
-            helperText: l10n.deskLeftToGiveBack(widget.left.format(ref.watch(languageCodeProvider))),
-            errorText: _fieldErrors['amount']?.firstOrNull,
-            errorMaxLines: 3,
+        FieldLabel(
+          l10n.payAmountLabel,
+          child: TextField(
+            key: const Key('give-back-amount'),
+            controller: _amount,
+            enabled: !_saving,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
+            onChanged: (_) => _change(() {}),
+            decoration: InputDecoration(
+              suffixText: widget.left.unit(ref.watch(languageCodeProvider)),
+              helperText: l10n.deskLeftToGiveBack(widget.left.format(ref.watch(languageCodeProvider))),
+              errorText: _fieldErrors['amount']?.firstOrNull,
+              errorMaxLines: 3,
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -143,20 +147,22 @@ class _GiveBackSheetState extends ConsumerState<_GiveBackSheet> {
         ),
         if (_method.hasReference) ...[
           const SizedBox(height: 12),
-          TextField(
-            key: const Key('give-back-reference'),
-            controller: _reference,
-            enabled: !_saving,
-            maxLength: 100,
-            textCapitalization: TextCapitalization.characters,
-            onChanged: (_) => _change(() {}),
-            decoration: InputDecoration(
-              labelText: l10n.payReference,
-              helperText: l10n.payReferenceHelp,
-              counterText: '',
-              prefixIcon: const Icon(Icons.tag_rounded),
-              errorText: _fieldErrors['reference']?.firstOrNull,
-              errorMaxLines: 3,
+          FieldLabel(
+            l10n.payReference,
+            child: TextField(
+              key: const Key('give-back-reference'),
+              controller: _reference,
+              enabled: !_saving,
+              maxLength: 100,
+              textCapitalization: TextCapitalization.characters,
+              onChanged: (_) => _change(() {}),
+              decoration: InputDecoration(
+                helperText: l10n.payReferenceHelp,
+                counterText: '',
+                prefixIcon: const Icon(VoltIcons.number),
+                errorText: _fieldErrors['reference']?.firstOrNull,
+                errorMaxLines: 3,
+              ),
             ),
           ),
         ],

@@ -20,6 +20,7 @@ import '../../../core/sale_price.dart';
 import '../../payments/data/desk_payments_repository.dart';
 import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_plans_repository.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// Sells [member] one of the gym's plans, then opens the payment sheet for
 /// what is due on it. [currentPlanName] is chosen first, for a renewal.
@@ -31,12 +32,8 @@ Future<void> showSellPlanSheet(
   required VoidCallback onSold,
 }) async {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  final sold = await showModalBottomSheet<SoldMembership>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
+  final sold = await showAppSheet<SoldMembership>(
+    context,
     builder: (context) => SellPlanSheet(member: member, currentPlanName: currentPlanName),
   );
   if (sold == null || !context.mounted) return;
@@ -186,7 +183,6 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
             list.first;
         body = [
           SaleSection(
-            icon: Icons.card_membership_rounded,
             title: l10n.sellPlan,
             children: [
               for (final plan in list)
@@ -208,11 +204,10 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
                         }),
                 ),
               if (_fieldErrors['plan_id']?.firstOrNull case final error?)
-                Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
+                Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.attention)),
             ],
           ),
           SaleSection(
-            icon: Icons.event_rounded,
             title: l10n.sellStarts,
             children: [
               DayField(
@@ -227,14 +222,13 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
               Text(
                 _fieldErrors['starts_on']?.firstOrNull ?? l10n.sellStartsHelp,
                 style: textTheme.bodySmall?.copyWith(
-                  color: _fieldErrors['starts_on'] == null ? AppColors.textSecondary : AppColors.danger,
+                  color: _fieldErrors['starts_on'] == null ? AppColors.textSecondary : AppColors.attention,
                 ),
               ),
             ],
           ),
           if (SalePriceFields.show(ref, mayDiscount: _ownerOrManager))
             SaleSection(
-              icon: Icons.sell_rounded,
               title: l10n.sellPrice,
               children: [
                 SalePriceFields(
@@ -255,7 +249,7 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
           ),
           if (_error case final error?) ...[
             const SizedBox(height: 12),
-            Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
+            Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
           ],
           const SizedBox(height: 20),
           PrimaryButton(label: l10n.sellConfirm, isLoading: _selling, onPressed: _selling ? null : () => _sell(chosen)),
@@ -269,28 +263,6 @@ class _SellPlanSheetState extends ConsumerState<SellPlanSheet> {
         ];
     }
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.autorenew_rounded),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(l10n.sellTitle(widget.member.name), style: textTheme.titleLarge)),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(l10n.sellBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-              ...body,
-            ],
-          ),
-        ),
-      ),
-    );
+    return SheetFrame(title: l10n.sellTitle(widget.member.name), body: l10n.sellBody, children: [...body]);
   }
 }

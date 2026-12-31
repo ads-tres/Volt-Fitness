@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/core/progress/progress_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app_driver.dart';
@@ -9,21 +10,6 @@ import '../support/app_driver.dart';
 /// 90 cm is reached, and the day of their body fat goal has passed. They now
 /// weigh 79.1 kg.
 void main() {
-  /// Scrolls [finder] to the middle of the screen, clear of the tab bar.
-  Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
-    if (finder.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
-    }
-    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> tapInView(WidgetTester tester, Finder finder) async {
-    await bringIntoView(tester, finder);
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
-
   Finder within(String key, Finder finder) => find.descendant(of: find.byKey(Key(key)), matching: finder);
 
   Future<void> openProgress(WidgetTester tester) async {
@@ -38,9 +24,9 @@ void main() {
     await signInWith(tester, phone: '0920202020');
     final card = find.byKey(const Key('progress-card'));
     await bringIntoView(tester, card);
-    expect(find.descendant(of: card, matching: find.text('Progress')), findsOneWidget);
-    expect(find.descendant(of: card, matching: find.textContaining('Weight 79.1 kg · −2.9 kg since')), findsOneWidget);
-    expect(find.descendant(of: card, matching: find.byType(LinearProgressIndicator)), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('Weight, 79.1 kg')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('3.1 kg to your goal')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.byType(Sparkline)), findsOneWidget);
   });
 
   testWidgets('a member who never measured is asked to start', (tester) async {
@@ -56,15 +42,15 @@ void main() {
 
   testWidgets('the page shows each measure, the BMI, goals and every day measured', (tester) async {
     await openProgress(tester);
-    expect(within('latest', find.text('79.1 kg')), findsOneWidget);
+    expect(textOf(tester, 'latest-weight'), '79.1 kg');
     expect(within('latest', find.text('88.5 cm')), findsOneWidget);
-    expect(within('latest', find.text('175.0 cm')), findsOneWidget);
-    expect(within('latest', find.text('24.5 %')), findsOneWidget);
-    expect(find.text('BMI 25.8'), findsOneWidget);
+    expect(within('latest', find.text('At 175 cm')), findsOneWidget);
+    expect(within('latest', find.text('24.5%')), findsOneWidget);
+    expect(within('bmi', find.text('25.8')), findsOneWidget);
 
     await bringIntoView(tester, find.byKey(const Key('goal-41')));
     expect(within('goal-41', find.text('On the way')), findsOneWidget);
-    expect(within('goal-41', find.textContaining('82.0 kg → 76.0 kg · by')), findsOneWidget);
+    expect(within('goal-41', find.textContaining('82 kg → 76 kg · by')), findsOneWidget);
     expect(within('goal-41', find.text('Set by Dawit Tesfaye')), findsOneWidget);
     await bringIntoView(tester, find.byKey(const Key('goal-40')));
     expect(within('goal-40', find.text('Goal reached')), findsOneWidget);
@@ -94,7 +80,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Measurements recorded.'), findsOneWidget);
-    expect(within('latest', find.text('75.8 kg')), findsOneWidget);
+    expect(textOf(tester, 'latest-weight'), '75.8 kg');
     await bringIntoView(tester, find.byKey(const Key('goal-41')));
     expect(within('goal-41', find.text('Goal reached')), findsOneWidget);
   });
@@ -109,7 +95,7 @@ void main() {
     expect(find.byKey(const Key('measurement-303')), findsNothing);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
     await tester.pumpAndSettle();
-    expect(within('latest', find.text('80.4 kg')), findsOneWidget);
+    expect(textOf(tester, 'latest-weight'), '80.4 kg');
   });
 
   testWidgets('the member sets a goal for a measure without one, and stops another', (tester) async {
@@ -127,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Goal set.'), findsOneWidget);
     await bringIntoView(tester, find.byKey(const Key('goal-50')));
-    expect(within('goal-50', find.text('88.5 cm → 85.0 cm')), findsOneWidget);
+    expect(within('goal-50', find.text('88.5 cm → 85 cm')), findsOneWidget);
     // Let "Goal set." go, so the next message isn't queued behind it.
     await pumpFor(tester, const Duration(seconds: 5));
     await tester.pumpAndSettle();
@@ -162,6 +148,6 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Set a goal'));
     await tester.pumpAndSettle();
     await bringIntoView(tester, find.byKey(const Key('goal-50')));
-    expect(within('goal-50', find.text('24.5 % → 22.0 %')), findsOneWidget);
+    expect(within('goal-50', find.text('24.5% → 22%')), findsOneWidget);
   });
 }

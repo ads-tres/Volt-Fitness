@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
@@ -15,18 +17,15 @@ import '../../payments/presentation/take_payment_sheet.dart';
 import '../data/desk_memberships_repository.dart';
 import 'change_plan_sheet.dart';
 import 'freeze_membership_sheet.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// The member's memberships that run or are still to come, to change to
 /// another plan, freeze, end a freeze or (owners and managers) cancel. [onChanged] runs after each
 /// change, so the caller can refresh.
 Future<void> showMembershipSheet(BuildContext context, PayingMember member, {required VoidCallback onChanged}) async {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  final toChange = await showModalBottomSheet<DeskMembership>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
+  final toChange = await showAppSheet<DeskMembership>(
+    context,
     builder: (context) => MembershipSheet(member: member, onChanged: onChanged),
   );
   // Changing the plan goes on to the payment, so this sheet makes way.
@@ -85,7 +84,7 @@ class _MembershipSheetState extends ConsumerState<MembershipSheet> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.wb_sunny_outlined),
+        icon: const Icon(VoltIcons.sun),
         title: Text(started ? l10n.deskEndFreezeTitle : l10n.deskRemoveFreezeTitle),
         content: Text(
           started ? l10n.deskEndFreezeBody(dates.date(freeze.endsOn)) : l10n.deskRemoveFreezeBody(freeze.days),
@@ -105,7 +104,9 @@ class _MembershipSheetState extends ConsumerState<MembershipSheet> {
       await ref.read(deskMembershipsRepositoryProvider).endFreeze(membership.id, freeze.id);
       if (mounted) await _changed(started ? l10n.deskFreezeEnded : l10n.deskFreezeRemoved);
     } on ValidationFailure catch (failure) {
-      if (mounted) setState(() => _message = failure.fieldErrors.values.firstOrNull?.firstOrNull ?? failureMessage(l10n, failure));
+      if (mounted) {
+        setState(() => _message = failure.fieldErrors.values.firstOrNull?.firstOrNull ?? failureMessage(l10n, failure));
+      }
     } on Failure catch (failure) {
       if (mounted) setState(() => _message = failureMessage(l10n, failure));
     } finally {
@@ -130,122 +131,108 @@ class _MembershipSheetState extends ConsumerState<MembershipSheet> {
     final roles = ref.watch(deskRolesProvider);
     final memberships = _memberships;
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.card_membership_rounded),
-                const SizedBox(width: 10),
-                Expanded(child: Text(l10n.deskMembershipTitle(widget.member.name), style: textTheme.titleLarge)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(l10n.deskMembershipBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-            if (_message case final message?) ...[
-              const SizedBox(height: 12),
-              Text(message, style: textTheme.titleSmall),
-            ],
-            const SizedBox(height: 16),
-            if (_loadFailure case final failure?)
-              LoadFailedCard(failure: failure, onRetry: _load)
-            else if (memberships == null)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
-              )
-            else if (memberships.isEmpty)
-              Text(l10n.deskNoRunningMembership, style: textTheme.bodyMedium)
-            else
-              for (final membership in memberships)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.canvasTop,
-                      borderRadius: BorderRadius.circular(AppRadii.control),
-                      border: Border.all(color: AppColors.line),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+    return SheetFrame(
+      title: l10n.deskMembershipTitle(widget.member.name),
+      body: l10n.deskMembershipBody,
+      children: [
+        if (_message case final message?) ...[const SizedBox(height: 12), Text(message, style: textTheme.titleSmall)],
+        const SizedBox(height: 16),
+        if (_loadFailure case final failure?)
+          LoadFailedCard(failure: failure, onRetry: _load)
+        else if (memberships == null)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
+          )
+        else if (memberships.isEmpty)
+          Text(l10n.deskNoRunningMembership, style: textTheme.bodyMedium)
+        else
+          for (final membership in memberships)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(membership.planName, style: textTheme.titleMedium)),
+                      const SizedBox(width: 12),
+                      StatusText(switch (membership.status) {
+                        'frozen' => l10n.deskStatusFrozen,
+                        'upcoming' => l10n.deskStatusUpcoming,
+                        _ => l10n.deskStatusActive,
+                      }, color: membership.status == 'active' ? AppColors.success : AppColors.textSecondary),
+                    ],
+                  ),
+                  Text(
+                    '${dates.date(membership.startsOn)} – ${dates.date(membership.endsOn)}',
+                    style: textTheme.bodySmall,
+                  ),
+                  Text(
+                    l10n.deskFreezeDaysUsed(membership.freezeDaysUsed, membership.freezeDaysAllowed),
+                    style: textTheme.bodySmall,
+                  ),
+                  if (membership.currentOrNextFreeze(today) case final freeze?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
                         children: [
-                          Text(
-                            '${membership.planName} · ${switch (membership.status) {
-                              'frozen' => l10n.deskStatusFrozen,
-                              'upcoming' => l10n.deskStatusUpcoming,
-                              _ => l10n.deskStatusActive,
-                            }}',
-                            style: textTheme.titleSmall,
-                          ),
-                          Text(
-                            '${dates.date(membership.startsOn)} – ${dates.date(membership.endsOn)}',
-                            style: textTheme.bodyMedium,
-                          ),
-                          Text(
-                            l10n.deskFreezeDaysUsed(membership.freezeDaysUsed, membership.freezeDaysAllowed),
-                            style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-                          ),
-                          if (membership.currentOrNextFreeze(today) case final freeze?) ...[
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.ac_unit_rounded, size: 18, color: AppColors.textSecondary),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    l10n.deskFrozenFrom(dates.date(freeze.startsOn), dates.date(freeze.endsOn)),
-                                    style: textTheme.bodyMedium,
-                                  ),
-                                ),
-                              ],
+                          const Icon(VoltIcons.freeze, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l10n.deskFrozenFrom(dates.date(freeze.startsOn), dates.date(freeze.endsOn)),
+                              style: textTheme.bodyMedium,
                             ),
-                            if (roles.mayFreeze)
-                              TextButton(
-                                key: Key('end-freeze-${freeze.id}'),
-                                onPressed: _busy ? null : () => _endFreeze(membership, freeze),
-                                child: Text(freeze.hasStarted(today) ? l10n.deskEndFreeze : l10n.deskRemoveFreeze),
-                              ),
-                          ],
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              if (roles.maySell)
-                                TextButton.icon(
-                                  key: Key('change-plan-${membership.id}'),
-                                  onPressed: _busy ? null : () => Navigator.of(context).pop(membership),
-                                  icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                                  label: Text(l10n.deskChangePlan),
-                                ),
-                              if (roles.mayFreeze)
-                                TextButton.icon(
-                                  key: Key('freeze-${membership.id}'),
-                                  onPressed: _busy ? null : () => _freeze(membership),
-                                  icon: const Icon(Icons.ac_unit_rounded, size: 18),
-                                  label: Text(l10n.freezeConfirm),
-                                ),
-                              if (roles.mayCancel)
-                                TextButton.icon(
-                                  key: Key('cancel-${membership.id}'),
-                                  style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                                  onPressed: _busy ? null : () => _cancel(membership),
-                                  icon: const Icon(Icons.cancel_outlined, size: 18),
-                                  label: Text(l10n.deskCancelMembership),
-                                ),
-                            ],
                           ),
+                          if (roles.mayFreeze) ...[
+                            const SizedBox(width: 12),
+                            PrimaryButton(
+                              key: Key('end-freeze-${freeze.id}'),
+                              label: freeze.hasStarted(today) ? l10n.deskEndFreeze : l10n.deskRemoveFreeze,
+                              tone: ButtonTone.quiet,
+                              compact: true,
+                              onPressed: _busy ? null : () => _endFreeze(membership, freeze),
+                            ),
+                          ],
                         ],
                       ),
                     ),
+                  const SizedBox(height: 12),
+                  PairGrid(
+                    children: [
+                      if (roles.maySell)
+                        PrimaryButton(
+                          key: Key('change-plan-${membership.id}'),
+                          label: l10n.deskChangePlan,
+                          icon: VoltIcons.swap,
+                          tone: ButtonTone.quiet,
+                          compact: true,
+                          onPressed: _busy ? null : () => Navigator.of(context).pop(membership),
+                        ),
+                      if (roles.mayFreeze)
+                        PrimaryButton(
+                          key: Key('freeze-${membership.id}'),
+                          label: l10n.freezeConfirm,
+                          icon: VoltIcons.freeze,
+                          tone: ButtonTone.quiet,
+                          compact: true,
+                          onPressed: _busy ? null : () => _freeze(membership),
+                        ),
+                      if (roles.mayCancel)
+                        PrimaryButton(
+                          key: Key('cancel-${membership.id}'),
+                          label: l10n.deskCancelMembership,
+                          tone: ButtonTone.quiet,
+                          compact: true,
+                          onPressed: _busy ? null : () => _cancel(membership),
+                        ),
+                    ],
                   ),
-                ),
-          ],
-        ),
-      ),
+                ],
+              ),
+            ),
+      ],
     );
   }
 }
@@ -300,7 +287,7 @@ class _CancelDialogState extends ConsumerState<_CancelDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
-      icon: const Icon(Icons.cancel_outlined, color: AppColors.danger),
+      icon: const Icon(VoltIcons.closeCircle, color: AppColors.attention),
       title: Text(l10n.deskCancelTitle(widget.membership.planName)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -308,13 +295,16 @@ class _CancelDialogState extends ConsumerState<_CancelDialog> {
         children: [
           Text(l10n.deskCancelBody),
           const SizedBox(height: 16),
-          TextField(
-            key: const Key('cancel-reason'),
-            controller: _reason,
-            enabled: !_cancelling,
-            maxLength: 500,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l10n.deskCancelReason, counterText: '', errorText: _error, errorMaxLines: 3),
+          FieldLabel(
+            l10n.deskCancelReason,
+            child: TextField(
+              key: const Key('cancel-reason'),
+              controller: _reason,
+              enabled: !_cancelling,
+              maxLength: 500,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(counterText: '', errorText: _error, errorMaxLines: 3),
+            ),
           ),
         ],
       ),
@@ -325,7 +315,7 @@ class _CancelDialogState extends ConsumerState<_CancelDialog> {
         ),
         FilledButton(
           key: const Key('confirm-cancel'),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.attention),
           onPressed: _cancelling ? null : _cancel,
           child: Text(l10n.deskCancelMembership),
         ),

@@ -7,6 +7,7 @@ import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
 import '../../../core/design/widgets/controls.dart';
 import '../../../core/design/widgets/member_photo.dart';
 import '../../../core/design/widgets/surfaces.dart';
@@ -14,10 +15,11 @@ import '../../../core/device/app_info.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
-import '../../../core/localization/language_menu.dart';
-import '../../../core/utils/ethiopian_phone.dart';
+import '../../../core/localization/language.dart';
 import '../../../core/time/date_text.dart';
+import '../../../core/utils/ethiopian_phone.dart';
 import '../../auth/presentation/sign_out.dart';
+import '../../referrals/data/referrals_repository.dart';
 import '../data/my_data.dart';
 import '../data/my_photo.dart';
 import 'calendar_sheet.dart';
@@ -36,184 +38,138 @@ class ProfilePage extends ConsumerWidget {
     final session = ref.watch(sessionControllerProvider);
     if (session is! SignedIn) return const SizedBox.shrink();
     final user = session.profile.user;
-    final initials = (user.name ?? '')
-        .split(RegExp(r'\s+'))
-        .where((word) => word.isNotEmpty)
-        .take(2)
-        .map((word) => word.characters.first.toUpperCase())
-        .join();
-    final (light, deep) = brand.gradient;
+    final contactPhone = session.organization?.branding.contactPhone;
+    final canRefer = ref.watch(referralsProvider).value?.isOffered ?? false;
 
-    return SoftBackground(
+    return AppPage(
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          key: const Key('profile'),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
           children: [
-            ScreenHeader(title: l10n.navProfile, trailing: const LanguageMenu()),
-            const SizedBox(height: 28),
-            AppCard(
+            Center(
+              child: Semantics(
+                button: true,
+                label: l10n.photoChange,
+                child: InkWell(
+                  key: const Key('my-photo'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => showMyPhotoSheet(context, hasPhoto: ref.read(myPhotoUrlProvider).value != null),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      MemberPhoto(
+                        url: ref.watch(myPhotoUrlProvider).value,
+                        size: 80,
+                        fallback: Initials(name: user.name ?? '', size: 80),
+                      ),
+                      PositionedDirectional(
+                        end: -4,
+                        bottom: -2,
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: AppColors.press,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.page, width: 2),
+                          ),
+                          child: const Icon(VoltIcons.camera, size: 15),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (user.name case final name?)
+              Semantics(
+                header: true,
+                child: Text(name, textAlign: TextAlign.center, style: textTheme.headlineSmall),
+              ),
+            const SizedBox(height: 2),
+            Text(
+              EthiopianPhone.format(user.phone),
+              textAlign: TextAlign.center,
+              style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 18),
+            LineRow(
+              lineAbove: true,
               child: Row(
                 children: [
-                  Semantics(
-                    button: true,
-                    label: l10n.photoChange,
-                    child: InkWell(
-                      key: const Key('my-photo'),
-                      customBorder: const CircleBorder(),
-                      onTap: () => showMyPhotoSheet(context, hasPhoto: ref.read(myPhotoUrlProvider).value != null),
-                      child: Stack(
-                        children: [
-                          MemberPhoto(
-                            url: ref.watch(myPhotoUrlProvider).value,
-                            size: 56,
-                            fallback: Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [light, deep],
-                                ),
-                              ),
-                              alignment: Alignment.center,
-                              child: initials.isEmpty
-                                  ? Icon(Icons.person_rounded, color: brand.onPrimary)
-                                  : Text(initials, style: textTheme.titleMedium?.copyWith(color: brand.onPrimary)),
-                            ),
-                          ),
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: DecoratedBox(
-                              decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-                              child: Padding(
-                                padding: const EdgeInsets.all(3),
-                                child: Icon(Icons.photo_camera_rounded, size: 14, color: brand.primary),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
+                  GymAvatar(brand: brand),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (user.name case final name?) Text(name, style: textTheme.titleMedium),
-                        Text(
-                          EthiopianPhone.format(user.phone),
-                          style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-                        ),
+                        Text(brand.name, style: textTheme.titleSmall),
+                        if (contactPhone != null) Text('${l10n.frontDesk} · $contactPhone', style: textTheme.bodySmall),
                       ],
                     ),
                   ),
+                  if (session.profile.organizations.length > 1) ...[
+                    const SizedBox(width: 12),
+                    PrimaryButton(
+                      label: l10n.switchGym,
+                      tone: ButtonTone.quiet,
+                      compact: true,
+                      onPressed: () => context.push(AppRoutes.selectGym),
+                    ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 28),
-            SectionHeader(l10n.yourGym),
-            AppCard(
-              child: Row(
-                children: [
-                  GymAvatar(brand: brand, round: true),
-                  const SizedBox(width: 14),
-                  Expanded(child: Text(brand.name, style: textTheme.titleMedium)),
-                  if (session.profile.organizations.length > 1)
-                    TextButton(onPressed: () => context.push(AppRoutes.selectGym), child: Text(l10n.switchGym)),
-                ],
-              ),
+            SettingRow(
+              key: const Key('language'),
+              icon: VoltIcons.globe,
+              label: l10n.language,
+              value: languageName(context, ref),
+              onTap: () => showLanguageSheet(context),
             ),
-            const SizedBox(height: 28),
-            SectionHeader(l10n.settings),
-            AppCard(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(
-                children: [
-                  _SettingRow(
-                    icon: Icons.schedule_rounded,
-                    label: l10n.branchesTitle,
-                    onTap: () => context.go(AppRoutes.branches),
-                  ),
-                  const Divider(height: 1, indent: 60, color: AppColors.line),
-                  _SettingRow(
-                    icon: Icons.calendar_month_rounded,
-                    label: l10n.calendar,
-                    value: calendarName(l10n, ref.watch(calendarProvider)),
-                    onTap: () => showCalendarSheet(context),
-                  ),
-                  const Divider(height: 1, indent: 60, color: AppColors.line),
-                  _SettingRow(
-                    icon: Icons.notifications_none_rounded,
-                    label: l10n.notificationsTitle,
-                    onTap: () => context.go(AppRoutes.notificationSettings),
-                  ),
-                  const Divider(height: 1, indent: 60, color: AppColors.line),
-                  _SettingRow(
-                    icon: Icons.devices_rounded,
-                    label: l10n.devices,
-                    onTap: () => context.go(AppRoutes.devices),
-                  ),
-                  const Divider(height: 1, indent: 60, color: AppColors.line),
-                  _SettingRow(
-                    key: const Key('my-data'),
-                    icon: Icons.download_rounded,
-                    label: l10n.myData,
-                    onTap: () => _downloadMyData(context, ref),
-                  ),
-                ],
-              ),
+            SettingRow(
+              icon: VoltIcons.calendar,
+              label: l10n.calendar,
+              value: calendarName(l10n, ref.watch(calendarProvider)),
+              onTap: () => showCalendarSheet(context),
             ),
-            const SizedBox(height: 28),
-            OutlinedButton.icon(
+            SettingRow(icon: VoltIcons.clock, label: l10n.branchesTitle, onTap: () => context.go(AppRoutes.branches)),
+            SettingRow(
+              icon: VoltIcons.bell,
+              label: l10n.notificationsTitle,
+              onTap: () => context.go(AppRoutes.notificationSettings),
+            ),
+            SettingRow(icon: VoltIcons.phone, label: l10n.devices, onTap: () => context.go(AppRoutes.devices)),
+            // Only while the gym gives something for a friend.
+            if (canRefer)
+              SettingRow(
+                key: const Key('refer-friend'),
+                icon: VoltIcons.gift,
+                label: l10n.referTitle,
+                onTap: () => context.go(AppRoutes.refer),
+              ),
+            SettingRow(
+              key: const Key('my-data'),
+              icon: VoltIcons.download,
+              label: l10n.myData,
+              line: false,
+              onTap: () => _downloadMyData(context, ref),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
               onPressed: () => signOut(ref),
-              icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
-              label: Text(l10n.signOut, style: const TextStyle(color: AppColors.danger)),
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              child: Text(l10n.signOut, style: textTheme.titleSmall),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
             Text(
               l10n.appVersion(appInfo.version, appInfo.buildNumber),
               textAlign: TextAlign.center,
-              style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
+              style: textTheme.bodySmall,
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingRow extends StatelessWidget {
-  const _SettingRow({super.key, required this.icon, required this.label, required this.onTap, this.value});
-
-  final IconData icon;
-  final String label;
-  final String? value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(color: const Color(0xFFF2EEE8), borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, size: 18, color: AppColors.ink),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(label, style: textTheme.titleSmall)),
-            if (value case final value?)
-              Text(value, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-            const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textTertiary),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/design/tokens.dart';
+import '../../core/design/widgets/surfaces.dart';
 import '../../core/localization/l10n.dart';
 import '../../core/money/money.dart';
 import '../../l10n/app_localizations.dart';
@@ -76,12 +77,14 @@ class _CancelDialogState extends State<_CancelDialog> {
           Text(widget.body),
           if (widget.fee case final fee?) ...[
             const SizedBox(height: 12),
-            SwitchListTile(
-              key: const Key('charge-fee'),
-              contentPadding: EdgeInsets.zero,
-              value: _charge,
-              onChanged: (charge) => setState(() => _charge = charge),
-              title: Text(l10n.deskChargeLateFee(fee.format(l10n.localeName))),
+            TileLine(
+              child: SwitchListTile(
+                key: const Key('charge-fee'),
+                contentPadding: EdgeInsets.zero,
+                value: _charge,
+                onChanged: (charge) => setState(() => _charge = charge),
+                title: Text(l10n.deskChargeLateFee(fee.format(l10n.localeName))),
+              ),
             ),
             Text(
               l10n.deskChargeLateFeeHint,
@@ -94,7 +97,7 @@ class _CancelDialogState extends State<_CancelDialog> {
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(widget.keepLabel)),
         FilledButton(
           key: widget.confirmKey,
-          style: widget.isDanger ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
+          style: widget.isDanger ? FilledButton.styleFrom(backgroundColor: AppColors.attention) : null,
           onPressed: () => Navigator.of(context).pop(_charge),
           child: Text(widget.confirmLabel),
         ),

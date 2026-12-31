@@ -44,7 +44,7 @@ void main() {
 
     expect(find.text('Saved.'), findsOneWidget);
     expect(find.widgetWithText(AppBar, 'Abebe K. Bekele'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Messages in'), 200, scrollable: find.byType(Scrollable).first);
+    await bringIntoView(tester, find.text('Messages in'));
     expect(find.text('abebe@example.com'), findsNothing);
 
     await tester.pageBack();

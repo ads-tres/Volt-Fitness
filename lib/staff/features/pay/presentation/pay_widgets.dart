@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/money/money.dart';
@@ -21,28 +23,7 @@ class PayRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final style = isTotal ? textTheme.titleMedium : textTheme.bodyMedium;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: style),
-                for (final line in under)
-                  Text(line, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(amount, textAlign: TextAlign.end, style: isTotal ? style : textTheme.titleSmall),
-        ],
-      ),
-    );
+    return DetailRow(label: label, note: under.isEmpty ? null : under.join('\n'), value: amount, strong: isTotal);
   }
 }
 
@@ -80,9 +61,9 @@ class PayLines extends ConsumerWidget {
 
     List<Widget> side(String title, Iterable<PayLine> lines) => [
       if (lines.isNotEmpty) ...[
-        Text(title, style: textTheme.titleSmall?.copyWith(color: AppColors.textSecondary)),
+        SectionHeader(title, space: 4),
         for (final line in lines) row(line),
-        const Divider(height: 14, color: AppColors.line),
+        const SizedBox(height: 18),
       ],
     ];
 
@@ -110,7 +91,7 @@ class PayStatusText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (payStatusText(context.l10n, status)) {
-    (final text, final color) => Text(text, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color)),
+    (final text, final color) => StatusText(text, color: color),
     null => const SizedBox.shrink(),
   };
 }
@@ -128,7 +109,7 @@ class PayWarning extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.info_outline_rounded, size: 18, color: color),
+        Icon(VoltIcons.info, size: 18, color: color),
         const SizedBox(width: 8),
         Expanded(
           child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color)),

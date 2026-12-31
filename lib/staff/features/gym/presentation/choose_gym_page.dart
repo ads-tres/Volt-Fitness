@@ -14,28 +14,28 @@ class ChooseGymPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(deskSessionProvider);
     final gyms = session is DeskSignedIn ? session.gyms : const <DeskGym>[];
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.deskChooseGym)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          for (final gym in gyms) ...[
-            AppCard(
-              onTap: () => ref.read(deskSessionProvider.notifier).selectGym(gym),
-              child: Row(
-                children: [
-                  Expanded(child: Text(gym.name, style: Theme.of(context).textTheme.titleMedium)),
-                  if (gym.paused || gym.closed)
-                    Text(
-                      gym.closed ? context.l10n.gymClosedTag : context.l10n.gymPausedTag,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppColors.danger),
-                    ),
-                ],
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 30, 20, 24),
+          children: [
+            Semantics(header: true, child: Text(l10n.deskChooseGym, style: Theme.of(context).textTheme.headlineLarge)),
+            const SizedBox(height: 18),
+            for (final gym in gyms)
+              OpenRow(
+                leading: Initials(name: gym.name),
+                title: gym.name,
+                subtitle: gym.closed
+                    ? l10n.gymClosedTag
+                    : gym.paused
+                    ? l10n.gymPausedTag
+                    : null,
+                subtitleColor: AppColors.attention,
+                onTap: () => ref.read(deskSessionProvider.notifier).selectGym(gym),
               ),
-            ),
-            const SizedBox(height: 12),
           ],
-        ],
+        ),
       ),
     );
   }

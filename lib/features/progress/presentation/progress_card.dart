@@ -4,16 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design/brand.dart';
-import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/progress/goal_bar.dart';
+import '../../../core/progress/progress.dart';
+import '../../../core/progress/progress_chart.dart';
 import '../../../core/time/date_text.dart';
 import '../data/progress_repository.dart';
 
 /// Home's way to progress: the latest weight (or the first measure
-/// measured) and its change, and the first open goal's bar. Nothing while
-/// it loads or if it fails: progress is never in the way of the door.
+/// measured) with its line, and how far its goal is, or how it changed.
+/// Nothing while it loads or if it fails: progress is never in the way of
+/// the door.
 class ProgressCard extends ConsumerWidget {
   const ProgressCard({super.key});
 
@@ -23,44 +26,52 @@ class ProgressCard extends ConsumerWidget {
     // Nor where nothing may be recorded and nothing has been.
     if (overview == null || (!overview.canRecord && overview.measured.isEmpty)) return const SizedBox.shrink();
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    final brand = context.brand;
-    final dates = ref.watch(dateTextProvider);
-    final goal = overview.goals.where((goal) => goal.isOpen).firstOrNull;
+    void open() => context.go(AppRoutes.progress);
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: AppCard(
+    final measure = mainMeasure(overview);
+    if (measure == null) {
+      return OpenRow(
         key: const Key('progress-card'),
-        padding: const EdgeInsets.all(14),
-        onTap: () => context.go(AppRoutes.progress),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: brand.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(AppRadii.tile),
-              ),
-              child: Icon(Icons.monitor_weight_outlined, color: brand.primary, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.progressTitle, style: textTheme.titleSmall),
-                  Text(latestInShort(l10n, dates, overview) ?? l10n.progressCardEmpty, style: textTheme.bodySmall),
-                  if (goal != null) ...[const SizedBox(height: 8), GoalBar(goal: goal)],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(Icons.arrow_forward_rounded, color: brand.primary),
-          ],
+        leading: const SizedBox(
+          width: 60,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: IconCircle(icon: VoltIcons.scale),
+          ),
+        ),
+        title: l10n.progressTitle,
+        subtitle: l10n.progressCardEmpty,
+        onTap: open,
+      );
+    }
+
+    final latest = overview.latest[measure.key]!;
+    final goal = overview.goals.where((goal) => goal.isOpen && goal.measure == measure.key).firstOrNull;
+    final series = ref.watch(measureSeriesProvider(measure.key)).value;
+    final points = [
+      for (final measurement in series ?? const <Measurement>[])
+        if (measurement.values[measure.key] case final value?) (measurement.takenOn, value),
+    ];
+    return OpenRow(
+      key: const Key('progress-card'),
+      leading: SizedBox(
+        width: 60,
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Sparkline(
+            // From the first to the latest until each day between loads.
+            points: points.length >= 2
+                ? points
+                : [(latest.firstTakenOn, latest.firstValue), (latest.takenOn, latest.value)],
+            color: context.brand.primary,
+          ),
         ),
       ),
+      title: l10n.measureNow(measure.label, measure.format(latest.value)),
+      subtitle: goal == null
+          ? changeInShort(l10n, ref.watch(dateTextProvider), measure, latest)
+          : l10n.goalToGo(measure.format((latest.value - goal.target).abs())),
+      onTap: open,
     );
   }
 }

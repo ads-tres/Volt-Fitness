@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
+import '../../../core/design/widgets/balanced_text.dart';
 import '../../../core/design/widgets/controls.dart';
+import '../../../core/design/widgets/dial.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/localization/l10n.dart';
-import '../../../core/localization/language_menu.dart';
 import '../../../core/utils/ethiopian_phone.dart';
 import 'sign_in_controller.dart';
 import 'sign_in_messages.dart';
@@ -61,33 +63,36 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     });
 
     return Scaffold(
-      body: SoftBackground(
+      body: AppPage(
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
             children: [
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  HeaderButton(
-                    tooltip: l10n.back,
-                    onPressed: () => context.pop(),
-                    child: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-                  ),
-                  const LanguageMenu(),
-                ],
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: RoundButton(icon: VoltIcons.back, tooltip: l10n.back, onPressed: () => context.pop()),
               ),
-              const SizedBox(height: 40),
-              const Align(alignment: Alignment.centerLeft, child: IconTile(icon: Icons.sms_rounded, size: 56)),
-              const SizedBox(height: 24),
-              Text(l10n.otpTitle, style: textTheme.headlineMedium),
+              const SizedBox(height: 20),
+              Center(
+                child: Dial(
+                  size: 136,
+                  total: Dial.most,
+                  left: Dial.most,
+                  semanticLabel: 'Volt',
+                  child: Image.asset('assets/brand/volt_mark_red.png', width: 50, height: 46),
+                ),
+              ),
+              const SizedBox(height: 26),
+              Semantics(
+                header: true,
+                child: Text(l10n.otpTitle, textAlign: TextAlign.center, style: textTheme.headlineLarge),
+              ),
               const SizedBox(height: 8),
-              Text(
+              BalancedText(
                 l10n.otpSubtitle(EthiopianPhone.format(state.phone ?? '')),
                 style: textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 30),
               OtpInput(
                 controller: _code,
                 hasError: problem != null,
@@ -95,11 +100,8 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 onChanged: (_) => ref.read(signInControllerProvider.notifier).clearProblem(),
                 onCompleted: _verify,
               ),
-              if (problem != null) ...[
-                const SizedBox(height: 12),
-                FormMessage(signInProblemText(l10n, problem)),
-              ],
-              const SizedBox(height: 24),
+              if (problem != null) ...[const SizedBox(height: 10), FormMessage(signInProblemText(l10n, problem))],
+              const SizedBox(height: 16),
               ListenableBuilder(
                 listenable: _code,
                 builder: (context, _) => PrimaryButton(
@@ -108,13 +110,11 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                   onPressed: _code.text.length == _codeLength ? _verify : null,
                 ),
               ),
-              const SizedBox(height: 12),
-              Center(
-                child: ResendCountdown(
-                  key: ValueKey(state.codesSent),
-                  wait: state.resendIn,
-                  onResend: state.isBusy ? null : _resend,
-                ),
+              const SizedBox(height: 24),
+              ResendCountdown(
+                key: ValueKey(state.codesSent),
+                wait: state.resendIn,
+                onResend: state.isBusy ? null : _resend,
               ),
             ],
           ),
@@ -172,16 +172,16 @@ class _OtpInputState extends State<OtpInput> {
             builder: (context, _) {
               final code = widget.controller.text;
               return Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                spacing: 8,
                 children: [
                   for (var i = 0; i < _codeLength; i++)
-                    _CodeBox(
-                      digit: i < code.length ? code[i] : null,
-                      borderColor: widget.hasError
-                          ? AppColors.danger
-                          : (_focus.hasFocus && i == code.length.clamp(0, _codeLength - 1)
-                                ? brand.primary
-                                : AppColors.line),
+                    Expanded(
+                      child: _CodeBox(
+                        digit: i < code.length ? code[i] : null,
+                        edge: widget.hasError
+                            ? AppColors.attention
+                            : (_focus.hasFocus && i == code.length ? brand.primary : AppColors.press),
+                      ),
                     ),
                 ],
               );
@@ -225,28 +225,32 @@ class _OtpInputState extends State<OtpInput> {
 }
 
 class _CodeBox extends StatelessWidget {
-  const _CodeBox({required this.digit, required this.borderColor});
+  const _CodeBox({required this.digit, required this.edge});
 
   final String? digit;
-  final Color borderColor;
+
+  /// The gym's colour on the box the next digit goes in.
+  final Color edge;
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
     duration: const Duration(milliseconds: 150),
-    width: 48,
-    height: 58,
+    height: 60,
     decoration: BoxDecoration(
-      color: AppColors.surface,
+      color: AppColors.press,
       borderRadius: BorderRadius.circular(AppRadii.tile),
-      border: Border.all(color: borderColor, width: borderColor == AppColors.line ? 1 : 1.6),
-      boxShadow: AppShadows.card,
+      border: Border.all(color: edge, width: 2),
     ),
     alignment: Alignment.center,
-    child: Text(digit ?? '', style: Theme.of(context).textTheme.headlineSmall),
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.4,
+      child: Text(digit ?? '', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 24)),
+    ),
   );
 }
 
-/// "Resend code in 0:42", then a resend button once the wait is over.
+/// The seconds until another code can be asked for as a dial, then the
+/// button to ask for it.
 class ResendCountdown extends StatefulWidget {
   const ResendCountdown({super.key, required this.wait, required this.onResend});
 
@@ -281,13 +285,44 @@ class _ResendCountdownState extends State<ResendCountdown> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    if (_secondsLeft > 0) {
-      final time = '${_secondsLeft ~/ 60}:${(_secondsLeft % 60).toString().padLeft(2, '0')}';
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(l10n.resendIn(time), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-      );
-    }
-    return TextButton(onPressed: widget.onResend, child: Text(l10n.resendCode));
+    final textTheme = Theme.of(context).textTheme;
+    final waiting = _secondsLeft > 0;
+    return LineRow(
+      lineAbove: true,
+      line: false,
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Row(
+        children: [
+          Dial(
+            size: 60,
+            total: widget.wait.inSeconds,
+            left: _secondsLeft,
+            mark: const Size(2.5, 8),
+            child: DialNumber('${waiting ? _secondsLeft : 0}', size: 18, ticks: true),
+          ),
+          const SizedBox(width: 16),
+          if (waiting)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.resendSeconds, style: textTheme.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(l10n.resendHint, style: textTheme.bodySmall),
+                ],
+              ),
+            )
+          else
+            Flexible(
+              child: PrimaryButton(
+                label: l10n.resendCode,
+                tone: ButtonTone.quiet,
+                compact: true,
+                onPressed: widget.onResend,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

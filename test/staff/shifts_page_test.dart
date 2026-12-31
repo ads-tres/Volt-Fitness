@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_mobile/staff/fake_front_desk.dart';
 import 'package:intl/intl.dart';
+import 'package:gym_mobile/staff/features/shifts/presentation/shift_tile.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/desk_driver.dart';
@@ -62,7 +63,7 @@ void main() {
   Future<void> choose(WidgetTester tester, String item) async {
     await openMenu(tester);
     // The menu is longer than the screen with everything on it.
-    await tester.ensureVisible(find.text(item));
+    await bringIntoView(tester, find.text(item));
     await tester.pumpAndSettle();
     await tester.tap(find.text(item));
     await tester.pumpAndSettle();
@@ -74,6 +75,9 @@ void main() {
     await tester.tap(key('save-clock'));
     await tester.pumpAndSettle();
   }
+
+  /// The shift of a day in a list of them.
+  Finder shiftOn(String day) => find.byWidgetPredicate((widget) => widget is DayMark && widget.day.toIso() == day);
 
   bool isReady(WidgetTester tester) =>
       tester
@@ -187,20 +191,20 @@ void main() {
     expect(key('clock'), findsNothing);
     await choose(tester, 'My shifts');
     expect(key('clock-now'), findsNothing);
-    await bringIntoView(tester, find.text('Today · Wed, Oct 14'));
+    await bringIntoView(tester, shiftOn('2026-10-14'));
   });
 
   testWidgets('My shifts lists those ahead, the last two months, and the hours of each month', (tester) async {
     await openDeskAs(tester, '0911 00 00 02');
     await choose(tester, 'My shifts');
-    expect(find.text('October 2026'), findsOneWidget);
+    await bringIntoView(tester, find.text('79 h 24 min'));
+    expect(find.text('October 2026'), findsWidgets);
     for (final figure in ['79 h 24 min', '11 shifts · 88 h', '2 times · 44 min', '1 time · 40 min', '1 shift']) {
       expect(find.text(figure), findsOneWidget, reason: figure);
     }
     expect(key('hours-to-check'), findsOneWidget);
-    expect(tester.widget<IconButton>(key('month-after')).onPressed, isNull);
-    await tester.tap(key('month-before'));
-    await tester.pumpAndSettle();
+    expect(canTap(tester, 'month-after'), isFalse);
+    await tapInView(tester, key('month-before'));
     expect(find.text('September 2026'), findsOneWidget);
 
     await bringIntoView(tester, find.text('Not in yet'));
@@ -225,13 +229,14 @@ void main() {
     await tapInView(tester, find.text('Your shift changed'));
     await tester.tap(key('message-open'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ChoiceChip, 'From Oct 16'), findsOneWidget);
-    await bringIntoView(tester, find.text('Fri, Oct 16'));
-    expect(find.text('Today · Wed, Oct 14'), findsNothing);
+    expect(isSelected(tester, 'shifts-from'), isTrue);
+    expect(find.text('From Oct 16'), findsOneWidget);
+    await bringIntoView(tester, shiftOn('2026-10-16'));
+    expect(shiftOn('2026-10-14'), findsNothing);
     await bringIntoView(tester, key('shifts-toCome'));
     await tester.tap(key('shifts-toCome'));
     await tester.pumpAndSettle();
-    await bringIntoView(tester, find.text('Today · Wed, Oct 14'));
+    await bringIntoView(tester, shiftOn('2026-10-14'));
   });
 
   testWidgets('an owner sees who is in and who is late, by branch, from the message too', (tester) async {
@@ -245,8 +250,8 @@ void main() {
     expect(find.widgetWithText(AppBar, 'Staff in now'), findsOneWidget);
     expect(find.text('Not in yet'), findsOneWidget);
     expect(find.text('Receptionist · Main Branch · ${at(8)} – ${at(16)}'), findsOneWidget);
-    expect(find.text('Trainer · Main Branch · Since ${at(6, 56)}'), findsOneWidget);
-    expect(find.text('Trainer · Bole Branch · Since ${at(7, 30)}'), findsOneWidget);
+    expect(onRowOf('Trainer · Main Branch', find.text('Since ${at(6, 56)}')), findsOneWidget);
+    expect(onRowOf('Trainer · Bole Branch', find.text('Since ${at(7, 30)}')), findsOneWidget);
 
     await tester.tap(key('in-now-2'));
     await tester.pumpAndSettle();
@@ -270,8 +275,7 @@ void main() {
     await openMenu(tester);
     expect(find.text('My shifts'), findsNothing);
     expect(find.text('Staff in now'), findsNothing);
-    await tester.tap(find.text('Notifications'));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.text('Notifications'));
     await bringIntoView(tester, key('leads.sms'));
     expect(key('shifts.push'), findsNothing);
   });

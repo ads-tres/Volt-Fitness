@@ -7,13 +7,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/env.dart';
+import '../../../../core/design/brand.dart';
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/page_bar.dart';
 import '../data/staff_inbox.dart';
 import '../domain/staff_message.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// The staff member's messages at this gym, newest first; unread ones in
 /// bold. Opening one shows it in full and marks it read.
@@ -38,20 +44,7 @@ class _InboxPageState extends ConsumerState<InboxPage> {
     final state = ref.watch(staffInboxProvider);
     final inbox = ref.read(staffInboxProvider.notifier);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.deskInboxTitle),
-        actions: [
-          if (state.unreadCount > 0)
-            // An icon, as in the member app: the words don't fit the top
-            // bar in Amharic.
-            IconButton(
-              onPressed: inbox.markAllRead,
-              tooltip: l10n.deskMarkAllRead,
-              color: AppColors.ink,
-              icon: const Icon(Icons.done_all_rounded),
-            ),
-        ],
-      ),
+      appBar: PageBar(title: l10n.deskInboxTitle),
       body: RefreshIndicator(
         onRefresh: inbox.refresh,
         child: NotificationListener<ScrollEndNotification>(
@@ -61,33 +54,58 @@ class _InboxPageState extends ConsumerState<InboxPage> {
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
             children: [
-              if (state.messages.isEmpty && !state.isLoading && state.failure == null)
-                Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(l10n.deskInboxEmpty, textAlign: TextAlign.center, style: textTheme.bodyMedium),
-                ),
+              if (state.messages.isEmpty && !state.isLoading && state.failure == null) EmptyNote(l10n.deskInboxEmpty),
               for (final message in state.messages)
-                ListTile(
-                  leading: Icon(
-                    message.isRead ? Icons.mark_email_read_outlined : Icons.mark_email_unread_rounded,
-                    color: message.isRead ? AppColors.textTertiary : AppColors.ink,
-                  ),
-                  title: Text(
-                    message.title,
-                    style: textTheme.titleSmall?.copyWith(fontWeight: message.isRead ? FontWeight.w400 : FontWeight.w700),
-                  ),
-                  subtitle: Text(message.body, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  trailing: Text(messageTime(message.createdAt), style: textTheme.bodySmall),
+                LineRow(
                   onTap: () => showStaffMessage(context, message),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconCircle(
+                        icon: _icon(message),
+                        size: 40,
+                        background: message.isRead ? AppColors.press : context.brand.primary,
+                        color: message.isRead ? AppColors.ink : context.brand.onPrimary,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 2,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: Text(message.title, style: textTheme.titleSmall)),
+                                const SizedBox(width: 12),
+                                Text(messageTime(message.createdAt), style: textTheme.bodySmall),
+                              ],
+                            ),
+                            Text(
+                              message.body,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+              if (state.unreadCount > 0) ...[
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  key: const Key('mark-all-read'),
+                  label: l10n.deskMarkAllRead,
+                  tone: ButtonTone.quiet,
+                  onPressed: inbox.markAllRead,
+                ),
+              ],
               if (state.failure case final failure?) LoadFailedCard(failure: failure, onRetry: inbox.refresh),
-              if (state.isLoading)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
-                ),
+              if (state.isLoading) const LoadingNote(),
             ],
           ),
         ),
@@ -95,6 +113,24 @@ class _InboxPageState extends ConsumerState<InboxPage> {
     );
   }
 }
+
+/// What the message is about, at a glance.
+IconData _icon(StaffMessage message) => switch (message.type) {
+  StaffMessage.membersToCall => VoltIcons.people,
+  StaffMessage.turnedAway => VoltIcons.door,
+  StaffMessage.classesNeedATrainer => VoltIcons.people,
+  StaffMessage.newLead => VoltIcons.lead,
+  StaffMessage.cashHandedOver => VoltIcons.handOver,
+  StaffMessage.someoneLate => VoltIcons.clock,
+  StaffMessage.payToApprove || StaffMessage.paid => VoltIcons.wallet,
+  StaffMessage.payAccountToConfirm => VoltIcons.bank,
+  final type when StaffMessage.aboutTraining.contains(type) => VoltIcons.dumbbell,
+  final type when StaffMessage.shiftsChanged.contains(type) => VoltIcons.calendar,
+  final type when StaffMessage.aboutTimeOff.contains(type) => VoltIcons.sun,
+  final type when StaffMessage.aboutSwaps.contains(type) => VoltIcons.swap,
+  final type when StaffMessage.aboutMyPay.contains(type) => VoltIcons.wallet,
+  _ => VoltIcons.mail,
+};
 
 /// The time today, or the date for older messages.
 String messageTime(DateTime at) {
@@ -109,12 +145,7 @@ String messageTime(DateTime at) {
 Future<void> showStaffMessage(BuildContext context, StaffMessage message) {
   final container = ProviderScope.containerOf(context, listen: false);
   unawaited(container.read(staffInboxProvider.notifier).markRead(message.id));
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    builder: (context) => _MessageSheet(message: message),
-  );
+  return showAppSheet<void>(context, builder: (context) => _MessageSheet(message: message));
 }
 
 class _MessageSheet extends ConsumerWidget {
@@ -145,38 +176,26 @@ class _MessageSheet extends ConsumerWidget {
     final timeOffId = StaffMessage.aboutTimeOff.contains(message.type) ? message.idOf('leave_request_id') : null;
     final payslipId = message.type == StaffMessage.paid ? message.idOf('month_pay_id') : null;
     final opens = switch ((message.type, message.idOf('member_id'), message.idOf('group_class_id'))) {
-      _ when trainingId != null => (
-        l10n.deskOpenTraining,
-        Icons.fitness_center_rounded,
-        StaffRoutes.memberTraining(trainingId),
-      ),
-      _ when handoverId != null => (
-        l10n.cashOpenHandover,
-        Icons.payments_rounded,
-        StaffRoutes.cashHandover(handoverId),
-      ),
-      _ when leadId != null => (l10n.leadOpen, Icons.person_search_rounded, StaffRoutes.lead(leadId)),
+      _ when trainingId != null => (l10n.deskOpenTraining, VoltIcons.dumbbell, StaffRoutes.memberTraining(trainingId)),
+      _ when handoverId != null => (l10n.cashOpenHandover, VoltIcons.cash, StaffRoutes.cashHandover(handoverId)),
+      _ when leadId != null => (l10n.leadOpen, VoltIcons.lead, StaffRoutes.lead(leadId)),
       _ when StaffMessage.shiftsChanged.contains(message.type) => (
         l10n.shiftsOpen,
-        Icons.event_note_rounded,
+        VoltIcons.calendar,
         switch (message.dayOf('shifts_from')) {
           final day? => StaffRoutes.myShiftsFrom(day),
           null => StaffRoutes.myShifts,
         },
       ),
-      _ when timeOffId != null => (
-        l10n.timeOffOpen,
-        Icons.beach_access_rounded,
-        StaffRoutes.timeOffRequest(timeOffId),
-      ),
+      _ when timeOffId != null => (l10n.timeOffOpen, VoltIcons.sun, StaffRoutes.timeOffRequest(timeOffId)),
       _ when StaffMessage.aboutSwaps.contains(message.type) => (
         l10n.swapOpen,
-        Icons.swap_horiz_rounded,
+        VoltIcons.swap,
         StaffRoutes.swaps(message.idOf('shift_swap_id')),
       ),
       _ when message.type == StaffMessage.payToApprove => (
         l10n.staffPayOpen,
-        Icons.payments_rounded,
+        VoltIcons.cash,
         switch (message.monthOf('pay_to_approve')) {
           final month? => StaffRoutes.staffPayIn(month),
           null => StaffRoutes.staffPay,
@@ -184,65 +203,59 @@ class _MessageSheet extends ConsumerWidget {
       ),
       _ when message.type == StaffMessage.payAccountToConfirm => (
         l10n.payAccountsOpen,
-        Icons.account_balance_rounded,
+        VoltIcons.bank,
         StaffRoutes.payAccounts,
       ),
-      _ when payslipId != null => (l10n.payslipOpen, Icons.receipt_long_rounded, StaffRoutes.payslip(payslipId)),
+      _ when payslipId != null => (l10n.payslipOpen, VoltIcons.receipt, StaffRoutes.payslip(payslipId)),
       _ when message.type == StaffMessage.paid || StaffMessage.aboutMyPay.contains(message.type) => (
         l10n.myPayOpen,
-        Icons.account_balance_wallet_rounded,
+        VoltIcons.wallet,
         StaffRoutes.myPay,
       ),
       // That shift is on the rota, which the desk doesn't have; who is in
       // says whether they came meanwhile.
-      (StaffMessage.someoneLate, _, _) => (l10n.staffInOpen, Icons.groups_rounded, StaffRoutes.staffInNow),
+      (StaffMessage.someoneLate, _, _) => (l10n.staffInOpen, VoltIcons.people, StaffRoutes.staffInNow),
       (StaffMessage.turnedAway, final memberId?, _) => (
         l10n.memberOpenPage,
-        Icons.person_rounded,
+        VoltIcons.person,
         StaffRoutes.member(memberId),
       ),
       (StaffMessage.classesNeedATrainer, _, final classId?) => (
         l10n.deskOpenClass,
-        Icons.groups_rounded,
+        VoltIcons.people,
         StaffRoutes.groupClass(classId),
       ),
       _ => null,
     };
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(message.title, style: textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              DateFormat.yMMMd().add_Hm().format(message.createdAt.toLocal()),
-              style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 16),
+            SheetTitle(title: message.title, body: DateFormat.yMMMd().add_Hm().format(message.createdAt.toLocal())),
+            const SizedBox(height: 12),
             Text(message.body, style: textTheme.bodyLarge),
             if (opens case (final label, final icon, final route)) ...[
               const SizedBox(height: 20),
-              FilledButton.icon(
+              PrimaryButton(
                 key: const Key('message-open'),
+                label: label,
+                icon: icon,
                 onPressed: () {
                   Navigator.of(context).pop();
                   unawaited(GoRouter.of(context).push(route));
                 },
-                icon: Icon(icon),
-                label: Text(label),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ],
             if (panel != null) ...[
               const SizedBox(height: 20),
-              OutlinedButton.icon(
+              PrimaryButton(
+                label: l10n.deskOpenPanel,
+                icon: VoltIcons.openOutside,
+                tone: ButtonTone.quiet,
                 onPressed: () => unawaited(launchUrl(panel, mode: LaunchMode.externalApplication)),
-                icon: const Icon(Icons.open_in_new_rounded),
-                label: Text(l10n.deskOpenPanel),
-                style: OutlinedButton.styleFrom(foregroundColor: AppColors.ink, minimumSize: const Size.fromHeight(48)),
               ),
             ],
           ],

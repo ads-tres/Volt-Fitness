@@ -16,7 +16,7 @@ void main() {
   }
 
   Future<void> scrollTo(WidgetTester tester, Finder finder) async {
-    await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+    await bringIntoView(tester, finder);
     await tester.pumpAndSettle();
   }
 
@@ -25,14 +25,15 @@ void main() {
     await openAbebe(tester);
 
     expect(find.widgetWithText(AppBar, 'Abebe Kebede'), findsOneWidget);
-    expect(find.text('Active · Monthly'), findsOneWidget);
+    expect(textOf(tester, 'member-status'), 'Active');
+    expect(find.textContaining('Monthly · until'), findsOneWidget);
     expect(find.text('Student'), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const Key('member-owes'))).data, 'Owes 1,000.00 ETB');
+    expect(textOf(tester, 'member-owes'), 'Owes 1,000 ETB');
 
     await scrollTo(tester, find.byKey(const Key('receipt-90')));
     expect(find.textContaining('Cash'), findsWidgets);
     await scrollTo(tester, find.text('Visits'));
-    await scrollTo(tester, find.text('Almaz Kebede · +251 91 199 8877'));
+    await scrollTo(tester, find.text('Almaz Kebede · 0911\u00a099\u00a088\u00a077'));
     expect(find.text('abebe@example.com'), findsOneWidget);
   });
 
@@ -43,11 +44,11 @@ void main() {
     await tester.tap(find.byKey(const Key('member-page-pay')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('pay-amount')), '250');
-    await tester.ensureVisible(find.text('Record payment'));
+    await bringIntoView(tester, find.text('Record payment'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Record payment'));
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const Key('member-owes'))).data, 'Owes 750.00 ETB');
+    expect(textOf(tester, 'member-owes'), 'Owes 750 ETB');
     await scrollTo(tester, find.byKey(const Key('receipt-100')));
 
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
@@ -60,7 +61,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.textContaining('Owes 750.00 ETB'), findsOneWidget, reason: 'search shows the new balance');
+    expect(find.textContaining('Owes 750 ETB'), findsOneWidget, reason: 'search shows the new balance');
   });
 
   testWidgets('a scan result opens the member\'s page', (tester) async {

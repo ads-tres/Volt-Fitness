@@ -7,7 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/routes.dart';
 import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
+import '../../../core/design/widgets/balanced_text.dart';
 import '../../../core/design/widgets/controls.dart';
+import '../../../core/design/widgets/dial.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
@@ -104,12 +107,11 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
     final attempt = _attempt;
     final status = attempt?.status;
     final languageCode = ref.watch(languageCodeProvider);
-    final brand = context.brand;
 
     final _Outcome outcome;
     if (_failure case final failure? when attempt == null) {
       outcome = _Outcome(
-        icon: Icons.cloud_off_rounded,
+        icon: VoltIcons.offline,
         color: AppColors.textSecondary,
         title: l10n.loadFailed,
         body: failureMessage(l10n, failure),
@@ -119,11 +121,13 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
       // Paying an invoice or for training leaves the plan's dates as they were.
       final endsOn = attempt!.forMembership ? ref.watch(dashboardProvider).value?.membership?.endsOn : null;
       outcome = _Outcome(
-        icon: Icons.check_rounded,
-        color: brand.primary,
+        icon: VoltIcons.check,
+        color: AppColors.success,
         title: l10n.resultSucceeded,
         amount: attempt.amount.format(languageCode),
-        body: endsOn == null ? l10n.resultSucceededBody : l10n.resultSucceededUntil(ref.watch(dateTextProvider).date(endsOn)),
+        body: endsOn == null
+            ? l10n.resultSucceededBody
+            : l10n.resultSucceededUntil(ref.watch(dateTextProvider).date(endsOn)),
         // Training just bought or paid for opens, with its sessions to ask
         // for; a class pass opens the timetable, to book with it.
         primary: (
@@ -141,8 +145,8 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
       );
     } else if (status == PaymentStatus.failed || status == PaymentStatus.expired || status == PaymentStatus.cancelled) {
       outcome = _Outcome(
-        icon: Icons.close_rounded,
-        color: AppColors.danger,
+        icon: VoltIcons.close,
+        color: AppColors.attention,
         title: l10n.resultFailed,
         body: attempt!.failureReason ?? l10n.resultFailedBody,
         primary: (l10n.retry, () => context.go(AppRoutes.payments)),
@@ -150,7 +154,7 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
       );
     } else if (_leftUnpaid) {
       outcome = _Outcome(
-        icon: Icons.hourglass_empty_rounded,
+        icon: VoltIcons.waiting,
         color: AppColors.textSecondary,
         title: l10n.resultNotFinished,
         body: l10n.resultNotFinishedBody,
@@ -159,7 +163,7 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
       );
     } else if (_checks >= _maxChecks && _next?.isActive != true) {
       outcome = _Outcome(
-        icon: Icons.schedule_rounded,
+        icon: VoltIcons.clock,
         color: AppColors.textSecondary,
         title: l10n.resultStillConfirming,
         body: l10n.resultStillConfirmingBody,
@@ -179,10 +183,10 @@ class _PaymentResultPageState extends ConsumerState<PaymentResultPage> {
         if (!didPop) context.go(AppRoutes.payments);
       },
       child: Scaffold(
-        body: SoftBackground(
+        body: AppPage(
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
               child: _OutcomeView(outcome: outcome),
             ),
           ),
@@ -227,34 +231,34 @@ class _OutcomeView extends StatelessWidget {
       children: [
         const Spacer(),
         Center(
-          child: Container(
-            width: 104,
-            height: 104,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
-            alignment: Alignment.center,
+          child: Dial(
+            size: 176,
+            total: Dial.most,
+            left: outcome.icon == null ? 0 : Dial.most,
+            color: color,
             child: switch (outcome.icon) {
-              final icon? => Icon(icon, size: 52, color: color),
+              final icon? => Icon(icon, size: 56, color: color),
               null => SizedBox.square(dimension: 44, child: CircularProgressIndicator(strokeWidth: 3, color: color)),
             },
           ),
         ),
         const SizedBox(height: 28),
-        Text(outcome.title, textAlign: TextAlign.center, style: textTheme.headlineSmall),
+        Text(outcome.title, textAlign: TextAlign.center, style: textTheme.headlineLarge),
         if (outcome.amount case final amount?) ...[
           const SizedBox(height: 6),
-          Text(amount, textAlign: TextAlign.center, style: textTheme.titleLarge?.copyWith(color: color)),
+          Text(
+            amount,
+            textAlign: TextAlign.center,
+            style: textTheme.titleLarge?.copyWith(color: color),
+          ),
         ],
         const SizedBox(height: 10),
-        Text(
-          outcome.body,
-          textAlign: TextAlign.center,
-          style: textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
-        ),
+        BalancedText(outcome.body, style: textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary)),
         const Spacer(),
         if (outcome.primary case (final label, final action)) PrimaryButton(label: label, onPressed: action),
         if (outcome.secondary case (final label, final action)) ...[
           const SizedBox(height: 10),
-          OutlinedButton(onPressed: action, child: Text(label)),
+          PrimaryButton(label: label, tone: ButtonTone.quiet, onPressed: action),
         ],
       ],
     );

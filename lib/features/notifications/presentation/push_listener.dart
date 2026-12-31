@@ -8,6 +8,7 @@ import '../../../app/routes.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/member_language_sync.dart';
 import '../../../core/push/push_service.dart';
@@ -21,7 +22,6 @@ import '../../home/data/dashboard_repository.dart';
 import '../data/inbox_controller.dart';
 import '../domain/app_notification.dart';
 import 'notification_routes.dart';
-import 'notifications_page.dart';
 
 /// Handles pushes while a member is signed in: keeps the token on the
 /// server, opens what a tapped notification points at, and shows a banner
@@ -188,41 +188,46 @@ class _PushBanner extends StatelessWidget {
               key: const ValueKey('push-banner'),
               direction: DismissDirection.up,
               onDismissed: (_) => onDismiss(),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  borderRadius: BorderRadius.all(Radius.circular(AppRadii.card)),
-                  boxShadow: AppShadows.raised,
-                ),
-                child: Material(
-                  color: AppColors.surface,
-                  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadii.card))),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: onTap,
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          TopicBadge(topic: topicOf(message.type), size: 40),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.titleSmall),
-                                if (message.body case final body? when body.isNotEmpty)
-                                  Text(
-                                    body,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-                                  ),
-                              ],
-                            ),
+              // Ink, so it stands apart from the page it slides over.
+              child: Material(
+                color: AppColors.ink,
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadii.block))),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        IconCircle(
+                          icon: topicIcon(topicOf(message.type)),
+                          size: 40,
+                          color: Colors.white,
+                          background: Colors.white.withValues(alpha: 0.14),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall?.copyWith(color: Colors.white),
+                              ),
+                              if (message.body case final body? when body.isNotEmpty)
+                                Text(
+                                  body,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(color: Colors.white),
+                                ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

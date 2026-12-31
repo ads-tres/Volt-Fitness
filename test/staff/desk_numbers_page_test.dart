@@ -11,8 +11,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// The big figure above [label] in a card.
-  Finder figure(String label) => find.ancestor(of: find.text(label), matching: find.byType(Column)).first;
+  Finder inFigure(String name, String text) => find.descendant(of: find.byKey(Key(name)), matching: find.text(text));
 
   testWidgets('the owner sees check-ins, money and members; a scan at the desk counts', (tester) async {
     final camera = FakeCamera();
@@ -25,17 +24,14 @@ void main() {
 
     await openNumbers(tester);
 
-    expect(find.text('Check-ins'), findsOneWidget);
-    expect(find.descendant(of: figure('Let in'), matching: find.text('2')), findsOneWidget, reason: 'one seeded, one scanned');
-    expect(find.text('The branch is closed now'), findsOneWidget);
-    expect(find.text('Money'), findsOneWidget);
-    expect(find.text('4,500.00 ETB'), findsWidgets);
-    expect(find.text('1 refund to make'), findsOneWidget);
-    expect(find.text('Owed'), findsOneWidget);
+    expect(textOf(tester, 'taken'), '4,500 ETB');
+    expect(inFigure('check-ins', '2'), findsOneWidget, reason: 'one seeded, one scanned');
+    expect(find.byKey(const Key('owed')), findsOneWidget);
+    await bringIntoView(tester, find.text('1 refund to make'));
+    await bringIntoView(tester, find.text('The branch is closed now'));
 
-    await tester.tap(find.text('7 days'));
-    await tester.pumpAndSettle();
-    expect(find.text('Money'), findsOneWidget, reason: 'the week loads too');
+    await tapInView(tester, find.text('7 days'));
+    expect(find.byKey(const Key('taken')), findsOneWidget, reason: 'the week loads too');
   });
 
   testWidgets('a receptionist sees no money', (tester) async {
@@ -46,10 +42,11 @@ void main() {
 
     await openNumbers(tester);
 
-    expect(find.text('Check-ins'), findsOneWidget);
-    expect(find.text('Members'), findsOneWidget);
+    expect(find.byKey(const Key('check-ins')), findsOneWidget);
+    expect(find.byKey(const Key('taken')), findsNothing);
+    expect(find.byKey(const Key('owed')), findsNothing);
+    await bringIntoView(tester, find.text('Members'));
     expect(find.text('Money'), findsNothing);
-    expect(find.text('Owed'), findsNothing);
   });
 
   testWidgets('the members to call show their plan, end, visits and what they owe, with a call button', (tester) async {
@@ -57,11 +54,11 @@ void main() {
     await openScanner(tester);
     await openNumbers(tester);
 
-    await tester.scrollUntilVisible(find.text('Members to call'), 200);
+    await bringIntoView(tester, find.text('Members to call'));
     await tester.pumpAndSettle();
     expect(find.text('Abebe Kebede'), findsOneWidget);
-    expect(find.text('Monthly · ends Oct 17, 2026 · Owes 1,000.00 ETB'), findsOneWidget);
+    expect(find.text('Monthly · ends Oct 17, 2026'), findsOneWidget);
     expect(find.text('10 Visits · ends Nov 23, 2026 · 1 visit left'), findsOneWidget);
-    expect(find.byTooltip('Call +251\u00A091\u00A0123\u00A04567'), findsOneWidget);
+    expect(find.byTooltip('Call 0911\u00a023\u00a045\u00a067'), findsOneWidget);
   });
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
 import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
@@ -14,19 +15,13 @@ import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../data/desk_training_repository.dart';
 import '../domain/desk_training.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// Books a session of [training]: how long, which day, and one of the
 /// trainer's free times that day (ADR 0054). It is booked straight away, so
 /// the trainer has nothing to confirm. Answers the session, or null.
 Future<DeskTrainingSession?> showBookSessionSheet(BuildContext context, DeskTraining training) =>
-    showModalBottomSheet<DeskTrainingSession>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-      builder: (context) => _BookSessionSheet(training: training),
-    );
+    showAppSheet<DeskTrainingSession>(context, builder: (context) => _BookSessionSheet(training: training));
 
 class _BookSessionSheet extends ConsumerStatefulWidget {
   const _BookSessionSheet({required this.training});
@@ -123,117 +118,114 @@ class _BookSessionSheetState extends ConsumerState<_BookSessionSheet> {
       child: Text(text, style: textTheme.titleSmall),
     );
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SheetFrame(
+      title: l10n.deskBookSessionTitle(_training.memberName, _training.trainerName),
+      children: [
+        Text(
+          l10n.trainingLeftToBook(_training.sessionsLeftToBook, _training.sessionsCount),
+          style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+        ),
+        heading(l10n.trainingAskLength),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
           children: [
-            Text(l10n.deskBookSessionTitle(_training.memberName, _training.trainerName), style: textTheme.titleLarge),
-            const SizedBox(height: 6),
-            Text(
-              l10n.trainingLeftToBook(_training.sessionsLeftToBook, _training.sessionsCount),
-              style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            ),
-            heading(l10n.trainingAskLength),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final minutes in DeskTrainingSession.lengths)
-                  ChoiceChip(
-                    label: Text(l10n.trainingMinutes(minutes)),
-                    selected: minutes == _minutes,
-                    onSelected: _booking ? null : (_) => _choose(minutes: minutes),
-                  ),
-              ],
-            ),
-            heading(l10n.trainingAskDay),
-            SingleChildScrollView(
-              key: const Key('session-days'),
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: 8,
-                children: [
-                  if (!days.contains(_day)) ChoiceChip(label: Text(dates.weekdayDate(_day)), selected: true),
-                  for (final day in days)
-                    ChoiceChip(
-                      label: Text(dates.weekdayDate(day)),
-                      selected: day == _day,
-                      onSelected: _booking ? null : (_) => _choose(day: day),
-                    ),
-                ],
+            for (final minutes in DeskTrainingSession.lengths)
+              ChoiceChip(
+                label: Text(l10n.trainingMinutes(minutes)),
+                selected: minutes == _minutes,
+                onSelected: _booking ? null : (_) => _choose(minutes: minutes),
               ),
-            ),
-            if (daysLeft > _daysShown)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: const Key('session-other-day'),
-                  onPressed: _booking ? null : _pickDay,
-                  icon: const Icon(Icons.calendar_today_rounded, size: 16),
-                  label: Text(l10n.deskBookOtherDay),
-                ),
-              ),
-            heading(l10n.trainingAskTime),
-            switch (times) {
-              AsyncData(value: []) => Text(
-                l10n.trainingNoFreeTime(_training.trainerName),
-                style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-              ),
-              AsyncData(:final value) => Wrap(
-                key: const Key('free-times'),
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final option in value)
-                    ChoiceChip(
-                      label: Text(dates.time(option.wallClock)),
-                      selected: option.iso == time?.iso,
-                      onSelected: _booking
-                          ? null
-                          : (_) => setState(() {
-                              _time = option;
-                              _error = null;
-                            }),
-                    ),
-                ],
-              ),
-              AsyncError(:final error) => Text(
-                refusalMessage(l10n, error is Failure ? error : const UnexpectedFailure()),
-                style: textTheme.bodyMedium?.copyWith(color: AppColors.danger),
-              ),
-              _ => const Padding(
-                padding: EdgeInsets.all(12),
-                child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))),
-              ),
-            },
-            const SizedBox(height: 18),
-            TextField(
-              key: const Key('session-note'),
-              controller: _note,
-              enabled: !_booking,
-              maxLength: 500,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.deskSessionNote, counterText: ''),
-            ),
-            if (_error case final error?) ...[
-              const SizedBox(height: 12),
-              Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-            ],
-            const SizedBox(height: 20),
-            PrimaryButton(
-              key: const Key('confirm-book-session'),
-              label: time == null
-                  ? l10n.trainingPickTime
-                  : l10n.deskBookSessionAt(dates.weekdayDate(time.date), dates.time(time.wallClock)),
-              isLoading: _booking,
-              onPressed: time == null || _booking ? null : () => unawaited(_book(time)),
-            ),
           ],
         ),
-      ),
+        heading(l10n.trainingAskDay),
+        SingleChildScrollView(
+          key: const Key('session-days'),
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            spacing: 8,
+            children: [
+              if (!days.contains(_day)) ChoiceChip(label: Text(dates.weekdayDate(_day)), selected: true),
+              for (final day in days)
+                ChoiceChip(
+                  label: Text(dates.weekdayDate(day)),
+                  selected: day == _day,
+                  onSelected: _booking ? null : (_) => _choose(day: day),
+                ),
+            ],
+          ),
+        ),
+        if (daysLeft > _daysShown)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PrimaryButton(
+              key: const Key('session-other-day'),
+              label: l10n.deskBookOtherDay,
+              icon: VoltIcons.calendar,
+              tone: ButtonTone.quiet,
+              compact: true,
+              onPressed: _booking ? null : _pickDay,
+            ),
+          ),
+        heading(l10n.trainingAskTime),
+        switch (times) {
+          AsyncData(value: []) => Text(
+            l10n.trainingNoFreeTime(_training.trainerName),
+            style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+          ),
+          AsyncData(:final value) => Wrap(
+            key: const Key('free-times'),
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final option in value)
+                ChoiceChip(
+                  label: Text(dates.time(option.wallClock)),
+                  selected: option.iso == time?.iso,
+                  onSelected: _booking
+                      ? null
+                      : (_) => setState(() {
+                          _time = option;
+                          _error = null;
+                        }),
+                ),
+            ],
+          ),
+          AsyncError(:final error) => Text(
+            refusalMessage(l10n, error is Failure ? error : const UnexpectedFailure()),
+            style: textTheme.bodyMedium?.copyWith(color: AppColors.attention),
+          ),
+          _ => const Padding(
+            padding: EdgeInsets.all(12),
+            child: Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+          ),
+        },
+        const SizedBox(height: 18),
+        FieldLabel(
+          l10n.deskSessionNote,
+          child: TextField(
+            key: const Key('session-note'),
+            controller: _note,
+            enabled: !_booking,
+            maxLength: 500,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(counterText: ''),
+          ),
+        ),
+        if (_error case final error?) ...[
+          const SizedBox(height: 12),
+          Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
+        ],
+        const SizedBox(height: 20),
+        PrimaryButton(
+          key: const Key('confirm-book-session'),
+          label: time == null
+              ? l10n.trainingPickTime
+              : l10n.deskBookSessionAt(dates.weekdayDate(time.date), dates.time(time.wallClock)),
+          isLoading: _booking,
+          onPressed: time == null || _booking ? null : () => unawaited(_book(time)),
+        ),
+      ],
     );
   }
 }

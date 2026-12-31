@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -90,13 +91,15 @@ class _ApprovePaySheetState extends ConsumerState<_ApprovePaySheet> {
         const SizedBox(height: 6),
         for (final warning in payWarnings(l10n, pay, languageCode)) PayWarning(text: warning),
         if (pay.needsAgreement)
-          CheckboxListTile(
-            key: const Key('agreed'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: Text(l10n.staffPayAgreed),
-            value: _agreed,
-            onChanged: _approving ? null : (agreed) => setState(() => _agreed = agreed ?? false),
+          TileLine(
+            child: CheckboxListTile(
+              key: const Key('agreed'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(l10n.staffPayAgreed),
+              value: _agreed,
+              onChanged: _approving ? null : (agreed) => setState(() => _agreed = agreed ?? false),
+            ),
           ),
       ],
     );

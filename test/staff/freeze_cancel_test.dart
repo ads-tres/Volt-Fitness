@@ -28,8 +28,7 @@ void main() {
   }
 
   Future<void> checkIn(WidgetTester tester, String name) async {
-    final row = find.ancestor(of: find.text(name), matching: find.byType(ListTile));
-    await tester.tap(find.descendant(of: row, matching: find.text('Check in')));
+    await tester.tap(onRowOf(name, find.text('Check in')));
     await tester.pumpAndSettle();
   }
 
@@ -68,7 +67,7 @@ void main() {
     await tester.tap(find.text('End freeze'));
     await tester.pumpAndSettle();
     expect(find.text('End the freeze today?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'End freeze'));
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('End freeze')));
     await tester.pumpAndSettle();
     expect(find.text('Freeze days: 0 of 7 used'), findsOneWidget);
     await closeSheet(tester);
@@ -116,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Remove this freeze?'), findsOneWidget);
     expect(find.text('The plan ends 3 days sooner.'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Remove freeze'));
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Remove freeze')));
     await tester.pumpAndSettle();
     expect(find.text('The freeze is removed.'), findsOneWidget);
     expect(find.text('Freeze days: 0 of 7 used'), findsOneWidget);

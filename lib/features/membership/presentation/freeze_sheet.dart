@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/controls.dart';
+import '../../../core/design/widgets/day_field.dart';
+import '../../../core/design/widgets/sheet.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
@@ -16,14 +17,8 @@ import '../domain/membership.dart';
 /// Asks for the days to freeze [membership], with what that does to its end
 /// date, and freezes it. The API has the last word on the dates: its refusal
 /// shows under the day it is about.
-Future<void> showFreezeSheet(BuildContext context, Membership membership) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  backgroundColor: AppColors.surface,
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
-  builder: (context) => FreezeSheet(membership: membership),
-);
+Future<void> showFreezeSheet(BuildContext context, Membership membership) =>
+    showAppSheet<void>(context, builder: (context) => FreezeSheet(membership: membership));
 
 class FreezeSheet extends ConsumerStatefulWidget {
   const FreezeSheet({super.key, required this.membership});
@@ -143,109 +138,40 @@ class _FreezeSheetState extends ConsumerState<FreezeSheet> {
     final days = _days;
     final tooMany = days > _membership.freezeDaysLeft;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.freezeSheetTitle, style: textTheme.titleLarge),
-              const SizedBox(height: 6),
-              Text(l10n.freezeSheetBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: 20),
-              _DayField(
-                label: l10n.freezeFirstDay,
-                value: dates.date(_firstDay),
-                errors: _fieldErrors['starts_on'],
-                onTap: _freezing ? null : () => _pick(first: true),
-              ),
-              const SizedBox(height: 12),
-              _DayField(
-                label: l10n.freezeLastDay,
-                value: dates.date(_lastDay),
-                errors: _fieldErrors['ends_on'],
-                onTap: _freezing ? null : () => _pick(first: false),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                l10n.freezeSummary(days, dates.date(_membership.endsOn.addDays(days))),
-                style: textTheme.titleSmall,
-              ),
-              if (tooMany) ...[
-                const SizedBox(height: 6),
-                Text(
-                  l10n.freezeTooManyDays(_membership.freezeDaysLeft),
-                  style: textTheme.bodyMedium?.copyWith(color: AppColors.danger),
-                ),
-              ],
-              const SizedBox(height: 18),
-              TextField(
-                controller: _reason,
-                enabled: !_freezing,
-                maxLength: 500,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(labelText: l10n.freezeReason, hintText: l10n.freezeReasonHint, counterText: ''),
-              ),
-              if (_error case final error?) ...[
-                const SizedBox(height: 12),
-                Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-              ],
-              const SizedBox(height: 20),
-              PrimaryButton(label: l10n.freezeConfirm, isLoading: _freezing, onPressed: tooMany ? null : _freeze),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A day to pick, with the API's refusal about it underneath.
-class _DayField extends StatelessWidget {
-  const _DayField({required this.label, required this.value, required this.onTap, this.errors});
-
-  final String label;
-  final String value;
-  final VoidCallback? onTap;
-  final List<String>? errors;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final error = errors?.firstOrNull;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SheetFrame(
+      title: l10n.freezeSheetTitle,
+      body: l10n.freezeSheetBody,
       children: [
-        Material(
-          color: AppColors.canvasTop,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.control),
-            side: BorderSide(color: error == null ? AppColors.line : AppColors.danger),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(AppRadii.control),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(
-                children: [
-                  Text(label, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(value, textAlign: TextAlign.end, style: textTheme.titleSmall)),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.calendar_today_rounded, size: 18, color: AppColors.textSecondary),
-                ],
-              ),
-            ),
+        DayField(
+          label: l10n.freezeFirstDay,
+          text: dates.date(_firstDay),
+          error: _fieldErrors['starts_on']?.firstOrNull,
+          onTap: _freezing ? null : () => _pick(first: true),
+        ),
+        const SizedBox(height: 12),
+        DayField(
+          label: l10n.freezeLastDay,
+          text: dates.date(_lastDay),
+          error: _fieldErrors['ends_on']?.firstOrNull,
+          onTap: _freezing ? null : () => _pick(first: false),
+        ),
+        const SizedBox(height: 14),
+        Text(l10n.freezeSummary(days, dates.date(_membership.endsOn.addDays(days))), style: textTheme.titleSmall),
+        if (tooMany) ...[const SizedBox(height: 6), FormMessage(l10n.freezeTooManyDays(_membership.freezeDaysLeft))],
+        const SizedBox(height: 18),
+        FieldLabel(
+          l10n.freezeReason,
+          child: TextField(
+            controller: _reason,
+            enabled: !_freezing,
+            maxLength: 500,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(hintText: l10n.freezeReasonHint, counterText: ''),
           ),
         ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text(error, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-          ),
+        if (_error case final error?) ...[const SizedBox(height: 12), FormMessage(error)],
+        const SizedBox(height: 20),
+        PrimaryButton(label: l10n.freezeConfirm, isLoading: _freezing, onPressed: tooMany ? null : _freeze),
       ],
     );
   }

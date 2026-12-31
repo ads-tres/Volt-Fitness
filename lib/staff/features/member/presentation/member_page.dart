@@ -8,8 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/dial.dart';
+import '../../../../core/design/widgets/end_row.dart';
 import '../../../../core/design/widgets/feedback.dart';
 import '../../../../core/design/widgets/member_photo.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/files/share_file.dart';
@@ -17,12 +22,14 @@ import '../../../../core/localization/l10n.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/money/payment_methods.dart';
+import '../../../../core/time/clock.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
 import '../../../core/desk_settings.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../class_passes/data/desk_class_passes_repository.dart';
 import '../../class_passes/presentation/class_pass_sheet.dart';
@@ -145,53 +152,54 @@ class _MemberPageState extends ConsumerState<MemberPage> {
     final profile = ref.watch(memberProfileProvider(_id));
     final package = ref.watch(deskPackageProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(profile.value?.name ?? l10n.memberPageTitle),
+      appBar: PageBar(
+        title: profile.value?.name ?? l10n.memberPageTitle,
         actions: [
           if (profile.value case final member? when ref.watch(deskRolesProvider).mayAddMembers)
-            IconButton(
+            RoundButton(
               key: const Key('edit-member'),
+              icon: VoltIcons.edit,
               tooltip: l10n.editMember,
               onPressed: () => _edit(member),
-              icon: const Icon(Icons.edit_outlined),
             ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () async => _reload(),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          children: switch (profile) {
-            AsyncData(:final value) => [
-              _Header(profile: value, onChanged: _reload),
-              const SizedBox(height: 16),
-              _Actions(profile: value, checkingIn: _checkingIn, onCheckIn: _checkIn, onChanged: _reload),
-              _Memberships(member: value, onChanged: _reload),
-              if (package.shows(DeskFeature.training)) _Training(memberId: _id, onChanged: _reload),
-              if (ref.watch(deskRolesProvider).mayTrackProgress && package.shows(DeskFeature.progress))
-                _Progress(memberId: _id),
-              if (ref.watch(deskRolesProvider).maySeePayments) ...[
-                if (package.shows(DeskFeature.classes)) _ClassPasses(memberId: _id, onChanged: _reload),
-                if (package.shows(DeskFeature.invoices)) _Invoices(memberId: _id, onChanged: _reload),
-                _Payments(memberId: _id),
+        // Not a list: its parts would load again on the way back up, and the
+        // page would jump.
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: switch (profile) {
+              AsyncData(:final value) => [
+                _Header(profile: value, onChanged: _reload),
+                const SizedBox(height: 18),
+                _Actions(profile: value, checkingIn: _checkingIn, onCheckIn: _checkIn, onChanged: _reload),
+                _Memberships(member: value, onChanged: _reload),
+                if (package.shows(DeskFeature.training)) _Training(memberId: _id, onChanged: _reload),
+                if (ref.watch(deskRolesProvider).mayTrackProgress && package.shows(DeskFeature.progress))
+                  _Progress(memberId: _id),
+                if (ref.watch(deskRolesProvider).maySeePayments) ...[
+                  if (package.shows(DeskFeature.classes)) _ClassPasses(memberId: _id, onChanged: _reload),
+                  if (package.shows(DeskFeature.invoices)) _Invoices(memberId: _id, onChanged: _reload),
+                  _Payments(memberId: _id),
+                ],
+                _Visits(memberId: _id),
+                _ReferAFriend(member: value, onChanged: _reload),
+                _Details(profile: value),
               ],
-              _Visits(memberId: _id),
-              _ReferAFriend(member: value, onChanged: _reload),
-              _Details(profile: value),
-            ],
-            AsyncError(:final error) => [
-              LoadFailedCard(
-                failure: error is Failure ? error : const UnexpectedFailure(),
-                onRetry: () => ref.invalidate(memberProfileProvider(_id)),
-              ),
-            ],
-            _ => [
-              const Padding(
-                padding: EdgeInsets.all(40),
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
-              ),
-            ],
-          },
+              AsyncError(:final error) => [
+                LoadFailedCard(
+                  failure: error is Failure ? error : const UnexpectedFailure(),
+                  onRetry: () => ref.invalidate(memberProfileProvider(_id)),
+                ),
+              ],
+              _ => const [LoadingNote()],
+            },
+          ),
         ),
       ),
     );
@@ -211,9 +219,9 @@ String _statusName(BuildContext context, String? status) {
 }
 
 Color _statusColor(String? status) => switch (status) {
-  'active' => CheckInResultView.letInColor,
-  'frozen' || 'upcoming' => const Color(0xFF1F5AA6),
-  _ => CheckInResultView.turnedAwayColor,
+  'active' => AppColors.success,
+  'frozen' || 'upcoming' => AppColors.ink,
+  _ => AppColors.attention,
 };
 
 class _Header extends ConsumerWidget {
@@ -229,8 +237,16 @@ class _Header extends ConsumerWidget {
     final dates = ref.watch(dateTextProvider);
     final languageCode = ref.watch(languageCodeProvider);
     final asSearched = DeskMember(id: profile.id, name: profile.name, phone: profile.phone, photoUrl: profile.photoUrl);
+    final today = ref.watch(todayProvider);
+    // The plan going on, for the marks around their photo.
+    final plan = ref
+        .watch(memberHistoryProvider(profile.id))
+        .value
+        ?.where((plan) => plan.status == profile.status && plan.endsOn == profile.endsOn)
+        .firstOrNull;
+    final runs = plan != null && (profile.status == 'active' || profile.status == 'frozen');
+    final isActive = profile.status == 'active';
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
           button: true,
@@ -240,65 +256,54 @@ class _Header extends ConsumerWidget {
             key: const Key('member-page-photo'),
             customBorder: const CircleBorder(),
             onTap: () => showMemberPhotoSheet(context, asSearched, onChanged: onChanged),
-            child: MemberPhoto(url: profile.photoUrl, size: 96, fallback: InitialsCircle(name: profile.name, size: 96)),
+            child: Dial(
+              size: 92,
+              total: runs ? plan.startsOn.daysUntil(plan.endsOn) + 1 : Dial.most,
+              left: runs ? today.daysUntil(plan.endsOn) + 1 : 0,
+              color: isActive ? null : AppColors.markPaused,
+              child: MemberPhoto(
+                url: profile.photoUrl,
+                size: 62,
+                fallback: Initials(name: profile.name, size: 62),
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
             children: [
-              Text(profile.name, style: textTheme.headlineSmall),
+              StatusText(
+                key: const Key('member-status'),
+                _statusName(context, profile.status),
+                icon: isActive ? VoltIcons.check : null,
+                color: _statusColor(profile.status),
+              ),
+              if (profile.planName case final name?)
+                Text(switch (profile.endsOn) {
+                  final day? => l10n.memberUntil(name, dates.dayMonth(day)),
+                  null => name,
+                }, style: textTheme.titleSmall),
               InkWell(
                 onTap: () => unawaited(launchUrl(Uri(scheme: 'tel', path: profile.phone))),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.phone_rounded, size: 16),
-                      const SizedBox(width: 6),
-                      Flexible(child: Text(EthiopianPhone.format(profile.phone), style: textTheme.bodyMedium)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Chip(
-                    key: const Key('member-status'),
-                    visualDensity: VisualDensity.compact,
-                    side: BorderSide(color: _statusColor(profile.status)),
-                    label: Text(
-                      [
-                        _statusName(context, profile.status),
-                        ?profile.planName,
-                      ].join(' · '),
-                      style: textTheme.labelMedium?.copyWith(color: _statusColor(profile.status)),
-                    ),
-                  ),
-                  if (profile.discountGroupName case final group?)
-                    Chip(visualDensity: VisualDensity.compact, label: Text(group, style: textTheme.labelMedium)),
-                ],
+                child: Text(EthiopianPhone.format(profile.phone), style: textTheme.bodySmall),
               ),
               if (profile.balanceDue.amountMinor > 0)
-                Text(
+                StatusText.attention(
                   key: const Key('member-owes'),
                   l10n.deskOwes(profile.balanceDue.format(languageCode)),
-                  style: textTheme.titleSmall?.copyWith(color: AppColors.danger),
                 ),
-              Text(
-                [
-                  if (profile.registeredOn case final day?) l10n.memberSince(dates.date(day)),
-                  ?profile.homeBranchName,
-                ].join(' · '),
-                style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-              ),
+              if (profile.discountGroupName case final group?) Text(group, style: textTheme.bodySmall),
             ],
           ),
+        ),
+        const SizedBox(width: 12),
+        RoundButton(
+          icon: VoltIcons.call,
+          tooltip: l10n.numbersCall(EthiopianPhone.format(profile.phone)),
+          onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: profile.phone))),
         ),
       ],
     );
@@ -319,83 +324,90 @@ class _Actions extends ConsumerWidget {
     final roles = ref.watch(deskRolesProvider);
     final package = ref.watch(deskPackageProvider);
     final member = (id: profile.id, name: profile.name, phone: profile.phone);
-    final style = OutlinedButton.styleFrom(minimumSize: const Size(0, 40));
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        FilledButton.icon(
-          key: const Key('member-page-check-in'),
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-          onPressed: checkingIn ? null : onCheckIn,
-          icon: checkingIn
-              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.login_rounded, size: 18),
-          label: Text(l10n.deskCheckIn),
+    final actions = [
+      if (roles.maySeePayments && profile.balanceDue.amountMinor > 0)
+        CircleAction(
+          key: const Key('member-page-pay'),
+          icon: VoltIcons.cash,
+          label: l10n.deskTakePayment,
+          size: 50,
+          onTap: () => showTakePaymentSheet(context, member, onPaid: onChanged),
         ),
-        if (roles.maySeePayments && profile.balanceDue.amountMinor > 0)
-          OutlinedButton.icon(
-            key: const Key('member-page-pay'),
-            style: style,
-            onPressed: () => showTakePaymentSheet(context, member, onPaid: onChanged),
-            icon: const Icon(Icons.payments_rounded, size: 18),
-            label: Text(l10n.deskTakePayment),
-          ),
-        if (roles.maySell)
-          OutlinedButton.icon(
-            key: const Key('member-page-sell'),
-            style: style,
-            onPressed: () => showSellPlanSheet(context, member, currentPlanName: profile.planName, onSold: onChanged),
-            icon: const Icon(Icons.autorenew_rounded, size: 18),
-            label: Text(l10n.deskSellPlan),
-          ),
-        if (roles.maySell && package.starts(DeskFeature.training))
-          OutlinedButton.icon(
-            key: const Key('member-page-sell-training'),
-            style: style,
-            onPressed: () => showSellTrainingSheet(context, member, onChanged: onChanged),
-            icon: const Icon(Icons.fitness_center_rounded, size: 18),
-            label: Text(l10n.deskSellTraining),
-          ),
-        if (roles.maySell && package.starts(DeskFeature.classes))
-          OutlinedButton.icon(
-            key: const Key('member-page-sell-pass'),
-            style: style,
-            onPressed: () => showSellClassPassSheet(context, member, onChanged: onChanged),
-            icon: const Icon(Icons.confirmation_number_outlined, size: 18),
-            label: Text(l10n.deskSellClassPass),
-          ),
-        if (roles.maySell && package.starts(DeskFeature.shop))
-          OutlinedButton.icon(
-            key: const Key('member-page-sell-products'),
-            style: style,
-            onPressed: () => sellProducts(context, member: member, onSold: onChanged),
-            icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-            label: Text(l10n.shopSell),
-          ),
-        if (roles.maySell && package.starts(DeskFeature.invoices))
-          OutlinedButton.icon(
-            key: const Key('member-page-invoice'),
-            style: style,
-            onPressed: () => showRaiseInvoiceSheet(context, member, onChanged: onChanged),
-            icon: const Icon(Icons.request_quote_outlined, size: 18),
-            label: Text(l10n.deskRaiseInvoice),
-          ),
-        if (roles.mayCancel)
-          OutlinedButton.icon(
-            key: const Key('member-page-data'),
-            style: style,
-            onPressed: () => _shareMemberData(context, ref, profile),
-            icon: const Icon(Icons.download_rounded, size: 18),
-            label: Text(l10n.memberData),
-          ),
-        if (roles.mayFreeze)
-          OutlinedButton.icon(
-            key: const Key('member-page-membership'),
-            style: style,
-            onPressed: () => showMembershipSheet(context, member, onChanged: onChanged),
-            icon: const Icon(Icons.card_membership_rounded, size: 18),
-            label: Text(l10n.deskMembershipAction),
+      if (roles.maySell)
+        CircleAction(
+          key: const Key('member-page-sell'),
+          icon: VoltIcons.renew,
+          label: l10n.deskSellPlan,
+          size: 50,
+          onTap: () => showSellPlanSheet(context, member, currentPlanName: profile.planName, onSold: onChanged),
+        ),
+      if (roles.maySell && package.starts(DeskFeature.training))
+        CircleAction(
+          key: const Key('member-page-sell-training'),
+          icon: VoltIcons.dumbbell,
+          label: l10n.deskSellTraining,
+          size: 50,
+          onTap: () => showSellTrainingSheet(context, member, onChanged: onChanged),
+        ),
+      if (roles.maySell && package.starts(DeskFeature.classes))
+        CircleAction(
+          key: const Key('member-page-sell-pass'),
+          icon: VoltIcons.ticket,
+          label: l10n.deskSellClassPass,
+          size: 50,
+          onTap: () => showSellClassPassSheet(context, member, onChanged: onChanged),
+        ),
+      if (roles.maySell && package.starts(DeskFeature.shop))
+        CircleAction(
+          key: const Key('member-page-sell-products'),
+          icon: VoltIcons.bag,
+          label: l10n.shopSell,
+          size: 50,
+          onTap: () => sellProducts(context, member: member, onSold: onChanged),
+        ),
+      if (roles.maySell && package.starts(DeskFeature.invoices))
+        CircleAction(
+          key: const Key('member-page-invoice'),
+          icon: VoltIcons.receipt,
+          label: l10n.deskRaiseInvoice,
+          size: 50,
+          onTap: () => showRaiseInvoiceSheet(context, member, onChanged: onChanged),
+        ),
+      if (roles.mayCancel)
+        CircleAction(
+          key: const Key('member-page-data'),
+          icon: VoltIcons.download,
+          label: l10n.memberData,
+          size: 50,
+          onTap: () => _shareMemberData(context, ref, profile),
+        ),
+      if (roles.mayFreeze)
+        CircleAction(
+          key: const Key('member-page-membership'),
+          icon: VoltIcons.card,
+          label: l10n.deskMembershipAction,
+          size: 50,
+          onTap: () => showMembershipSheet(context, member, onChanged: onChanged),
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PrimaryButton(
+          key: const Key('member-page-check-in'),
+          label: l10n.deskCheckIn,
+          isLoading: checkingIn,
+          onPressed: checkingIn ? null : onCheckIn,
+        ),
+        const SizedBox(height: 14),
+        // Four to a row.
+        for (var row = 0; row < actions.length; row += 4)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var each = row; each < row + 4; each++)
+                Expanded(child: each < actions.length ? actions[each] : const SizedBox.shrink()),
+            ],
           ),
       ],
     );
@@ -404,28 +416,17 @@ class _Actions extends ConsumerWidget {
 
 /// A titled part of the page.
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.icon, required this.children});
+  const _Section({required this.title, required this.children});
 
   final String title;
-  final IconData icon;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 28),
+    padding: const EdgeInsets.only(top: AppSpace.section),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 20, color: AppColors.textSecondary),
-            const SizedBox(width: 8),
-            Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ...children,
-      ],
+      children: [SectionHeader(title, space: 4), ...children],
     ),
   );
 }
@@ -447,64 +448,83 @@ class _Memberships extends ConsumerWidget {
     final history = ref.watch(memberHistoryProvider(memberId));
     return _Section(
       title: l10n.memberMemberships,
-      icon: Icons.card_membership_rounded,
       children: switch (history) {
-        AsyncData(value: []) => [Text(l10n.memberNoMemberships, style: textTheme.bodyMedium)],
+        AsyncData(value: []) => [EmptyNote.inSection(l10n.memberNoMemberships)],
         AsyncData(:final value) => [
           for (final membership in value) ...[
-            ListTile(
+            LineRow(
               key: Key('membership-row-${membership.id}'),
-              contentPadding: EdgeInsets.zero,
-              // One changed to another plan neither ran out nor was
-              // cancelled, whatever its status.
-              title: Text(
-                '${membership.planName} · ${switch (membership.changedToPlan) {
-                  final plan? => l10n.planChangedTo(plan),
-                  null => _statusName(context, membership.status),
-                }}',
-              ),
-              subtitle: Text(
-                [
-                  '${dates.date(membership.startsOn)} – ${dates.date(membership.endsOn)}',
-                  if (membership.changedFromPlan case final plan?) l10n.planChangedFrom(plan),
-                  if (membership.unusedValue case final unused?) l10n.deskChangeUnusedValue(unused.format(languageCode)),
-                  for (final freeze in membership.freezes)
-                    l10n.deskFrozenFrom(dates.date(freeze.startsOn), dates.date(freeze.endsOn)),
-                  if (membership.parts case final parts?)
-                    ?partsInShort(l10n, dates, languageCode, sale: membership.planName, parts: parts),
-                ].join('\n'),
-              ),
-              trailing: switch (membership.balanceDue) {
-                final due? when due.amountMinor > 0 => Text(
-                  l10n.deskOwes(due.format(languageCode)),
-                  style: textTheme.bodySmall?.copyWith(color: AppColors.danger),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              child: EndRow(
+                start: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(membership.planName, style: textTheme.titleSmall),
+                    for (final line in [
+                      '${dates.date(membership.startsOn)} – ${dates.date(membership.endsOn)}',
+                      if (membership.changedFromPlan case final plan?) l10n.planChangedFrom(plan),
+                      if (membership.unusedValue case final unused?)
+                        l10n.deskChangeUnusedValue(unused.format(languageCode)),
+                      for (final freeze in membership.freezes)
+                        l10n.deskFrozenFrom(dates.date(freeze.startsOn), dates.date(freeze.endsOn)),
+                      if (membership.parts case final parts?)
+                        ?partsInShort(l10n, dates, languageCode, sale: membership.planName, parts: parts),
+                    ])
+                      Text(line, style: textTheme.bodySmall),
+                  ],
                 ),
-                _ => null,
-              },
+                end: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    // One changed to another plan neither ran out nor was
+                    // cancelled, whatever its status.
+                    StatusText(
+                      switch (membership.changedToPlan) {
+                        final plan? => l10n.planChangedTo(plan),
+                        null => _statusName(context, membership.status),
+                      },
+                      textAlign: TextAlign.end,
+                      color: membership.changedToPlan == null && membership.status == 'active'
+                          ? AppColors.success
+                          : AppColors.textSecondary,
+                    ),
+                    if (membership.balanceDue case final due? when due.amountMinor > 0)
+                      StatusText.attention(l10n.deskOwes(due.format(languageCode)), textAlign: TextAlign.end),
+                  ],
+                ),
+              ),
             ),
             if (membership.leftToGiveBack case final left? when left.amountMinor > 0)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.deskLeftToGiveBack(left.format(languageCode)),
-                      style: textTheme.titleSmall?.copyWith(color: AppColors.danger),
-                    ),
-                  ),
-                  if (mayRefund)
-                    TextButton(
-                      key: Key('give-back-${membership.id}'),
-                      onPressed: () => giveMoneyBack(
-                        context,
-                        memberName: member.name,
-                        membershipId: membership.id,
-                        planName: membership.planName,
-                        left: left,
-                        onDone: onChanged,
+              LineRow(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.deskLeftToGiveBack(left.format(languageCode)),
+                        style: textTheme.titleSmall?.copyWith(color: AppColors.attention),
                       ),
-                      child: Text(l10n.deskGiveBack),
                     ),
-                ],
+                    if (mayRefund) ...[
+                      const SizedBox(width: 12),
+                      PrimaryButton(
+                        key: Key('give-back-${membership.id}'),
+                        label: l10n.deskGiveBack,
+                        tone: ButtonTone.quiet,
+                        compact: true,
+                        onPressed: () => giveMoneyBack(
+                          context,
+                          memberName: member.name,
+                          membershipId: membership.id,
+                          planName: membership.planName,
+                          left: left,
+                          onDone: onChanged,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
           ],
         ],
@@ -554,7 +574,7 @@ class _Training extends ConsumerWidget {
       _ => const <Widget>[],
     };
     if (children.isEmpty) return const SizedBox.shrink();
-    return _Section(title: context.l10n.trainingTitle, icon: Icons.fitness_center_rounded, children: children);
+    return _Section(title: context.l10n.trainingTitle, children: children);
   }
 }
 
@@ -582,7 +602,7 @@ class _Progress extends ConsumerWidget {
       _ => null,
     };
     if (child == null) return const SizedBox.shrink();
-    return _Section(title: context.l10n.progressTitle, icon: Icons.monitor_weight_outlined, children: [child]);
+    return _Section(title: context.l10n.progressTitle, children: [child]);
   }
 }
 
@@ -614,7 +634,7 @@ class _ClassPasses extends ConsumerWidget {
       _ => const <Widget>[],
     };
     if (children.isEmpty) return const SizedBox.shrink();
-    return _Section(title: context.l10n.classPassesTitle, icon: Icons.confirmation_number_outlined, children: children);
+    return _Section(title: context.l10n.classPassesTitle, children: children);
   }
 }
 
@@ -631,10 +651,9 @@ class _Invoices extends ConsumerWidget {
     final notifier = ref.read(deskInvoicesProvider(_invoicesOf(memberId)).notifier);
     return _Section(
       title: l10n.invoicesTitle,
-      icon: Icons.request_quote_outlined,
       children: [
         if (invoices.items.isEmpty && !invoices.isLoading && invoices.failure == null)
-          Text(l10n.deskInvoiceNone, style: Theme.of(context).textTheme.bodyMedium),
+          EmptyNote.inSection(l10n.deskInvoiceNone),
         for (final invoice in invoices.items)
           DeskInvoiceTile(
             key: Key('invoice-${invoice.id}'),
@@ -662,33 +681,49 @@ class _Payments extends ConsumerWidget {
     final notifier = ref.read(memberPaymentsProvider(memberId).notifier);
     return _Section(
       title: l10n.memberPayments,
-      icon: Icons.receipt_long_rounded,
       children: [
         if (payments.items.isEmpty && !payments.isLoading && payments.failure == null)
-          Text(l10n.memberNoPayments, style: textTheme.bodyMedium),
+          EmptyNote.inSection(l10n.memberNoPayments),
         for (final receipt in payments.items)
-          ListTile(
+          LineRow(
             key: Key('receipt-${receipt.receiptNumber}'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              [
-                l10n.receiptNumberTitle(receipt.receiptNumber),
-                if (receipt.isRefund) l10n.memberRefund,
-                if (receipt.voided) l10n.memberVoided,
-              ].join(' · '),
-            ),
-            subtitle: Text(
-              [
-                dates.date(receipt.paidOn),
-                paymentMethodName(l10n, receipt.method),
-                ?receipt.paidFor,
-                if (receipt.invoiceNumber case final number?) l10n.invoiceTitle(number),
-                if (receipt.saleNumber case final number?) l10n.receiptShopSale(number),
-              ].join(' · '),
-            ),
-            trailing: Text(
-              '${receipt.isRefund ? '−' : ''}${receipt.amount.format(languageCode)}',
-              style: textTheme.titleSmall?.copyWith(decoration: receipt.voided ? TextDecoration.lineThrough : null),
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            child: EndRow(
+              start: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(receipt.paidFor ?? paymentMethodName(l10n, receipt.method), style: textTheme.titleSmall),
+                  Text(
+                    [
+                      if (receipt.paidFor != null) paymentMethodName(l10n, receipt.method),
+                      dates.date(receipt.paidOn),
+                      l10n.receiptNumberTitle(receipt.receiptNumber),
+                      if (receipt.invoiceNumber case final number?) l10n.invoiceTitle(number),
+                      if (receipt.saleNumber case final number?) l10n.receiptShopSale(number),
+                    ].join(' · '),
+                    style: textTheme.bodySmall,
+                  ),
+                ],
+              ),
+              end: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${receipt.isRefund ? '−' : ''}${receipt.amount.format(languageCode)}',
+                    textAlign: TextAlign.end,
+                    style: textTheme.titleSmall?.copyWith(
+                      decoration: receipt.voided ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  if (receipt.isRefund || receipt.voided)
+                    StatusText(
+                      [if (receipt.isRefund) l10n.memberRefund, if (receipt.voided) l10n.memberVoided].join(' · '),
+                      textAlign: TextAlign.end,
+                    ),
+                ],
+              ),
             ),
           ),
         ...pagedFooter(context, payments, notifier.loadMore, notifier.refresh),
@@ -705,27 +740,27 @@ class _Visits extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
     final visits = ref.watch(memberVisitsProvider(memberId));
     final notifier = ref.read(memberVisitsProvider(memberId).notifier);
     return _Section(
       title: l10n.memberVisits,
-      icon: Icons.history_rounded,
       children: [
         if (visits.items.isEmpty && !visits.isLoading && visits.failure == null)
-          Text(l10n.memberNoVisits, style: textTheme.bodyMedium),
+          EmptyNote.inSection(l10n.memberNoVisits),
         for (final DeskCheckIn visit in visits.items)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              visit.letIn ? Icons.check_circle_rounded : Icons.block_rounded,
-              color: visit.letIn ? CheckInResultView.letInColor : CheckInResultView.turnedAwayColor,
+          TileLine(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                visit.letIn ? VoltIcons.checkCircle : VoltIcons.block,
+                color: visit.letIn ? AppColors.success : AppColors.attention,
+              ),
+              title: Text(
+                '${dates.date(LocalDate.of(visit.checkedInAt.toLocal()))} · ${DateFormat.Hm().format(visit.checkedInAt.toLocal())}',
+              ),
+              subtitle: Text([?visit.branchName, if (!visit.letIn) deskReason(l10n, visit.reasonCode)].join(' · ')),
             ),
-            title: Text(
-              '${dates.date(LocalDate.of(visit.checkedInAt.toLocal()))} · ${DateFormat.Hm().format(visit.checkedInAt.toLocal())}',
-            ),
-            subtitle: Text([?visit.branchName, if (!visit.letIn) deskReason(l10n, visit.reasonCode)].join(' · ')),
           ),
         ...pagedFooter(context, visits, notifier.loadMore, notifier.refresh),
       ],
@@ -763,27 +798,20 @@ class _ReferAFriend extends ConsumerWidget {
     // Only until their first plan; the API refuses it afterwards.
     final isNew = ref.watch(memberHistoryProvider(member.id)).value?.every((plan) => !plan.isRealPlan) ?? false;
 
-    Widget row(String key, String label, String value, {Widget? trailing, VoidCallback? onTap}) => ListTile(
-      key: Key(key),
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      title: Text(label, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-      subtitle: Text(value, style: textTheme.bodyLarge),
-      trailing: trailing,
-      onTap: onTap,
-    );
+    Widget row(String key, String label, String value) => DetailRow(key: Key(key), label: label, value: value);
 
     return _Section(
       title: l10n.referTitle,
-      icon: Icons.card_giftcard_rounded,
       children: [
-        Text(l10n.deskReferHelp, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-        row(
-          'invite-code',
-          l10n.deskInviteCode,
-          code,
-          trailing: IconButton(
+        Text(l10n.deskReferHelp, style: textTheme.bodySmall),
+        const SizedBox(height: 10),
+        DetailRow(
+          key: const Key('invite-code'),
+          label: l10n.deskInviteCode,
+          value: code,
+          action: RoundButton(
             key: const Key('copy-invite-code'),
+            icon: VoltIcons.copy,
             tooltip: l10n.referCopyCode,
             onPressed: () {
               unawaited(Clipboard.setData(ClipboardData(text: code)));
@@ -791,15 +819,13 @@ class _ReferAFriend extends ConsumerWidget {
                 ..hideCurrentSnackBar()
                 ..showSnackBar(SnackBar(content: Text(l10n.referCopied)));
             },
-            icon: const Icon(Icons.copy_rounded, size: 18),
           ),
         ),
         if (member.sentBy case final sentBy?)
-          row(
-            'member-sent-by',
-            l10n.leadSentBy,
-            [sentBy.name, if (sentBy.on case final day?) dates.date(day)].join(' · '),
-            trailing: const Icon(Icons.chevron_right_rounded),
+          OpenRow(
+            key: const Key('member-sent-by'),
+            title: sentBy.name,
+            subtitle: [l10n.leadSentBy, if (sentBy.on case final day?) dates.date(day)].join(' · '),
             onTap: () => context.push(StaffRoutes.member(sentBy.id)),
           )
         else
@@ -807,14 +833,15 @@ class _ReferAFriend extends ConsumerWidget {
         row('friends-sent', l10n.deskFriendsSent, l10n.deskFriendsCounts(friends.sent, friends.joined)),
         row('codes-earned', l10n.referEarned, '${friends.rewarded}'),
         if (member.sentBy == null && isNew && ref.watch(deskRolesProvider).mayAddMembers)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: PrimaryButton(
               key: const Key('set-sender'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+              label: l10n.deskSetSender,
+              icon: VoltIcons.gift,
+              tone: ButtonTone.quiet,
+              compact: true,
               onPressed: () => _setSender(context),
-              icon: const Icon(Icons.card_giftcard_rounded, size: 18),
-              label: Text(l10n.deskSetSender),
             ),
           ),
       ],
@@ -831,28 +858,27 @@ class _Details extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final dates = ref.watch(dateTextProvider);
-    Widget row(String label, String value, {VoidCallback? onTap}) => ListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      title: Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
-      subtitle: Text(value, style: Theme.of(context).textTheme.bodyLarge),
-      trailing: onTap == null ? null : const Icon(Icons.phone_rounded, size: 18),
-      onTap: onTap,
-    );
+    Widget row(String label, String value) => DetailRow(label: label, value: value);
     return _Section(
       title: l10n.memberDetails,
-      icon: Icons.badge_outlined,
       children: [
         if (profile.gender case final gender?)
           row(l10n.memberGender, gender == 'female' ? l10n.newMemberFemale : l10n.newMemberMale),
         if (profile.dateOfBirth case final day?) row(l10n.newMemberBirthday, dates.date(day)),
         if (profile.email case final email?) row(l10n.newMemberEmail, email),
         if ((profile.emergencyContactName, profile.emergencyContactPhone) case (final name?, final phone?))
-          row(
-            l10n.newMemberEmergency,
-            '$name · ${EthiopianPhone.format(phone)}',
-            onTap: () => unawaited(launchUrl(Uri(scheme: 'tel', path: phone))),
+          DetailRow(
+            label: l10n.newMemberEmergency,
+            note: '$name · ${EthiopianPhone.format(phone)}',
+            value: '',
+            action: RoundButton(
+              icon: VoltIcons.call,
+              tooltip: l10n.numbersCall(EthiopianPhone.format(phone)),
+              onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: phone))),
+            ),
           ),
+        if (profile.registeredOn case final day?) row(l10n.memberJoined, dates.date(day)),
+        if (profile.homeBranchName case final branch?) row(l10n.memberHomeBranch, branch),
         row(l10n.memberLanguage, profile.messageLanguage == 'am' ? 'አማርኛ' : 'English'),
       ],
     );
@@ -867,7 +893,9 @@ Future<void> _shareMemberData(BuildContext context, WidgetRef ref, DeskMemberPro
     ..removeCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(l10n.memberDataPreparing)));
   try {
-    final bytes = await ref.read(apiClientProvider).getBytes(deskPath(ref.read(deskSessionProvider), '/members/${profile.id}/data'));
+    final bytes = await ref
+        .read(apiClientProvider)
+        .getBytes(deskPath(ref.read(deskSessionProvider), '/members/${profile.id}/data'));
     await ref.read(fileSharerProvider).share(bytes, name: 'member-${profile.id}-data.zip', mimeType: 'application/zip');
     messenger
       ..removeCurrentSnackBar()

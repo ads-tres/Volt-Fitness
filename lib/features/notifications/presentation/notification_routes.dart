@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/design/volt_icons.dart';
 import '../domain/app_notification.dart';
 
 /// Where a notification takes the member; the screen there loads fresh
@@ -24,7 +25,10 @@ String? notificationRoute(String type, Map<String, String> data) => switch (topi
   NotificationTopic.classes => AppRoutes.classes,
   // What is paid in parts (ADR 0077): training on its page, class passes on
   // the Membership tab, a membership with the other payments.
-  NotificationTopic.payments when type.startsWith('part') => switch ((data['training_pack_id'], data['class_pass_id'])) {
+  NotificationTopic.payments when type.startsWith('part') => switch ((
+    data['training_pack_id'],
+    data['class_pass_id'],
+  )) {
     (final trainingId?, _) => AppRoutes.training(trainingId),
     (_, _?) => AppRoutes.membership,
     _ => AppRoutes.payments,
@@ -43,11 +47,11 @@ String? notificationRoute(String type, Map<String, String> data) => switch (topi
 };
 
 IconData topicIcon(NotificationTopic? topic) => switch (topic) {
-  NotificationTopic.membership => Icons.bolt_rounded,
-  NotificationTopic.training => Icons.fitness_center_rounded,
-  NotificationTopic.classes => Icons.groups_rounded,
-  NotificationTopic.payments => Icons.receipt_long_rounded,
-  NotificationTopic.visits => Icons.qr_code_scanner_rounded,
-  NotificationTopic.announcements => Icons.campaign_rounded,
-  null => Icons.notifications_rounded,
+  NotificationTopic.membership => VoltIcons.bolt,
+  NotificationTopic.training => VoltIcons.dumbbell,
+  NotificationTopic.classes => VoltIcons.people,
+  NotificationTopic.payments => VoltIcons.receipt,
+  NotificationTopic.visits => VoltIcons.scan,
+  NotificationTopic.announcements => VoltIcons.news,
+  null => VoltIcons.bell,
 };

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -122,24 +123,26 @@ class _AnswerDialogState extends State<_AnswerDialog> {
           for (final (index, line) in widget.body.indexed) ...[if (index > 0) const SizedBox(height: 8), Text(line)],
           if (widget.asksWhy) ...[
             const SizedBox(height: 16),
-            TextField(
-              key: Key('${widget.name}-note'),
-              controller: _note,
-              enabled: !_answering,
-              maxLength: 200,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: widget.needsNote ? (_) => setState(() {}) : null,
-              decoration: InputDecoration(
-                labelText: widget.noteLabel ?? l10n.requestWhy,
-                helperText: widget.noteHelp ?? l10n.requestWhySeen,
-                helperMaxLines: 3,
-                counterText: '',
+            FieldLabel(
+              widget.noteLabel ?? l10n.requestWhy,
+              child: TextField(
+                key: Key('${widget.name}-note'),
+                controller: _note,
+                enabled: !_answering,
+                maxLength: 200,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: widget.needsNote ? (_) => setState(() {}) : null,
+                decoration: InputDecoration(
+                  helperText: widget.noteHelp ?? l10n.requestWhySeen,
+                  helperMaxLines: 3,
+                  counterText: '',
+                ),
               ),
             ),
           ],
           if (_error case final error?) ...[
             const SizedBox(height: 12),
-            Text(error, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
+            Text(error, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.attention)),
           ],
         ],
       ),
@@ -147,7 +150,7 @@ class _AnswerDialogState extends State<_AnswerDialog> {
         TextButton(onPressed: _answering ? null : () => Navigator.of(context).pop(false), child: Text(l10n.cancel)),
         FilledButton(
           key: Key('confirm-${widget.name}'),
-          style: widget.isRefusal ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
+          style: widget.isRefusal ? FilledButton.styleFrom(backgroundColor: AppColors.attention) : null,
           onPressed: _answering || (widget.needsNote && _note.text.trim().isEmpty) ? null : _answer,
           child: Text(widget.confirmLabel),
         ),

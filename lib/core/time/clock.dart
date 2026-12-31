@@ -13,6 +13,14 @@ final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 /// Today on this phone, for "days left" and "today" labels.
 final todayProvider = Provider<LocalDate>((ref) => LocalDate.of(ref.watch(clockProvider)()));
 
+/// The time now, again every minute, for what counts down on a page.
+final minuteProvider = Provider.autoDispose<DateTime>((ref) {
+  final now = ref.watch(clockProvider)();
+  final next = Timer(Duration(seconds: 60 - now.second), ref.invalidateSelf);
+  ref.onDispose(next.cancel);
+  return now;
+});
+
 /// The API's idea of now, which the QR codes are built from: a phone whose
 /// clock is a few minutes off would otherwise show codes the scanner
 /// rejects. Learned from the `Date` header of every response, and kept

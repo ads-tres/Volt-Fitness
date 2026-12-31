@@ -12,22 +12,6 @@ import '../support/app_driver.dart';
 /// left and 600 ETB still owed, sold at the desk, and a used-up drop-in.
 /// Bole Iron Gym sells a drop-in, 5 classes and 10 classes.
 void main() {
-  /// Scrolls [finder] to the middle of the screen, clear of the tab bar.
-  Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
-    // A list builds only what is near the screen: scroll until it is built.
-    if (finder.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
-    }
-    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> tapInView(WidgetTester tester, Finder finder) async {
-    await bringIntoView(tester, finder);
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
-
   Finder inPass(String id, Finder finder) => find.descendant(of: find.byKey(Key('class-pass-$id')), matching: finder);
 
   GoRouter router(WidgetTester tester) =>
@@ -36,7 +20,7 @@ void main() {
   Future<void> openMembership(WidgetTester tester) async {
     await startApp(tester);
     await signInWith(tester, phone: '0930303030');
-    await tester.tap(find.byTooltip('Membership'));
+    await tester.tap(find.byTooltip('Plan'));
     await tester.pumpAndSettle();
   }
 
@@ -52,10 +36,9 @@ void main() {
     await openMembership(tester);
     await bringIntoView(tester, find.byKey(const Key('class-pass-51')));
     expect(inPass('51', find.text('5 classes')), findsOneWidget);
-    expect(inPass('51', find.text('Active')), findsOneWidget);
     expect(inPass('51', find.textContaining('Only Boxing, Spinning · Bole')), findsOneWidget);
     expect(inPass('51', find.text('3 of 5 classes left to book')), findsOneWidget);
-    expect(inPass('51', find.text('600.00 ETB still owed')), findsOneWidget);
+    expect(inPass('51', find.text('600 ETB still owed')), findsOneWidget);
     expect(inPass('51', find.text('Pay now')), findsOneWidget);
     // The drop-in is used up and paid: history, not shown.
     expect(find.byKey(const Key('class-pass-48')), findsNothing);
@@ -63,13 +46,14 @@ void main() {
 
   testWidgets('booking with the pass holds one of its classes', (tester) async {
     await openMembership(tester);
-    await tapInView(tester, find.text('See the timetable'));
+    await tapInView(tester, find.text('Group classes'));
+    await showClass(tester, '706', day: '2026-10-18');
     await tapInView(tester, find.descendant(of: find.byKey(const Key('class-706')), matching: find.text('Book a place')));
     expect(find.text('Your place is booked.'), findsOneWidget);
 
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     await bringIntoView(tester, find.byKey(const Key('class-pass-51')));
     expect(inPass('51', find.text('2 of 5 classes left to book · 1 booked')), findsOneWidget);
@@ -87,7 +71,7 @@ void main() {
     router(tester).go(AppRoutes.membership);
     await tester.pumpAndSettle();
     await bringIntoView(tester, find.byKey(const Key('class-pass-51')));
-    expect(inPass('51', find.text('600.00 ETB still owed')), findsNothing);
+    expect(inPass('51', find.text('600 ETB still owed')), findsNothing);
     expect(inPass('51', find.text('Pay now')), findsNothing);
   });
 
@@ -96,15 +80,15 @@ void main() {
     await tapInView(tester, find.text('Buy a class pass'));
 
     expect(find.text('Drop-in'), findsOneWidget);
-    expect(find.text('200.00 ETB a class'), findsOneWidget);
+    expect(find.text('200 ETB a class'), findsOneWidget);
     await tapInView(tester, find.text('10 classes'));
 
     // Sold at two branches: none is chosen for the member.
     expect(find.descendant(of: find.byKey(const Key('pass-branches')), matching: find.text('Megenagna')), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pay 2,000.00 ETB')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pay 2,000 ETB')).onPressed, isNull);
     await tester.tap(find.text('Megenagna'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pay 2,000.00 ETB'));
+    await tester.tap(find.text('Pay 2,000 ETB'));
     await payInFakeCheckout(tester);
     expect(find.text('Payment received'), findsOneWidget);
 
@@ -128,14 +112,14 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
     // Sold at Bole only, so the branch is chosen already.
     expect(find.byKey(const Key('pass-branches')), findsNothing);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pay 1,200.00 ETB')).onPressed, isNotNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pay 1,200 ETB')).onPressed, isNotNull);
   });
 
   testWidgets('a class the plan does not include offers a class pass', (tester) async {
     await openMembership(tester);
-    await tapInView(tester, find.text('See the timetable'));
+    await tapInView(tester, find.text('Group classes'));
     final pilates = find.byKey(const Key('class-705'));
-    await bringIntoView(tester, pilates);
+    await showClass(tester, '705', day: '2026-10-17');
     await tester.tap(find.descendant(of: pilates, matching: find.text('Buy a class pass')));
     await tester.pumpAndSettle();
     expect(find.text('Class passes'), findsOneWidget);

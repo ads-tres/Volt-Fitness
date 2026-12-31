@@ -68,7 +68,7 @@ void main() {
 
   test('a discount reads as a percentage or as money', () {
     expect(discountText('10%', 'en'), '10%');
-    expect(discountText('300', 'en'), '300.00 ETB');
+    expect(discountText('300', 'en'), '300 ETB');
     expect(discountText('1,200.50', 'en'), '1,200.50 ETB');
   });
 }

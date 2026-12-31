@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/design/volt_icons.dart';
+import '../../core/design/widgets/feedback.dart';
 import '../../core/localization/l10n.dart';
 import '../../core/push/push_service.dart';
+import '../../features/shell/presentation/volt_navigation_bar.dart';
 import '../core/desk_push.dart';
 import '../core/desk_session.dart';
 import '../core/gym_paused.dart';
@@ -16,8 +19,9 @@ import '../features/scan/data/scan_outbox.dart';
 import '../features/shifts/data/shifts_repository.dart';
 import 'staff_routes.dart';
 
-/// The desk's three tabs: the scanner, checking in at the desk, and today.
-/// Each opens fresh, so the camera only runs on the scanner. While scans
+/// The desk's four tabs: the scanner, checking in at the desk, today, and
+/// the menu to everything else. Each opens fresh, so the camera only runs on
+/// the scanner. While scans
 /// wait for the internet, it tries sending them every [retryEvery] and when
 /// the app comes back to the front. Messages are checked every
 /// [checkMessagesEvery] and on coming back, for the bell. It keeps the
@@ -26,7 +30,7 @@ import 'staff_routes.dart';
 class DeskShell extends ConsumerStatefulWidget {
   const DeskShell({super.key, required this.location, required this.child});
 
-  static const tabs = [StaffRoutes.scan, StaffRoutes.desk, StaffRoutes.today];
+  static const tabs = [StaffRoutes.scan, StaffRoutes.desk, StaffRoutes.today, StaffRoutes.menu];
   static const retryEvery = Duration(seconds: 30);
   static const checkMessagesEvery = Duration(minutes: 2);
 
@@ -144,30 +148,44 @@ class _DeskShellState extends ConsumerState<DeskShell> {
     final l10n = context.l10n;
     final standing = ref.watch(deskGymPausedProvider);
     final paused = standing != DeskGymStanding.open;
+    final tab = DeskShell.tabs.indexWhere(widget.location.startsWith).clamp(0, DeskShell.tabs.length - 1);
+
+    Widget barTab(int index, IconData icon, IconData openIcon, String label) => Expanded(
+      child: BarTab(
+        icon: tab == index ? openIcon : icon,
+        label: label,
+        selected: tab == index,
+        onTap: () => context.go(DeskShell.tabs[index]),
+      ),
+    );
+
     return Scaffold(
       body: paused
           ? Column(
               children: [
                 SafeArea(
                   bottom: false,
-                  child: MaterialBanner(
-                    key: const Key('gym-paused'),
-                    leading: const Icon(Icons.pause_circle_outline_rounded),
-                    content: Text(standing == DeskGymStanding.closed ? l10n.gymClosedStaff : l10n.gymPausedStaff),
-                    actions: const [SizedBox.shrink()],
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                    child: NoticeBlock(
+                      key: const Key('gym-paused'),
+                      icon: VoltIcons.pause,
+                      title: standing == DeskGymStanding.closed ? l10n.gymClosedStaff : l10n.gymPausedStaff,
+                    ),
                   ),
                 ),
-                Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: widget.child)),
+                Expanded(
+                  child: MediaQuery.removePadding(context: context, removeTop: true, child: widget.child),
+                ),
               ],
             )
           : widget.child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: DeskShell.tabs.indexWhere(widget.location.startsWith).clamp(0, DeskShell.tabs.length - 1),
-        onDestinationSelected: (index) => context.go(DeskShell.tabs[index]),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.qr_code_scanner_rounded), label: l10n.deskTabScan),
-          NavigationDestination(icon: const Icon(Icons.person_search_rounded), label: l10n.deskTabDesk),
-          NavigationDestination(icon: const Icon(Icons.today_rounded), label: l10n.deskTabToday),
+      bottomNavigationBar: BarFrame(
+        children: [
+          barTab(0, VoltIcons.scan, VoltIcons.scanOpen, l10n.deskTabScan),
+          barTab(1, VoltIcons.search, VoltIcons.searchOpen, l10n.deskTabDesk),
+          barTab(2, VoltIcons.calendar, VoltIcons.calendarOpen, l10n.deskTabToday),
+          barTab(3, VoltIcons.menu, VoltIcons.menuOpen, l10n.deskMenu),
         ],
       ),
     );

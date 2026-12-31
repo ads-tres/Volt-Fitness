@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_mobile/core/time/clock.dart';
 import 'package:gym_mobile/staff/fake_front_desk.dart';
+import 'package:gym_mobile/core/design/widgets/controls.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/desk_driver.dart';
@@ -110,11 +111,8 @@ void main() {
     expect(find.text('Session confirmed. The member is told.'), findsOneWidget);
     expect(find.text('Asked for in the app'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('sessions-day-after')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('sessions-day-after')));
-    await tester.pumpAndSettle();
-    expect(find.text('Fri, Oct 16'), findsOneWidget);
+    await tapInView(tester, find.byKey(const Key('day-2026-10-16')));
+    expect(isSelected(tester, 'day-2026-10-16'), isTrue);
     expect(onSession(806, find.text('Booked')), findsOneWidget);
 
     await bringIntoView(tester, find.byKey(const Key('session-803')));
@@ -130,7 +128,7 @@ void main() {
   testWidgets('a trainer declines a session asked for, from their message', (tester) async {
     await startDesk(tester);
     await openDeskAs(tester, '0911 00 00 04');
-    await tester.tap(find.byTooltip('Messages'));
+    await tester.tap(find.byKey(const Key('messages')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Session asked for'));
     await tester.pumpAndSettle();
@@ -192,7 +190,7 @@ void main() {
     await tester.tap(find.byKey(const Key('training-601')));
     await tester.pumpAndSettle();
     expect(find.text('4 / 10'), findsOneWidget);
-    expect(find.text('3,000.00 ETB'), findsOneWidget);
+    expect(find.text('3,000 ETB'), findsOneWidget);
 
     await tapInView(tester, find.byKey(const Key('book-session')));
     expect(find.text('A session for Meron Bekele with Dawit Tesfaye'), findsOneWidget);
@@ -250,7 +248,7 @@ void main() {
     await tapInView(tester, find.byKey(const Key('confirm-sell-training')));
 
     expect(find.textContaining('10 sessions (with Sara Alemu) sold to Tigist Haile'), findsOneWidget);
-    expect(find.text('Up to 4,500.00 ETB is due'), findsOneWidget);
+    expect(find.text('Up to 4,500 ETB is due'), findsOneWidget);
     await tapInView(tester, find.text('Record payment'));
     // The receipt goes away.
     await tester.pump(const Duration(seconds: 5));
@@ -264,7 +262,7 @@ void main() {
     await tester.tap(find.byKey(const Key('confirm-cancel-training')));
     await tester.pumpAndSettle();
     expect(find.text('Training cancelled.'), findsOneWidget);
-    expect(find.text('With Sara Alemu · Cancelled'), findsOneWidget);
+    await bringIntoView(tester, find.text('With Sara Alemu · Cancelled'));
     expect(find.text('They moved away'), findsOneWidget);
     expect(find.byKey(const Key('book-session')), findsNothing);
   });
@@ -284,9 +282,12 @@ void main() {
     await startDesk(tester);
     await openScanner(tester);
     await openTraining(tester);
-    await tester.tap(find.byKey(const Key('trainer-hours')));
-    await tester.pumpAndSettle();
-    expect(find.text('7:00 AM – 11:00 AM · Main Branch\n3:00 PM – 7:00 PM · Main Branch'), findsNWidgets(5));
+    await tapInView(tester, find.byKey(const Key('trainer-hours')));
+    for (final day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) {
+      await bringIntoView(tester, find.text(day));
+      final row = find.ancestor(of: find.text(day), matching: find.byType(DetailRow));
+      expect(find.descendant(of: row, matching: find.text('7:00 AM – 11:00 AM · Main Branch\n3:00 PM – 7:00 PM · Main Branch')), findsOneWidget);
+    }
     await bringIntoView(tester, find.text('Sunday'));
     expect(find.text('Off'), findsOneWidget, reason: 'Sunday');
     await tester.drag(find.byType(ListView), const Offset(0, 3000));
@@ -320,8 +321,7 @@ void main() {
     await startDesk(tester, backend: fake);
     await openDeskAs(tester, '0911 00 00 04');
     await openTraining(tester);
-    await tester.tap(find.byKey(const Key('trainer-hours')));
-    await tester.pumpAndSettle();
+    await tapInView(tester, find.byKey(const Key('trainer-hours')));
     expect(find.text('My hours'), findsOneWidget);
     expect(find.byKey(const Key('set-hours')), findsNothing);
     await bringIntoView(tester, find.text('Family visit'));

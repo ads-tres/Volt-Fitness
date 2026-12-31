@@ -1,30 +1,66 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Warm neutrals shared by every gym. A gym only changes the brand colour.
+/// The colours every gym shares. A gym only changes the brand colour
+/// (`context.brand.primary`): the dial, the main button and the open tab.
 abstract final class AppColors {
-  /// Text, buttons and the navigation bar.
-  static const ink = Color(0xFF1F1E1D);
+  /// Text and second buttons.
+  static const ink = Color(0xFF262830);
 
-  /// The navigation bar the pages curve down into.
-  static const night = Color(0xFF262524);
-  static const textSecondary = Color(0xFF7C766F);
-  static const textTertiary = Color(0xFFA9A39C);
-  static const line = Color(0xFFEBE6E0);
+  /// Supporting text, and the tabs that aren't open.
+  static const textSecondary = Color(0xFF646872);
 
-  /// The page: warm off-white at the top into cream.
-  static const canvasTop = Color(0xFFFBFAF7);
-  static const canvas = Color(0xFFF2EEE8);
-  static const surface = Color(0xFFFFFFFF);
-  static const danger = Color(0xFFD92D20);
+  /// Chevrons, and the outline of fields. Too light for text.
+  static const outline = Color(0xFF8A8E98);
+
+  /// Every page and sheet. Sections have no box of their own.
+  static const page = Color(0xFFFFFFFF);
+
+  /// Quiet buttons, code boxes and empty days.
+  static const press = Color(0xFFF3F3F6);
+
+  /// Between rows, and above the tab bar.
+  static const line = Color(0xFFE8E9ED);
+
+  /// The used marks of a dial.
+  static const markOff = Color(0xFFE2E3E8);
+
+  /// What is left on a dial that is paused.
+  static const markPaused = Color(0xFF9DA1AB);
+
+  /// A bar of a chart, beside the one in the gym's colour.
+  static const bar = Color(0xFFC9CBD2);
+
+  /// Active, paid, booked.
+  static const success = Color(0xFF0B7A4F);
+  static const successTint = Color(0xFFE8F4EF);
+  static const onSuccessTint = Color(0xFF0A6B45);
+
+  /// Ends soon, full, late, owed, turned away, and what a form refuses.
+  static const attention = Color(0xFF9A4B00);
+  static const attentionTint = Color(0xFFFBF1E4);
+
+  /// [attention] on [ink].
+  static const attentionOnInk = Color(0xFFFFC46B);
 }
 
 abstract final class AppRadii {
-  static const card = 24.0;
-  static const control = 16.0;
-  static const tile = 14.0;
+  /// The top of a sheet, and dialogs.
+  static const sheet = 30.0;
+
+  /// Notices and pictures.
+  static const block = 26.0;
+
+  /// Buttons, fields and chips: half their height.
+  static const round = 27.0;
+
+  /// Code boxes and small photos.
+  static const tile = 18.0;
 }
 
-abstract final class AppShadows {
-  static const card = [BoxShadow(color: Color(0x101E1A16), blurRadius: 24, offset: Offset(0, 8))];
-  static const raised = [BoxShadow(color: Color(0x241E1A16), blurRadius: 20, offset: Offset(0, 8))];
+abstract final class AppSpace {
+  /// The margin on both sides of a page.
+  static const page = 20.0;
+
+  /// Between two sections, before the heading of the second.
+  static const section = 28.0;
 }

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/session_controller.dart';
-import '../../../core/design/tokens.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/network/package_refusals.dart';
 import '../../auth/data/auth_repository.dart';
@@ -48,12 +47,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final shell = widget.navigationShell;
     return PushListener(
       child: Scaffold(
-        // The page's rounded bottom corners show the bar's colour behind them.
-        backgroundColor: AppColors.night,
-        body: ClipRRect(
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
-          child: ColoredBox(color: AppColors.canvas, child: shell),
-        ),
+        body: shell,
         bottomNavigationBar: VoltNavigationBar(
           currentIndex: shell.currentIndex,
           // A tap on the current tab goes back to its first screen.

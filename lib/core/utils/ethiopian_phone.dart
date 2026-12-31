@@ -16,10 +16,11 @@ abstract final class EthiopianPhone {
     return local != null && _mobile.hasMatch(local) ? '+251$local' : null;
   }
 
-  /// `+251911234567` to `+251 91 123 4567`, for display. The spaces are
-  /// non-breaking, so a number never wraps across two lines.
+  /// `+251911234567` to `0911 23 45 67`, for display: the way numbers are
+  /// said and written here. The spaces are non-breaking, so a number never
+  /// wraps across two lines.
   static String format(String e164) {
     if (e164.length != 13 || !e164.startsWith('+251')) return e164;
-    return ['+251', e164.substring(4, 6), e164.substring(6, 9), e164.substring(9)].join('\u00A0');
+    return ['0${e164.substring(4, 7)}', e164.substring(7, 9), e164.substring(9, 11), e164.substring(11)].join('\u00A0');
   }
 }

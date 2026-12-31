@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/design/tokens.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/day_strip.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/clock.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../data/rota_repository.dart';
 import '../domain/rota.dart';
@@ -46,12 +49,12 @@ class _RotaPageState extends ConsumerState<RotaPage> {
     final week = ref.watch(provider);
     final lastDay = week.value?.lastDay ?? today.addDays(27);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.rotaTitle)),
+      appBar: PageBar(title: l10n.rotaTitle),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             BranchChoice(selected: _branchId, onSelected: (id) => setState(() => _branchId = id)),
             PeriodSwitcher(
@@ -65,14 +68,21 @@ class _RotaPageState extends ConsumerState<RotaPage> {
             ),
             if (monday != mondayOf(today))
               Center(
-                child: TextButton(
+                child: PrimaryButton(
                   key: const Key('this-week'),
+                  label: l10n.rotaThisWeek,
+                  tone: ButtonTone.quiet,
+                  compact: true,
                   onPressed: () => setState(() => _day = today),
-                  child: Text(l10n.rotaThisWeek),
                 ),
               ),
-            _DayStrip(monday: monday, selected: _day, today: today, onSelected: (day) => setState(() => _day = day)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            DayStrip(
+              days: [for (var after = 0; after < 7; after++) monday.addDays(after)],
+              selected: _day,
+              onSelected: (day) => setState(() => _day = day),
+            ),
+            const SizedBox(height: 20),
             ...switch (week) {
               AsyncError(:final error) => [
                 LoadFailedCard(
@@ -93,7 +103,7 @@ class _RotaPageState extends ConsumerState<RotaPage> {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
-    if (week.people.isEmpty) return [Text(l10n.rotaNobody, style: textTheme.bodyMedium)];
+    if (week.people.isEmpty) return [EmptyNote(l10n.rotaNobody)];
     List<StaffShift> shiftsOf(RotaPerson person) => person.shiftsOn(_day).where((shift) => !shift.isOff).toList();
     final working = week.people.where((person) => shiftsOf(person).isNotEmpty).toList()
       ..sort((a, b) => shiftsOf(a).first.startsAt.compareTo(shiftsOf(b).first.startsAt));
@@ -101,10 +111,8 @@ class _RotaPageState extends ConsumerState<RotaPage> {
     final off = others.where((person) => person.timeOffOn(_day) != null).toList();
     final free = others.where((person) => person.timeOffOn(_day) == null).toList();
 
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 4),
-      child: Text(text, style: textTheme.titleSmall?.copyWith(color: AppColors.textSecondary)),
-    );
+    Widget heading(String text) =>
+        Padding(padding: const EdgeInsets.only(top: 20), child: SectionHeader(text, space: 4));
     return [
       Text(
         [if (_day == today) l10n.today, dates.weekdayDate(_day)].join(' · '),
@@ -112,7 +120,7 @@ class _RotaPageState extends ConsumerState<RotaPage> {
         style: textTheme.titleMedium,
       ),
       heading(l10n.rotaWorking),
-      if (working.isEmpty) Text(l10n.rotaNobodyWorks, style: textTheme.bodyMedium),
+      if (working.isEmpty) EmptyNote(l10n.rotaNobodyWorks),
       for (final person in working)
         _PersonRow(
           person: person,
@@ -152,87 +160,34 @@ class _PersonRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    return ListTile(
+    return LineRow(
       key: Key('rota-${person.person.id}'),
-      contentPadding: EdgeInsets.zero,
-      title: Text(person.person.name),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (text, color) in lines) Text(text, style: textTheme.bodyMedium?.copyWith(color: color)),
-          Text(
-            [
-              staffRoleName(l10n, person.person.role),
-              if (person.minutes > 0) l10n.rotaInTheWeek(durationText(l10n, person.minutes)),
-            ].join(' · '),
-            style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-          ),
-        ],
-      ),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       onTap: () => unawaited(context.push(StaffRoutes.personWeek(person.person.id, day.toIso()))),
-    );
-  }
-}
-
-/// The week's seven days, to choose one.
-class _DayStrip extends ConsumerWidget {
-  const _DayStrip({required this.monday, required this.selected, required this.today, required this.onSelected});
-
-  final LocalDate monday;
-  final LocalDate selected;
-  final LocalDate today;
-  final ValueChanged<LocalDate> onSelected;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final textTheme = Theme.of(context).textTheme;
-    final dates = ref.watch(dateTextProvider);
-    Widget day(LocalDate day) {
-      final isSelected = day == selected;
-      final color = isSelected ? AppColors.surface : AppColors.ink;
-      return Semantics(
-        button: true,
-        selected: isSelected,
-        label: dates.weekdayDate(day),
-        excludeSemantics: true,
-        child: Material(
-          color: isSelected ? AppColors.ink : AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.control),
-            side: BorderSide(color: day == today ? AppColors.ink : AppColors.line),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: Key('day-${day.toIso()}'),
-            onTap: () => onSelected(day),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-              child: Column(
-                children: [
-                  for (final (text, style) in [
-                    (dates.weekday(day), textTheme.bodySmall),
-                    (dates.dayNumber(day), textTheme.titleMedium),
-                  ])
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(text, maxLines: 1, style: style?.copyWith(color: color)),
-                    ),
-                ],
-              ),
+      child: Row(
+        children: [
+          Initials(name: person.person.name),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(person.person.name, style: textTheme.titleSmall),
+                for (final (text, color) in lines)
+                  color == null ? Text(text, style: textTheme.bodySmall) : StatusText(text, color: color),
+                Text(
+                  [
+                    staffRoleName(l10n, person.person.role),
+                    if (person.minutes > 0) l10n.rotaInTheWeek(durationText(l10n, person.minutes)),
+                  ].join(' · '),
+                  style: textTheme.bodySmall,
+                ),
+              ],
             ),
           ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        for (var index = 0; index < 7; index++) ...[
-          if (index > 0) const SizedBox(width: 4),
-          Expanded(child: day(monday.addDays(index))),
+          const Chevron(),
         ],
-      ],
+      ),
     );
   }
 }

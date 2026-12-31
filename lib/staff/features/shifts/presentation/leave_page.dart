@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -11,6 +14,7 @@ import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../core/form_sheet.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../data/requests_repository.dart';
 import '../domain/requests.dart';
@@ -58,12 +62,12 @@ class _LeavePageState extends ConsumerState<LeavePage> {
     // Managers don't set their own, nor another manager's.
     bool maySet(String role) => rights.maySetLeave && (rights.isOwner || (role != 'owner' && role != 'manager'));
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.leaveTitle)),
+      appBar: PageBar(title: l10n.leaveTitle),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future).then((_) {}, onError: (_) {}),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: switch (ref.watch(provider)) {
             AsyncData(:final value) => [
               Row(
@@ -72,7 +76,7 @@ class _LeavePageState extends ConsumerState<LeavePage> {
                     key: const Key('leave-year-before'),
                     tooltip: l10n.leaveYearBefore,
                     onPressed: _yearsAway == _yearsBack ? null : () => _go(-1, value.startsOn.addDays(-1)),
-                    icon: const Icon(Icons.chevron_left_rounded),
+                    icon: const Icon(VoltIcons.back),
                   ),
                   Expanded(
                     child: Text(
@@ -85,25 +89,28 @@ class _LeavePageState extends ConsumerState<LeavePage> {
                     key: const Key('leave-year-after'),
                     tooltip: l10n.leaveYearAfter,
                     onPressed: _yearsAway == _yearsAhead ? null : () => _go(1, value.endsOn.addDays(1)),
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(VoltIcons.forward),
                   ),
                 ],
               ),
-              if (value.people.isEmpty) Text(l10n.leaveNobody, style: textTheme.bodyMedium),
+              const SizedBox(height: 6),
+              if (value.people.isEmpty) EmptyNote(l10n.leaveNobody),
               for (final leave in value.people)
-                ListTile(
-                  key: Key('leave-${leave.person.id}'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(leave.person.name),
-                  subtitle: _Figures(leave: leave),
-                  trailing: maySet(leave.person.role)
-                      ? IconButton(
-                          key: Key('set-leave-${leave.person.id}'),
-                          tooltip: l10n.leaveSet,
-                          onPressed: () => _set(leave),
-                          icon: const Icon(Icons.edit_rounded, size: 20),
-                        )
-                      : null,
+                TileLine(
+                  child: ListTile(
+                    key: Key('leave-${leave.person.id}'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(leave.person.name),
+                    subtitle: _Figures(leave: leave),
+                    trailing: maySet(leave.person.role)
+                        ? IconButton(
+                            key: Key('set-leave-${leave.person.id}'),
+                            tooltip: l10n.leaveSet,
+                            onPressed: () => _set(leave),
+                            icon: const Icon(VoltIcons.edit, size: 20),
+                          )
+                        : null,
+                  ),
                 ),
             ],
             AsyncError(:final error) => [
@@ -148,7 +155,7 @@ class _Figures extends StatelessWidget {
         Text(staffRoleName(l10n, person.role)),
         Text(
           l10n.leaveLeft(balance.left, balance.allowed),
-          style: TextStyle(color: balance.left < 0 ? AppColors.danger : AppColors.ink, fontWeight: FontWeight.w600),
+          style: TextStyle(color: balance.left < 0 ? AppColors.attention : AppColors.ink, fontWeight: FontWeight.w600),
         ),
         if (_whyThatMany(l10n, balance) case final why?) Text(why),
         if (taken.isNotEmpty) Text(l10n.leaveTaken(taken.join(' · '))),
@@ -209,13 +216,16 @@ class _SetLeaveSheetState extends ConsumerState<_SetLeaveSheet> {
     }
   }
 
-  Widget _number(String key, TextEditingController controller, String label, String help) => TextField(
-    key: Key(key),
-    controller: controller,
-    enabled: !_saving,
-    keyboardType: TextInputType.number,
-    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
-    decoration: InputDecoration(labelText: label, helperText: help, helperMaxLines: 3),
+  Widget _number(String key, TextEditingController controller, String label, String help) => FieldLabel(
+    label,
+    child: TextField(
+      key: Key(key),
+      controller: controller,
+      enabled: !_saving,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+      decoration: InputDecoration(helperText: help, helperMaxLines: 3),
+    ),
   );
 
   @override

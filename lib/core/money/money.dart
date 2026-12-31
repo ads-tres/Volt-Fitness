@@ -18,14 +18,20 @@ final class Money {
   /// "1500.00", as the API takes amounts.
   String get asSent => '${amountMinor ~/ 100}.${(amountMinor % 100).toString().padLeft(2, '0')}';
 
-  /// "1,500.00 ETB", or "1,500.00 ብር" in Amharic.
-  String format(String languageCode) {
+  /// "1,500 ETB", or "1,500 ብር" in Amharic, with the santim only when there
+  /// are some: "1,500.50 ETB".
+  String format(String languageCode) => '${number(languageCode)} ${unit(languageCode)}';
+
+  /// "1,500" or "1,500.50", for showing the unit apart.
+  String number(String languageCode) {
     final minor = amountMinor.abs();
     final whole = NumberFormat.decimalPattern(languageCode).format(minor ~/ 100);
-    final cents = (minor % 100).toString().padLeft(2, '0');
-    final unit = currency == 'ETB' && languageCode == 'am' ? 'ብር' : currency;
-    return '${amountMinor < 0 ? '-' : ''}$whole.$cents $unit';
+    final cents = minor % 100;
+    return '${amountMinor < 0 ? '-' : ''}$whole${cents == 0 ? '' : '.${cents.toString().padLeft(2, '0')}'}';
   }
+
+  /// "ETB", or "ብር" in Amharic.
+  String unit(String languageCode) => currency == 'ETB' && languageCode == 'am' ? 'ብር' : currency;
 
   @override
   bool operator ==(Object other) => other is Money && other.amountMinor == amountMinor && other.currency == currency;

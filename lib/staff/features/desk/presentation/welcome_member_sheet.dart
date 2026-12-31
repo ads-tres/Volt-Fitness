@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -9,6 +10,7 @@ import '../../../../core/photos/photo_picker.dart';
 import '../../plans/presentation/sell_plan_sheet.dart';
 import '../data/member_photo_repository.dart';
 import '../data/member_search.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 enum _NextStep { photo, plan, done }
 
@@ -20,11 +22,8 @@ Future<void> welcomeNewMember(BuildContext context, DeskMember member, {required
   var hasPhoto = false;
   while (true) {
     if (!context.mounted) return;
-    final step = await showModalBottomSheet<_NextStep>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
+    final step = await showAppSheet<_NextStep>(
+      context,
       builder: (context) => _WelcomeSheet(member: member, hasPhoto: hasPhoto),
     );
     if (!context.mounted) return;
@@ -62,44 +61,32 @@ class _WelcomeSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.celebration_rounded),
-                const SizedBox(width: 10),
-                Expanded(child: Text(l10n.newMemberAdded(member.name), style: textTheme.titleLarge)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(l10n.welcomeBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-            const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(hasPhoto ? Icons.check_circle_rounded : Icons.photo_camera_rounded),
-              title: Text(hasPhoto ? l10n.welcomePhotoTaken : l10n.photoTake),
-              subtitle: hasPhoto ? null : Text(l10n.welcomePhotoHelp),
-              enabled: !hasPhoto,
-              onTap: () => Navigator.of(context).pop(_NextStep.photo),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.autorenew_rounded),
-              title: Text(l10n.deskSellPlan),
-              subtitle: Text(l10n.welcomePlanHelp),
-              onTap: () => Navigator.of(context).pop(_NextStep.plan),
-            ),
-            const SizedBox(height: 8),
-            TextButton(onPressed: () => Navigator.of(context).pop(_NextStep.done), child: Text(l10n.welcomeLater)),
-          ],
+    return SheetFrame(
+      title: l10n.newMemberAdded(member.name),
+      body: l10n.welcomeBody,
+      children: [
+        TileLine(
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(hasPhoto ? VoltIcons.checkCircle : VoltIcons.camera),
+            title: Text(hasPhoto ? l10n.welcomePhotoTaken : l10n.photoTake),
+            subtitle: hasPhoto ? null : Text(l10n.welcomePhotoHelp),
+            enabled: !hasPhoto,
+            onTap: () => Navigator.of(context).pop(_NextStep.photo),
+          ),
         ),
-      ),
+        TileLine(
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(VoltIcons.renew),
+            title: Text(l10n.deskSellPlan),
+            subtitle: Text(l10n.welcomePlanHelp),
+            onTap: () => Navigator.of(context).pop(_NextStep.plan),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextButton(onPressed: () => Navigator.of(context).pop(_NextStep.done), child: Text(l10n.welcomeLater)),
+      ],
     );
   }
 }

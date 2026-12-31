@@ -5,7 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/end_row.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
@@ -15,6 +19,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
 import '../../../core/desk_settings.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../data/desk_shop_repository.dart';
@@ -43,9 +48,9 @@ class ShopPage extends StatelessWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.shopTitle),
-          bottom: TabBar(
+        appBar: PageBar(
+          title: l10n.shopTitle,
+          bottom: PageTabs(
             tabs: [
               Tab(text: l10n.shopSales),
               Tab(text: l10n.shopStock),
@@ -81,17 +86,16 @@ class _SalesState extends ConsumerState<_Sales> {
       onRefresh: notifier.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
           if (ref.watch(deskRolesProvider).maySell && ref.watch(deskPackageProvider).starts(DeskFeature.shop)) ...[
-            FilledButton.icon(
+            PrimaryButton(
               key: const Key('sell-products'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              label: l10n.shopSell,
+              icon: VoltIcons.bag,
               onPressed: () => unawaited(sellProducts(context)),
-              icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-              label: Text(l10n.shopSell),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
           ],
           Wrap(
             spacing: 8,
@@ -111,26 +115,40 @@ class _SalesState extends ConsumerState<_Sales> {
             ],
           ),
           const SizedBox(height: 8),
-          if (sales.items.isEmpty && !sales.isLoading && sales.failure == null)
-            Text(l10n.shopSalesNone, style: textTheme.bodyMedium),
+          if (sales.items.isEmpty && !sales.isLoading && sales.failure == null) EmptyNote(l10n.shopSalesNone),
           for (final sale in sales.items)
-            ListTile(
+            LineRow(
               key: Key('sale-${sale.id}'),
-              contentPadding: EdgeInsets.zero,
+              padding: const EdgeInsets.symmetric(vertical: 13),
               onTap: () => unawaited(context.push(StaffRoutes.shopSale(sale.id))),
-              title: Text(saleItems(sale)),
-              subtitle: Text(
-                [
-                  '${sale.number} · ${sale.buyer?.name ?? l10n.shopWalkIn} · ${dates.date(sale.soldOn)}',
-                  '${sale.branchName} · ${saleHowPaid(l10n, sale)}',
-                  if (sale.isVoided) l10n.cashVoided(sale.voidReason ?? ''),
-                ].join('\n'),
-              ),
-              trailing: Text(
-                sale.total.format(languageCode),
-                style: textTheme.titleSmall?.copyWith(
-                  color: sale.isVoided ? AppColors.textSecondary : null,
-                  decoration: sale.isVoided ? TextDecoration.lineThrough : null,
+              child: EndRow(
+                start: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(sale.buyer?.name ?? l10n.shopWalkIn, style: textTheme.titleSmall),
+                    Text(saleItems(sale), style: textTheme.bodySmall),
+                    Text(
+                      '${sale.number} · ${sale.branchName} · ${saleHowPaid(l10n, sale)}',
+                      style: textTheme.bodySmall,
+                    ),
+                    if (sale.isVoided) StatusText.attention(l10n.cashVoided(sale.voidReason ?? '')),
+                  ],
+                ),
+                end: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      sale.total.format(languageCode),
+                      textAlign: TextAlign.end,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: sale.isVoided ? AppColors.textSecondary : null,
+                        decoration: sale.isVoided ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                    Text(dates.date(sale.soldOn), textAlign: TextAlign.end, style: textTheme.bodySmall),
+                  ],
                 ),
               ),
             ),
@@ -178,9 +196,9 @@ class _StockState extends ConsumerState<_Stock> {
       onRefresh: () => ref.refresh(deskStockProvider.future).then((_) {}, onError: (_) {}),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: switch (stock) {
-          AsyncData(value: []) => [Text(l10n.shopNoProducts, style: Theme.of(context).textTheme.bodyMedium)],
+          AsyncData(value: []) => [EmptyNote(l10n.shopNoProducts)],
           AsyncData(:final value) => _products(context, value),
           AsyncError(:final error) => [
             LoadFailedCard(
@@ -209,12 +227,12 @@ class _StockState extends ConsumerState<_Stock> {
     ];
     return [
       if (roles.maySell && branch != null && ref.watch(deskPackageProvider).starts(DeskFeature.shop)) ...[
-        OutlinedButton.icon(
+        PrimaryButton(
           key: const Key('receive-delivery'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          label: l10n.shopReceive,
+          icon: VoltIcons.truck,
+          tone: ButtonTone.quiet,
           onPressed: () => _receive(branch, products),
-          icon: const Icon(Icons.local_shipping_outlined, size: 18),
-          label: Text(l10n.shopReceive),
         ),
         const SizedBox(height: 12),
       ],
@@ -227,35 +245,43 @@ class _StockState extends ConsumerState<_Stock> {
           onSelected: (on) => setState(() => _onlyLow = on),
         ),
       ),
-      if (shown.isEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(l10n.shopNothingLow, style: textTheme.bodyMedium),
-        ),
+      if (shown.isEmpty) EmptyNote(l10n.shopNothingLow),
       for (final product in shown)
-        ListTile(
+        LineRow(
           key: Key('stock-${product.id}'),
-          contentPadding: EdgeInsets.zero,
-          title: Text('${product.name} · ${product.price.format(languageCode)}'),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          child: Row(
             children: [
-              for (final at in product.branches) Text('${at.name}: ${l10n.shopLeft(at.inStock)}'),
-              if (product.isRunningLow)
-                Text(
-                  l10n.shopRunningLow,
-                  style: textTheme.bodyMedium?.copyWith(color: AppColors.danger, fontWeight: FontWeight.w600),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(product.name, style: textTheme.titleSmall),
+                    Text(product.price.format(languageCode), style: textTheme.bodySmall),
+                    for (final at in product.branches)
+                      Text(
+                        product.branches.length == 1
+                            ? l10n.shopLeft(at.inStock)
+                            : '${at.name}: ${l10n.shopLeft(at.inStock)}',
+                        style: textTheme.bodyMedium,
+                      ),
+                    if (product.isRunningLow) StatusText.attention(l10n.shopRunningLow),
+                  ],
                 ),
+              ),
+              // Owners and managers count, as they void.
+              if (roles.mayCancel && branch != null) ...[
+                const SizedBox(width: 12),
+                PrimaryButton(
+                  key: Key('count-stock-${product.id}'),
+                  label: l10n.shopCount,
+                  tone: ButtonTone.quiet,
+                  compact: true,
+                  onPressed: () => _count(branch, product),
+                ),
+              ],
             ],
           ),
-          // Owners and managers count, as they void.
-          trailing: roles.mayCancel && branch != null
-              ? TextButton(
-                  key: Key('count-stock-${product.id}'),
-                  onPressed: () => _count(branch, product),
-                  child: Text(l10n.shopCount),
-                )
-              : null,
         ),
     ];
   }

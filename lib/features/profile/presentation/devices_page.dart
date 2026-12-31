@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
 import '../../../core/design/widgets/controls.dart';
 import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
@@ -24,39 +24,24 @@ class DevicesPage extends ConsumerWidget {
     final l10n = context.l10n;
     final devices = ref.watch(devicesProvider);
 
-    return SoftBackground(
+    return AppPage(
       child: SafeArea(
         bottom: false,
         child: RefreshIndicator(
           onRefresh: () => ref.refresh(devicesProvider.future),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
             children: [
-              ScreenHeader(
-                leading: HeaderButton(
-                  tooltip: l10n.back,
-                  onPressed: () => context.pop(),
-                  child: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-                ),
-                title: l10n.devices,
-              ),
-              const SizedBox(height: 24),
+              ScreenHeader(onBack: () => context.pop(), title: l10n.devices),
+              const SizedBox(height: 12),
               switch (devices) {
-                AsyncData(:final value) => Column(
-                  children: [
-                    for (final device in value)
-                      Padding(padding: const EdgeInsets.only(bottom: 12), child: _DeviceCard(device: device)),
-                  ],
-                ),
+                AsyncData(:final value) => Column(children: [for (final device in value) _DeviceCard(device: device)]),
                 AsyncError(:final error) => LoadFailedCard(
                   failure: error is Failure ? error : const UnexpectedFailure(),
                   onRetry: () => ref.invalidate(devicesProvider),
                 ),
-                _ => const Padding(
-                  padding: EdgeInsets.all(48),
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
-                ),
+                _ => const LoadingNote(),
               },
             ],
           ),
@@ -78,42 +63,35 @@ class _DeviceCard extends ConsumerWidget {
     final dates = ref.watch(dateTextProvider);
     final lastSeen = device.lastSeenAt;
 
-    return AppCard(
-      padding: const EdgeInsets.all(14),
+    return LineRow(
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: const Color(0xFFF2EEE8), borderRadius: BorderRadius.circular(AppRadii.tile)),
-            child: Icon(
-              device.isStaffApp ? Icons.badge_outlined : Icons.phone_android_rounded,
-              color: AppColors.ink,
-            ),
-          ),
+          IconCircle(icon: device.isStaffApp ? VoltIcons.badge : VoltIcons.phone),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(device.name, style: textTheme.titleMedium),
+                Text(device.name, style: textTheme.titleSmall),
                 const SizedBox(height: 2),
                 Text(
                   [
                     if (device.isCurrent) l10n.thisPhone,
                     if (device.isStaffApp) l10n.deviceStaffApp,
-                    if (!device.isCurrent && lastSeen != null) l10n.lastActive(dates.date(LocalDate.of(lastSeen.toLocal()))),
+                    if (!device.isCurrent && lastSeen != null)
+                      l10n.lastActive(dates.date(LocalDate.of(lastSeen.toLocal()))),
                   ].join(' · '),
-                  style: textTheme.bodySmall?.copyWith(color: device.isCurrent ? context.brand.primary : null),
+                  style: textTheme.bodySmall?.copyWith(color: device.isCurrent ? AppColors.success : null),
                 ),
               ],
             ),
           ),
           if (!device.isCurrent)
-            TextButton(
+            PrimaryButton(
+              label: l10n.signOut,
+              tone: ButtonTone.quiet,
+              compact: true,
               onPressed: () => _confirmSignOut(context, ref),
-              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-              child: Text(l10n.signOut),
             ),
         ],
       ),
@@ -125,19 +103,15 @@ class _DeviceCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
         title: Text(l10n.signOutDeviceTitle(device.name)),
         content: Text(l10n.signOutDeviceBody),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            style: TextButton.styleFrom(foregroundColor: AppColors.ink),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.cancel)),
+          PrimaryButton(
+            label: l10n.signOut,
+            tone: ButtonTone.second,
+            compact: true,
             onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: Text(l10n.signOut),
           ),
         ],
       ),

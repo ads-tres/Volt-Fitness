@@ -9,8 +9,8 @@ void main() {
     expect(const Money(150050, 'ETB').format('en'), '1,500.50 ETB');
     expect(const Money(150050, 'ETB').format('am'), '1,500.50 ብር');
     expect(const Money(5, 'ETB').format('en'), '0.05 ETB');
-    expect(const Money(140000000, 'ETB').format('en'), '1,400,000.00 ETB');
-    expect(const Money(-2500, 'ETB').format('en'), '-25.00 ETB');
+    expect(const Money(140000000, 'ETB').format('en'), '1,400,000 ETB');
+    expect(const Money(-2500, 'ETB').format('en'), '-25 ETB');
     expect(const Money(1999, 'USD').format('am'), '19.99 USD');
   });
 

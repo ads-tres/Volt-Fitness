@@ -1,9 +1,14 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_mobile/staff/fake_front_desk.dart';
 import 'package:gym_mobile/staff/features/scan/domain/desk_check_in.dart';
 import 'package:gym_mobile/staff/features/scan/presentation/scan_page.dart';
 
 import '../support/desk_driver.dart';
+import '../support/test_doubles.dart';
 
 void main() {
   const code = 'GQ1:01K7Z3M6Q8V2N4R5T9W1X0Y2AB:59275728:4F1A2B3C4D5E6F70';
@@ -42,9 +47,26 @@ void main() {
     camera.show('GQ1:OWES000000000000000000000:1:00');
     await tester.pumpAndSettle();
     expect(find.text('Let in'), findsOneWidget);
-    expect(find.text('Owes 1,000.00 ETB'), findsOneWidget);
+    expect(find.text('Owes 1,000 ETB'), findsOneWidget);
     await tester.tap(find.byKey(const Key('check-in-result')));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the clock in the top bar isn\'t asked for again after a check-in', (tester) async {
+    final camera = FakeCamera();
+    final server = _Listened(FakeFrontDesk(latency: Duration.zero, now: () => testNow));
+    await startDesk(tester, camera: camera, backend: server);
+    await openScanner(tester);
+    int clockCalls() => server.asked.where((path) => path.endsWith('/clock-in')).length;
+    final before = clockCalls();
+    expect(before, isPositive);
+
+    camera.show(code);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('check-in-result')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('clock')), findsOneWidget);
+    expect(clockCalls(), before);
   });
 
   testWidgets('other QR codes are ignored, and a code still in view isn\'t sent twice', (tester) async {
@@ -90,4 +112,21 @@ void main() {
     expect(checkIn.owes, isTrue);
     expect(checkIn.checkedInAt, DateTime.utc(2026, 10, 14, 3, 5));
   });
+}
+
+/// [_server], with the paths it was asked for.
+class _Listened implements HttpClientAdapter {
+  _Listened(this._server);
+
+  final HttpClientAdapter _server;
+  final asked = <String>[];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) {
+    asked.add(options.path);
+    return _server.fetch(options, requestStream, cancelFuture);
+  }
+
+  @override
+  void close({bool force = false}) => _server.close(force: force);
 }

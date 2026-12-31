@@ -72,3 +72,7 @@ flutter:
           weight: 600
         - asset: assets/fonts/NotoSansEthiopic-Bold.ttf
           weight: 700
+    # The app's own icons, drawn by tool/volt_icons.py.
+    - family: VoltIcons
+      fonts:
+        - asset: assets/fonts/VoltIcons.ttf

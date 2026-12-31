@@ -67,7 +67,7 @@ void main() {
   /// Opens a message in the inbox, and what it is about.
   Future<void> openMessage(WidgetTester tester, String title, String button) async {
     await tap(tester, key('messages'));
-    await tester.scrollUntilVisible(find.text(title), 200, scrollable: find.byType(Scrollable).first);
+    await bringIntoView(tester, find.text(title));
     await tester.ensureVisible(find.text(title));
     await tester.pumpAndSettle();
     await tap(tester, find.text(title));
@@ -95,22 +95,22 @@ void main() {
     expect(find.text('Paid on Oct 1, 2026 · Bank transfer · FT26274ASD'), findsOneWidget);
     await tap(tester, keyLike('payslip-').first);
     expect(find.text('September 2026'), findsOneWidget);
-    expect(line(tester, 'line-salary'), ['Salary', '9,000.00 ETB']);
-    expect(line(tester, 'line-income_tax'), ['Income tax', '-1,400.00 ETB', 'On 9,000.00 ETB']);
-    expect(line(tester, 'line-pension'), ['Pension', '-630.00 ETB', '7% of 9,000.00 ETB']);
-    expect(line(tester, 'net'), ['Paid', '6,970.00 ETB']);
-    expect(find.text('The gym adds 990.00 ETB to your pension.'), findsOneWidget);
+    expect(line(tester, 'line-salary'), ['Salary', '9,000 ETB']);
+    expect(line(tester, 'line-income_tax'), ['Income tax', '-1,400 ETB', 'On 9,000 ETB']);
+    expect(line(tester, 'line-pension'), ['Pension', '-630 ETB', '7% of 9,000 ETB']);
+    expect(line(tester, 'net'), ['Paid', '6,970 ETB']);
+    expect(find.text('The gym adds 990 ETB to your pension.'), findsOneWidget);
     expect(find.textContaining('a month'), findsOneWidget);
   });
 
   testWidgets('My pay says what is left of an advance, and names an allowance', (tester) async {
     await openDeskAt(tester, phone: receptionist);
     await choose(tester, 'My pay');
-    expect(find.text('You have 2,000.00 ETB of an advance left to give back.'), findsOneWidget);
+    expect(find.text('You have 2,000 ETB of an advance left to give back.'), findsOneWidget);
     expect(keyLike('payslip-'), findsOneWidget, reason: 'September waits, and shows once it is paid');
     await seekAndTap(tester, keyLike('payslip-'));
-    expect(line(tester, 'line-allowance'), ['Transport', '600.00 ETB', '600.00 ETB untaxed']);
-    expect(line(tester, 'line-repeating_deduction'), ['Uniform', '-200.00 ETB']);
+    expect(line(tester, 'line-allowance'), ['Transport', '600 ETB', '600 ETB untaxed']);
+    expect(line(tester, 'line-repeating_deduction'), ['Uniform', '-200 ETB']);
   });
 
   testWidgets('a bank account is entered with its number typed twice, and waits', (tester) async {
@@ -189,7 +189,7 @@ void main() {
   testWidgets('an owner confirms an account after seeing the one it replaces', (tester) async {
     await openDeskAt(tester);
     await choose(tester, 'Staff pay');
-    expect(inside('open-accounts', find.text('1 bank account to confirm')), findsOneWidget);
+    expect(find.text('1 bank account to confirm'), findsOneWidget);
     await tap(tester, key('open-accounts'));
     expect(inside('account-4', find.text('5012345678011')), findsOneWidget);
     expect(inside('account-4', find.text('01320567890100')), findsOneWidget);
@@ -220,7 +220,7 @@ void main() {
     await openDeskAt(tester);
     await choose(tester, 'Staff pay');
     expect(find.text('October 2026'), findsOneWidget);
-    expect(tester.widget<IconButton>(key('month-after')).onPressed, isNull, reason: 'November hasn\'t started');
+    expect(canTap(tester, 'month-after'), isFalse, reason: 'November hasn\'t started');
     await seek(tester, key('pay-6'));
     expect(inside('pay-6', find.text('Over a third off')), findsOneWidget);
 
@@ -228,12 +228,12 @@ void main() {
     expect(amountOf(tester, 'totals', 'People'), '4');
     expect(amountOf(tester, 'totals', 'Approved'), '2 of 4');
     expect(amountOf(tester, 'totals', 'Paid'), '1 of 4');
-    expect(amountOf(tester, 'totals', 'Income tax'), '1,400.00 ETB');
-    expect(amountOf(tester, 'totals', 'To pay'), '28,070.00 ETB');
+    expect(amountOf(tester, 'totals', 'Income tax'), '1,400 ETB');
+    expect(amountOf(tester, 'totals', 'To pay'), '28,070 ETB');
     await seek(tester, key('pay-4'));
     expect(inside('pay-4', find.text('Waiting for approval')), findsOneWidget);
     expect(inside('pay-4', find.text('1 to decide')), findsOneWidget);
-    expect(inside('pay-4', find.text('6,600.00 ETB')), findsOneWidget);
+    expect(inside('pay-4', find.text('6,600 ETB')), findsOneWidget);
     await seek(tester, key('not-set'));
     expect(find.text('Demo Owner, Sara Alemu'), findsOneWidget);
 
@@ -251,20 +251,20 @@ void main() {
   testWidgets('someone\'s month shows what counts and what is only suggested, and is approved', (tester) async {
     await openDeskAt(tester);
     await openPayOf(tester, 4);
-    expect(find.text('Trainer · 5,000.00 ETB a month'), findsOneWidget);
+    expect(find.text('Trainer · 5,000 ETB a month'), findsOneWidget);
     expect(find.textContaining('Sent by Demo Accountant'), findsOneWidget);
     expect(find.text("1 suggestion isn't decided yet, so it doesn't count."), findsOneWidget);
-    expect(line(tester, 'line-sessions'), ['Training sessions', '1,600.00 ETB', '8 sessions']);
+    expect(line(tester, 'line-sessions'), ['Training sessions', '1,600 ETB', '8 sessions']);
     await seek(tester, key('suggested-late'));
-    expect(line(tester, 'suggested-missed'), ['Missed shifts', '-250.00 ETB', '1 shift, 8 h']);
-    expect(line(tester, 'suggested-late'), ['Late or gone early', '-50.00 ETB', '1 time, 20 min', 'Left out']);
+    expect(line(tester, 'suggested-missed'), ['Missed shifts', '-250 ETB', '1 shift, 8 h']);
+    expect(line(tester, 'suggested-late'), ['Late or gone early', '-50 ETB', '1 time, 20 min', 'Left out']);
     expect(key('mark-paid'), findsNothing);
 
     await seekAndTap(tester, key('approve-pay'));
     expect(find.text('Approve the pay of Dawit Tesfaye for September 2026'), findsOneWidget);
     expect(find.textContaining('This fixes the amounts, and they can be paid.'), findsOneWidget);
     await tapInView(tester, key('save-approval'));
-    expect(find.text('Approved: 6,600.00 ETB for Dawit Tesfaye.'), findsOneWidget);
+    expect(find.text('Approved: 6,600 ETB for Dawit Tesfaye.'), findsOneWidget);
     expect(find.textContaining('Approved by Demo Owner'), findsOneWidget);
     expect(key('approve-pay'), findsNothing);
     expect(keyLike('suggested-'), findsNothing);
@@ -275,7 +275,7 @@ void main() {
     await openDeskAt(tester);
     await choose(tester, 'Staff pay');
     await seekAndTap(tester, key('pay-6'));
-    expect(line(tester, 'line-deduction'), ['Broken mirror', '-2,500.00 ETB']);
+    expect(line(tester, 'line-deduction'), ['Broken mirror', '-2,500 ETB']);
     await seekAndTap(tester, key('approve-pay'));
     expect(find.textContaining("This month isn't over."), findsOneWidget);
     expect(isReady(tester, 'approval'), isFalse);
@@ -321,7 +321,7 @@ void main() {
     await seekAndTap(tester, key('pay-6'));
     expect(line(tester, 'line-carried'), [
       'Changes to the month before',
-      '200.00 ETB',
+      '200 ETB',
       'August 2026: missed shifts −8 h',
     ]);
     await seekAndTap(tester, key('mark-paid'));
@@ -335,7 +335,7 @@ void main() {
     await tap(tester, find.text('12'));
     await tap(tester, find.text('OK'));
     await tapInView(tester, key('save-paid'));
-    expect(find.text('Marked paid: 7,200.00 ETB to Liya Mekonnen.'), findsOneWidget);
+    expect(find.text('Marked paid: 7,200 ETB to Liya Mekonnen.'), findsOneWidget);
     expect(find.text('Paid on Oct 12, 2026 · Bank transfer · FT26287LIY'), findsOneWidget);
     expect(key('mark-paid'), findsNothing);
   });
@@ -375,7 +375,7 @@ void main() {
   testWidgets('being paid opens the payslip', (tester) async {
     await openDeskAt(tester, phone: receptionist);
     await openMessage(tester, 'Your pay for August 2026', 'Open the payslip');
-    expect(line(tester, 'net'), ['Paid', '8,400.00 ETB']);
+    expect(line(tester, 'net'), ['Paid', '8,400 ETB']);
   });
 
   testWidgets('a refused account opens My pay', (tester) async {

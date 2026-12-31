@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
 import '../../../../core/design/widgets/agreed_parts_list.dart';
 import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/end_row.dart';
 import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
@@ -24,6 +27,7 @@ import '../../desk/data/new_member_repository.dart';
 import '../data/agreements_repository.dart';
 import '../data/desk_payments_repository.dart';
 import 'agree_parts_sheet.dart';
+import '../../../../core/design/widgets/sheet.dart';
 
 /// Who is paying: enough to find their memberships and to name them.
 typedef PayingMember = ({int id, String name, String phone});
@@ -42,12 +46,8 @@ Future<void> showTakePaymentSheet(
   String? note,
 }) {
   ScaffoldMessenger.of(context).removeCurrentSnackBar();
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.card))),
+  return showAppSheet<void>(
+    context,
     builder: (context) => TakePaymentSheet(member: member, onPaid: onPaid, payFor: payFor, note: note),
   );
 }
@@ -170,7 +170,8 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
       setState(() {
         _busy = false;
         _fieldErrors = failure.fieldErrors;
-        _error = general?.value.firstOrNull ??
+        _error =
+            general?.value.firstOrNull ??
             (failure.fieldErrors.keys.any(shownByField.contains) ? null : failureMessage(l10n, failure));
       });
     } on Failure catch (failure) {
@@ -188,7 +189,11 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     final amount = _typedAmount;
     final due = _due!;
     if (amount == null) {
-      setState(() => _fieldErrors = {'amount': [l10n.payAmountInvalid]});
+      setState(
+        () => _fieldErrors = {
+          'amount': [l10n.payAmountInvalid],
+        },
+      );
       return;
     }
     unawaited(
@@ -211,7 +216,11 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     final amount = _typedAmount;
     final due = _due!;
     if (amount == null) {
-      setState(() => _fieldErrors = {'amount': [l10n.payAmountInvalid]});
+      setState(
+        () => _fieldErrors = {
+          'amount': [l10n.payAmountInvalid],
+        },
+      );
       return;
     }
     final texted = l10n.payLinkTexted(EthiopianPhone.format(widget.member.phone));
@@ -295,103 +304,90 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
     if (_loadFailure case final failure?) {
       body = [LoadFailedCard(failure: failure, onRetry: _load)];
     } else if (owing == null) {
-      body = [
-        const Padding(
-          padding: EdgeInsets.all(24),
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.ink)),
-        ),
-      ];
+      body = [const LoadingNote()];
     } else if (owing.isEmpty || due == null) {
       body = [Text(l10n.payNothingDue(widget.member.name), style: textTheme.bodyMedium)];
     } else {
       final amount = _typedAmount;
       final left = amount == null ? null : due.balanceDue.amountMinor - amount.amountMinor;
       body = [
-        if (owing.length > 1) ...[
-          Text(l10n.payWhat, style: textTheme.titleSmall),
-          const SizedBox(height: 8),
-        ],
+        if (owing.length > 1) ...[Text(l10n.payWhat, style: textTheme.labelLarge)],
         // The one thing due is shown too: what it is for matters now that it
         // can be an invoice.
         for (final each in owing)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _DueRow(
-              key: Key('due-${each.kind.name}-${each.id}'),
-              due: each,
-              selected: owing.length > 1 ? each == due : null,
-              onTap: _busy || owing.length == 1 ? null : () => setState(() => _choose(each)),
-            ),
+          _DueRow(
+            key: Key('due-${each.kind.name}-${each.id}'),
+            due: each,
+            selected: owing.length > 1 ? each == due : null,
+            onTap: _busy || owing.length == 1 ? null : () => setState(() => _choose(each)),
           ),
         if (due.kind != DueKind.invoice)
-          _Parts(
-            due: due,
-            onAgree: _busy ? null : () => _agreeParts(due),
-            onEnd: _busy ? null : () => _endParts(due),
-          ),
+          _Parts(due: due, onAgree: _busy ? null : () => _agreeParts(due), onEnd: _busy ? null : () => _endParts(due)),
         const SizedBox(height: 8),
-        TextField(
-          key: const Key('pay-amount'),
-          controller: _amount,
-          enabled: !_busy,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
-          onChanged: (_) => setState(() => _fieldErrors = const {}),
-          decoration: InputDecoration(
-            labelText: l10n.payAmountLabel,
-            suffixText: due.balanceDue.currency,
-            helperText: l10n.payAmountHelp(due.balanceDue.format(languageCode)),
-            errorText: _fieldErrors['amount']?.firstOrNull,
+        FieldLabel(
+          l10n.payAmountLabel,
+          child: TextField(
+            key: const Key('pay-amount'),
+            controller: _amount,
+            enabled: !_busy,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
+            onChanged: (_) => setState(() => _fieldErrors = const {}),
+            decoration: InputDecoration(
+              suffixText: due.balanceDue.unit(languageCode),
+              helperText: l10n.payAmountHelp(due.balanceDue.format(languageCode)),
+              errorText: _fieldErrors['amount']?.firstOrNull,
+            ),
           ),
         ),
         const SizedBox(height: 16),
-        Text(l10n.payMethod, style: textTheme.titleSmall),
+        Text(l10n.payMethod, style: textTheme.labelLarge),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final method in DeskPaymentMethod.values)
-              ChoiceChip(
-                label: Text(_methodName(method)),
-                selected: _method == method,
-                onSelected: _busy
-                    ? null
-                    : (_) => setState(() {
-                        _method = method;
-                        _fieldErrors = const {};
-                      }),
-              ),
-          ],
+        PillChoice<DeskPaymentMethod>(
+          options: [for (final method in DeskPaymentMethod.values) (method, _methodName(method))],
+          selected: _method,
+          onSelected: _busy
+              ? null
+              : (method) => setState(() {
+                  _method = method;
+                  _fieldErrors = const {};
+                }),
         ),
         if (_method.hasReference) ...[
           const SizedBox(height: 16),
-          TextField(
-            key: const Key('pay-reference'),
-            controller: _reference,
-            enabled: !_busy,
-            maxLength: 100,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(
-              labelText: l10n.payReference,
-              helperText: l10n.payReferenceHelp,
-              counterText: '',
-              prefixIcon: const Icon(Icons.tag_rounded),
-              errorText: _fieldErrors['reference']?.firstOrNull,
+          FieldLabel(
+            l10n.payReference,
+            child: TextField(
+              key: const Key('pay-reference'),
+              controller: _reference,
+              enabled: !_busy,
+              maxLength: 100,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                helperText: l10n.payReferenceHelp,
+                counterText: '',
+                prefixIcon: const Icon(VoltIcons.number),
+                errorText: _fieldErrors['reference']?.firstOrNull,
+              ),
             ),
           ),
         ],
         if (_mayBackdate) ...[
           const SizedBox(height: 8),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event_rounded),
-            title: Text(l10n.payPaidOn),
-            subtitle: _fieldErrors['paid_on'] == null
-                ? null
-                : Text(_fieldErrors['paid_on']!.first, style: textTheme.bodySmall?.copyWith(color: AppColors.danger)),
-            trailing: Text(_paidOn == null ? l10n.payToday : dates.date(_paidOn!), style: textTheme.titleSmall),
-            onTap: _busy ? null : _pickDay,
+          TileLine(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(VoltIcons.calendar),
+              title: Text(l10n.payPaidOn),
+              subtitle: _fieldErrors['paid_on'] == null
+                  ? null
+                  : Text(
+                      _fieldErrors['paid_on']!.first,
+                      style: textTheme.bodySmall?.copyWith(color: AppColors.attention),
+                    ),
+              trailing: Text(_paidOn == null ? l10n.payToday : dates.date(_paidOn!), style: textTheme.titleSmall),
+              onTap: _busy ? null : _pickDay,
+            ),
           ),
         ],
         const SizedBox(height: 12),
@@ -407,10 +403,7 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
                   ),
             style: textTheme.titleSmall,
           ),
-        if (_error case final error?) ...[
-          const SizedBox(height: 12),
-          Text(error, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-        ],
+        if (_error case final error?) ...[const SizedBox(height: 12), FormMessage(error)],
         const SizedBox(height: 20),
         PrimaryButton(label: l10n.payRecord, isLoading: _busy, onPressed: _busy ? null : _record),
         const SizedBox(height: 8),
@@ -418,47 +411,32 @@ class _TakePaymentSheetState extends ConsumerState<TakePaymentSheet> {
           Text(l10n.payLinkOpen, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
         // A link already sent can be texted again while online payments finish.
         if (due.openLinkId != null || ref.watch(deskPackageProvider).starts(DeskFeature.onlinePayments))
-          TextButton.icon(
+          PrimaryButton(
+            label: due.openLinkId == null ? l10n.payTextLink : l10n.payTextAgain,
+            icon: VoltIcons.message,
+            tone: ButtonTone.quiet,
             onPressed: _busy ? null : _textLink,
-            icon: const Icon(Icons.sms_rounded),
-            label: Text(due.openLinkId == null ? l10n.payTextLink : l10n.payTextAgain),
           ),
       ];
     }
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SheetFrame(
+      title: l10n.payTitle(widget.member.name),
+      body: l10n.payBody,
+      children: [
+        if (_note case final note?) ...[
+          const SizedBox(height: 12),
+          Row(
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.payments_rounded),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(l10n.payTitle(widget.member.name), style: textTheme.titleLarge)),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(l10n.payBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-              if (_note case final note?) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    const Icon(Icons.check_circle_rounded, size: 20, color: Color(0xFF12805C)),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(note, style: textTheme.titleSmall)),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 20),
-              ...body,
+              const Icon(VoltIcons.checkCircle, size: 20, color: AppColors.success),
+              const SizedBox(width: 8),
+              Expanded(child: Text(note, style: textTheme.titleSmall)),
             ],
           ),
-        ),
-      ),
+        ],
+        const SizedBox(height: 20),
+        ...body,
+      ],
     );
   }
 }
@@ -490,10 +468,7 @@ class _Parts extends ConsumerWidget {
           const SizedBox(height: 8),
           if (due.agreement case final agreement?)
             Text(
-              [
-                l10n.deskPartsAgreedBy(agreement.agreedBy, dates.date(agreement.agreedOn)),
-                ?agreement.note,
-              ].join('\n'),
+              [l10n.deskPartsAgreedBy(agreement.agreedBy, dates.date(agreement.agreedOn)), ?agreement.note].join('\n'),
               style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
             ),
           if (leftToOwners) Text(l10n.deskPartsLateOwners, style: textTheme.bodySmall),
@@ -502,18 +477,21 @@ class _Parts extends ConsumerWidget {
           spacing: 8,
           children: [
             if (roles.maySell && !leftToOwners)
-              TextButton.icon(
+              PrimaryButton(
                 key: const Key('agree-parts'),
+                label: parts == null ? l10n.deskAgreeParts : l10n.deskChangeParts,
+                icon: VoltIcons.calendar,
+                tone: ButtonTone.quiet,
+                compact: true,
                 onPressed: onAgree,
-                icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                label: Text(parts == null ? l10n.deskAgreeParts : l10n.deskChangeParts),
               ),
             if (parts != null && roles.mayCancel)
-              TextButton(
+              PrimaryButton(
                 key: const Key('end-parts'),
-                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                label: l10n.deskEndParts,
+                tone: ButtonTone.quiet,
+                compact: true,
                 onPressed: onEnd,
-                child: Text(l10n.deskEndParts),
               ),
           ],
         ),
@@ -536,54 +514,37 @@ class _DueRow extends ConsumerWidget {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final dates = ref.watch(dateTextProvider);
-    final chosen = selected ?? false;
     final when = switch (due) {
       DueItem(kind: DueKind.invoice, :final dueOn?) => l10n.dueOn(dates.date(dueOn)),
       DueItem(kind: DueKind.invoice) => l10n.deskInvoiceNoDueDate,
       DueItem(:final startsOn?, :final endsOn?) => '${dates.date(startsOn)} – ${dates.date(endsOn)}',
       _ => null,
     };
-    return Material(
-      color: chosen ? AppColors.canvasTop : AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        side: BorderSide(color: chosen ? AppColors.ink : AppColors.line, width: chosen ? 2 : 1),
-      ),
-      child: InkWell(
+    final name = due.kind == DueKind.invoice ? l10n.invoiceTitle(due.name) : due.name;
+    final about = when == null ? null : [if (due.overdue) l10n.invoiceOverdue, when].join(' · ');
+    final owed = Text(due.balanceDue.format(ref.watch(languageCodeProvider)), style: textTheme.titleSmall);
+    if (selected case final chosen?) {
+      return ChoiceRow(
+        title: name,
+        subtitle: about,
+        subtitleColor: due.overdue ? AppColors.attention : null,
+        selected: chosen,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              if (selected != null) ...[
-                Icon(
-                  chosen ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                  color: chosen ? AppColors.ink : AppColors.textSecondary,
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      due.kind == DueKind.invoice ? l10n.invoiceTitle(due.name) : due.name,
-                      style: textTheme.titleSmall,
-                    ),
-                    if (when != null)
-                      Text(
-                        [if (due.overdue) l10n.invoiceOverdue, when].join(' · '),
-                        style: textTheme.bodySmall?.copyWith(color: due.overdue ? AppColors.danger : null),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(due.balanceDue.format(ref.watch(languageCodeProvider)), style: textTheme.titleSmall),
-            ],
-          ),
+        trailing: owed,
+      );
+    }
+    return LineRow(
+      child: EndRow(
+        start: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(name, style: textTheme.titleSmall),
+            if (about != null)
+              Text(about, style: textTheme.bodySmall?.copyWith(color: due.overdue ? AppColors.attention : null)),
+          ],
         ),
+        end: owed,
       ),
     );
   }

@@ -7,6 +7,8 @@ import '../../localization/locale_controller.dart';
 import '../../money/agreed_parts.dart';
 import '../../time/date_text.dart';
 import '../tokens.dart';
+import '../volt_icons.dart';
+import 'surfaces.dart';
 
 String partStatusName(AppLocalizations l10n, PartStatus status) => switch (status) {
   PartStatus.paid => l10n.partPaid,
@@ -34,27 +36,32 @@ class AgreedPartsList extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l10n.partsTitle, style: textTheme.titleSmall),
-        for (final part in agreed.parts)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
+        const SizedBox(height: 6),
+        for (final (index, part) in agreed.parts.indexed)
+          LineRow(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            lineAbove: index == 0,
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  part.status == PartStatus.paid ? Icons.check_circle_rounded : Icons.radio_button_off_rounded,
-                  size: 18,
-                  color: part.status == PartStatus.late ? AppColors.danger : AppColors.textSecondary,
-                ),
-                const SizedBox(width: 8),
+                switch (part.status) {
+                  PartStatus.paid => const IconCircle.success(size: 30),
+                  PartStatus.late => const IconCircle.attention(icon: VoltIcons.alert, size: 30),
+                  _ => const IconCircle(icon: VoltIcons.clock, size: 30, color: AppColors.textSecondary),
+                },
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(dates.date(part.dueOn), style: textTheme.bodyMedium),
+                      Text(dates.date(part.dueOn), style: textTheme.labelLarge),
                       Text(
                         partStatusName(l10n, part.status),
                         style: textTheme.bodySmall?.copyWith(
-                          color: part.status == PartStatus.late ? AppColors.danger : AppColors.textSecondary,
+                          color: switch (part.status) {
+                            PartStatus.late => AppColors.attention,
+                            PartStatus.paid => AppColors.success,
+                            _ => null,
+                          },
                         ),
                       ),
                     ],
@@ -64,7 +71,7 @@ class AgreedPartsList extends ConsumerWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(part.amount.format(languageCode), style: textTheme.bodyMedium),
+                    Text(part.amount.format(languageCode), style: textTheme.labelLarge),
                     // Paid some of, but not all.
                     if (part.owed.amountMinor > 0 && part.owed != part.amount)
                       Text(l10n.partLeft(part.owed.format(languageCode)), style: textTheme.bodySmall),

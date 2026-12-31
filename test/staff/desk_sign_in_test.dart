@@ -79,7 +79,7 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     // The menu is longer than the screen with everything on it.
-    await tester.ensureVisible(find.text('Sign out'));
+    await bringIntoView(tester, find.text('Sign out'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();

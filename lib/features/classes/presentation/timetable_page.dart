@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
-import '../../../core/design/brand.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
 import '../../../core/design/widgets/controls.dart';
+import '../../../core/design/widgets/day_strip.dart';
+import '../../../core/design/widgets/dial.dart';
+import '../../../core/design/widgets/end_row.dart';
 import '../../../core/design/widgets/feedback.dart';
 import '../../../core/design/widgets/surfaces.dart';
 import '../../../core/errors/failure.dart';
@@ -17,6 +21,7 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/money/money.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
+import '../../../core/time/local_date.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../home/data/dashboard_repository.dart';
 import '../../payments/data/billing_repository.dart';
@@ -24,18 +29,25 @@ import '../data/classes_repository.dart';
 import '../domain/classes.dart';
 import 'classes_section.dart';
 
-/// The gym's classes for the next two weeks, day by day: places left, the
-/// member's own place, and the way to book one, join the waiting list or
-/// give a place up.
-class TimetablePage extends ConsumerWidget {
+/// The gym's classes for the next two weeks, a day at a time: places left as
+/// a dial, the member's own place, and the way to book one, join the waiting
+/// list or give a place up.
+class TimetablePage extends ConsumerStatefulWidget {
   const TimetablePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TimetablePage> createState() => _TimetablePageState();
+}
+
+class _TimetablePageState extends ConsumerState<TimetablePage> {
+  LocalDate? _day;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final timetable = ref.watch(timetableProvider);
 
-    return SoftBackground(
+    return AppPage(
       child: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -46,44 +58,24 @@ class TimetablePage extends ConsumerWidget {
           child: ListView(
             key: const Key('timetable'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
             children: [
               ScreenHeader(
-                leading: HeaderButton(
-                  tooltip: l10n.back,
-                  // Opened from a notification there may be nothing to go back to.
-                  onPressed: () => context.canPop() ? context.pop() : context.go(AppRoutes.membership),
-                  child: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-                ),
+                // Opened from a notification there may be nothing to go back to.
+                onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.membership),
                 title: l10n.classesTitle,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
               ...switch (timetable) {
-                AsyncData(:final value) when value.isEmpty => [
-                  const SizedBox(height: 16),
-                  AppCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      l10n.classesNone,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-                    ),
-                  ),
-                ],
-                AsyncData(:final value) => _byDay(ref.watch(dateTextProvider), value),
+                AsyncData(:final value) when value.isEmpty => [EmptyNote(l10n.classesNone)],
+                AsyncData(:final value) => _days(value),
                 AsyncError(:final error) => [
-                  const SizedBox(height: 16),
                   LoadFailedCard(
                     failure: error is Failure ? error : const UnexpectedFailure(),
                     onRetry: () => ref.invalidate(timetableProvider),
                   ),
                 ],
-                _ => [
-                  const Padding(
-                    padding: EdgeInsets.all(48),
-                    child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
-                  ),
-                ],
+                _ => [const LoadingNote()],
               },
             ],
           ),
@@ -92,20 +84,28 @@ class TimetablePage extends ConsumerWidget {
     );
   }
 
-  /// A header for each day, then its classes, soonest first.
-  static List<Widget> _byDay(DateText dates, List<GroupClass> classes) {
+  /// The days there are classes on, from today, with the first one with
+  /// classes chosen, and that day's classes.
+  List<Widget> _days(List<GroupClass> classes) {
     final sorted = [...classes]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final today = ref.watch(todayProvider);
+    final first = sorted.first.startsAt.date.compareTo(today) < 0 ? sorted.first.startsAt.date : today;
+    final count = max(7, first.daysUntil(sorted.last.startsAt.date) + 1);
+    final day = _day ?? sorted.first.startsAt.date;
+    final onDay = [
+      for (final groupClass in sorted)
+        if (groupClass.startsAt.date == day) groupClass,
+    ];
     return [
-      for (final (index, groupClass) in sorted.indexed) ...[
-        if (index == 0 || sorted[index - 1].startsAt.date != groupClass.startsAt.date) ...[
-          const SizedBox(height: 16),
-          SectionHeader(dates.weekdayDate(groupClass.startsAt.date)),
-        ],
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: ClassCard(key: Key('class-${groupClass.id}'), groupClass: groupClass),
-        ),
-      ],
+      DayStrip(
+        days: [for (var i = 0; i < count; i++) first.addDays(i)],
+        selected: day,
+        isQuiet: (day) => !sorted.any((groupClass) => groupClass.startsAt.date == day),
+        onSelected: (day) => setState(() => _day = day),
+      ),
+      const SizedBox(height: 8),
+      if (onDay.isEmpty) EmptyNote(context.l10n.classesNoneOnDay),
+      for (final groupClass in onDay) ClassCard(key: Key('class-${groupClass.id}'), groupClass: groupClass),
     ];
   }
 }
@@ -235,7 +235,6 @@ class _ClassCardState extends ConsumerState<ClassCard> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    final brand = context.brand;
     final dates = ref.watch(dateTextProvider);
     final groupClass = widget.groupClass;
     final place = groupClass.myPlace;
@@ -246,125 +245,147 @@ class _ClassCardState extends ConsumerState<ClassCard> {
         : ref.watch(classBookingsProvider).value?.where((booking) => booking.id == place.bookingId).firstOrNull;
     final canCancel = booking != null && (booking.canCancel || booking.cancelFeeNow != null);
     final terms = switch (_terms(l10n, dates, booking)) {
-      final text? => Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(
-          text,
-          key: const Key('cancel-terms'),
-          style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-        ),
-      ),
+      final text? => Text(text, key: const Key('cancel-terms'), style: textTheme.bodySmall),
       null => null,
     };
     final booked = place?.status == ClassBookingStatus.booked;
+    final about = [
+      ?groupClass.trainer,
+      ?groupClass.room,
+      if (groupClass.branchName.isNotEmpty) groupClass.branchName,
+    ].join(' · ');
 
-    return AppCard(
-      padding: const EdgeInsets.all(14),
+    return LineRow(
+      padding: const EdgeInsets.symmetric(vertical: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Text(groupClass.name, style: textTheme.titleSmall)),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  switch (groupClass) {
-                    GroupClass(isFull: false, :final placesLeft) => l10n.classPlacesLeft(placesLeft),
-                    GroupClass(waiting: 0) => l10n.classFull,
-                    GroupClass(:final waiting) => '${l10n.classFull} · ${l10n.classWaitingCount(waiting)}',
-                  },
-                  textAlign: TextAlign.end,
-                  style: textTheme.labelLarge?.copyWith(
-                    color: groupClass.isFull ? AppColors.danger : AppColors.textSecondary,
+              Dial(
+                size: 58,
+                total: groupClass.capacity,
+                left: groupClass.placesLeft,
+                child: ExcludeSemantics(
+                  child: DialNumber(
+                    '${groupClass.placesLeft}',
+                    size: 18,
+                    color: groupClass.isFull ? AppColors.textSecondary : null,
                   ),
                 ),
               ),
-            ],
-          ),
-          Text(
-            '${dates.time(groupClass.startsAt.wallClock)} · ${l10n.trainingMinutes(groupClass.minutes)}',
-            style: textTheme.bodyMedium,
-          ),
-          Text(
-            [
-              if (groupClass.trainer case final trainer?) l10n.trainingWith(trainer),
-              if (groupClass.branchName.isNotEmpty) groupClass.branchName,
-              ?groupClass.room,
-            ].join(' · '),
-            style: textTheme.bodySmall,
-          ),
-          if (groupClass.description case final description?) ...[
-            const SizedBox(height: 4),
-            Text(
-              description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
-            ),
-          ],
-          if (place != null) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(
-                  booked ? Icons.check_circle_rounded : Icons.hourglass_top_rounded,
-                  size: 18,
-                  color: booked ? brand.primary : AppColors.ink,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    [
-                      placeStatusLabel(l10n, place.status),
-                      if (place.bookedWith.passName case final pass?) l10n.classUsesPass(pass),
-                    ].join(' · '),
-                    style: textTheme.labelLarge?.copyWith(
-                      color: booked ? brand.primary : AppColors.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            ?terms,
-            if (canCancel)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: _busy
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                      )
-                    : TextButton(
-                        onPressed: () => unawaited(_cancel(place, booking.cancelFeeNow)),
-                        child: Text(booked ? l10n.classGiveUp : l10n.classLeaveWaitlist),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    EndRow(
+                      start: Text(groupClass.name, style: textTheme.titleMedium),
+                      end: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: StatusText(
+                          switch (groupClass) {
+                            GroupClass(isFull: false, :final placesLeft) => l10n.classPlacesLeft(placesLeft),
+                            GroupClass(waiting: 0) => l10n.classFull,
+                            GroupClass(:final waiting) => l10n.fromTogether(
+                              l10n.classFull,
+                              l10n.classWaitingCount(waiting),
+                            ),
+                          },
+                          color: groupClass.isFull ? AppColors.attention : AppColors.textSecondary,
+                          textAlign: TextAlign.end,
+                        ),
                       ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${dates.time(groupClass.startsAt.wallClock)} · ${l10n.trainingMinutes(groupClass.minutes)}',
+                      style: textTheme.bodyMedium,
+                    ),
+                    if (about.isNotEmpty) ...[const SizedBox(height: 2), Text(about, style: textTheme.bodySmall)],
+                  ],
+                ),
               ),
-          ] else if (groupClass.canBook) ...[
-            if (groupClass.booksWith?.passName case final pass?) ...[
-              const SizedBox(height: 6),
-              Text(l10n.classUsesPass(pass), style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
             ],
+          ),
+          if (groupClass.description case final description?)
+            Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
+          if (place != null) ...[
+            _MyPlaceBar(
+              label: placeStatusLabel(l10n, place.status),
+              booked: booked,
+              action: !canCancel
+                  ? null
+                  : _busy
+                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : TextButton(
+                      onPressed: () => unawaited(_cancel(place, booking.cancelFeeNow)),
+                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+                      child: Text(booked ? l10n.classGiveUpShort : l10n.classLeaveShort),
+                    ),
+            ),
+            if (place.bookedWith.passName case final pass?) Text(l10n.classUsesPass(pass), style: textTheme.bodySmall),
             ?terms,
-            const SizedBox(height: 12),
+          ] else if (groupClass.canBook) ...[
             PrimaryButton(
               label: groupClass.isFull ? l10n.classJoinWaitlist : l10n.classBook,
+              tone: groupClass.isFull ? ButtonTone.quiet : ButtonTone.second,
+              compact: true,
               isLoading: _busy,
               onPressed: _busy ? null : () => unawaited(_book()),
             ),
+            if (groupClass.booksWith?.passName case final pass?)
+              Text(l10n.classUsesPass(pass), style: textTheme.bodySmall),
+            ?terms,
           ] else if (groupClass.whyNot case final reason?) ...[
-            const SizedBox(height: 8),
-            Text(reason, style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+            Text(reason, style: textTheme.bodySmall),
             // A class the plan doesn't include can still be booked with a pass.
             if (ref.watch(classPassShopProvider).value case ClassPassShop(canBuy: true, :final types)
                 when types.isNotEmpty)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(onPressed: () => context.go(AppRoutes.buyClassPass), child: Text(l10n.classPassBuy)),
+              PrimaryButton(
+                label: l10n.classPassBuy,
+                tone: ButtonTone.quiet,
+                compact: true,
+                onPressed: () => context.go(AppRoutes.buyClassPass),
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "You're booked" on soft green, or on grey while waiting, with the way to
+/// give it up at the end.
+class _MyPlaceBar extends StatelessWidget {
+  const _MyPlaceBar({required this.label, required this.booked, required this.action});
+
+  final String label;
+  final bool booked;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = booked ? AppColors.onSuccessTint : AppColors.ink;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 46),
+      padding: const EdgeInsetsDirectional.only(start: 16, end: 10),
+      decoration: BoxDecoration(
+        color: booked ? AppColors.successTint : AppColors.press,
+        borderRadius: BorderRadius.circular(23),
+      ),
+      child: Row(
+        children: [
+          Icon(booked ? VoltIcons.check : VoltIcons.waiting, size: 17, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: color)),
+            ),
+          ),
+          if (action case final action?) ...[const SizedBox(width: 8), action],
         ],
       ),
     );

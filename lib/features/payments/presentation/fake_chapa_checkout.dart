@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/brand.dart';
-import '../../../core/design/tokens.dart';
+import '../../../core/design/volt_icons.dart';
 import '../../../core/design/widgets/controls.dart';
-import '../../../core/design/widgets/surfaces.dart';
+import '../../../core/design/widgets/feedback.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/network/api_client.dart';
@@ -46,61 +46,26 @@ class _FakeChapaCheckoutState extends ConsumerState<FakeChapaCheckout> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final brand = context.brand;
+    final amount = widget.attempt.amount;
+    final languageCode = ref.watch(languageCodeProvider);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(color: const Color(0xFFFFF4D6), borderRadius: BorderRadius.circular(AppRadii.tile)),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              'Test checkout: the fake backend stands in for Chapa. No money moves.',
-              style: textTheme.bodySmall?.copyWith(color: const Color(0xFF7A5B00)),
-            ),
-          ),
+        const NoticeBlock(
+          icon: VoltIcons.info,
+          title: 'Test checkout: the fake backend stands in for Chapa. No money moves.',
         ),
-        const SizedBox(height: 16),
-        AppCard(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(brand.name, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: 4),
-              Text(
-                widget.attempt.amount.format(ref.watch(languageCodeProvider)),
-                style: textTheme.headlineMedium?.copyWith(fontSize: 30),
-              ),
-              const Divider(height: 28, color: AppColors.line),
-              for (final method in _methods)
-                InkWell(
-                  borderRadius: BorderRadius.circular(AppRadii.tile),
-                  onTap: () => setState(() => _method = method),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _method == method ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                          color: _method == method ? brand.primary : AppColors.textTertiary,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(method, style: textTheme.titleSmall),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        const SizedBox(height: 22),
+        Text(brand.name, style: textTheme.bodySmall),
+        const SizedBox(height: 4),
+        BigAmount(number: amount.number(languageCode), unit: amount.unit(languageCode)),
+        const SizedBox(height: 14),
+        for (final method in _methods)
+          ChoiceRow(title: method, selected: _method == method, onTap: () => setState(() => _method = method)),
         const SizedBox(height: 20),
         PrimaryButton(label: 'Pay with $_method', isLoading: _paying, onPressed: () => unawaited(_pay())),
         const SizedBox(height: 8),
-        TextButton(
-          onPressed: widget.onCancel,
-          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-          child: const Text('Cancel payment'),
-        ),
+        PrimaryButton(label: 'Cancel payment', tone: ButtonTone.quiet, onPressed: widget.onCancel),
       ],
     );
   }

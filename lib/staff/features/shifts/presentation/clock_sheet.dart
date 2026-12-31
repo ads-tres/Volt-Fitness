@@ -2,13 +2,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../core/desk_session.dart';
 import '../../../core/form_sheet.dart';
-import '../../scan/presentation/check_in_result.dart';
 import '../data/shifts_repository.dart';
 import '../domain/shifts.dart';
 import 'shift_text.dart';
@@ -154,24 +157,26 @@ class _ClockSheetState extends ConsumerState<_ClockSheet> {
           ),
           const SizedBox(height: 16),
         ],
-        TextField(
-          key: const Key('clock-code'),
-          controller: _code,
-          enabled: !_isSaving,
-          autofocus: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-          onSubmitted: (_) {
-            if (maySave && !_isSaving) save();
-          },
-          decoration: InputDecoration(
-            labelText: l10n.clockCode,
-            helperText: branch == null ? l10n.clockCodeHint : l10n.clockCodeHintAt(branch.name),
-            helperMaxLines: 3,
-            errorText: refused,
-            errorMaxLines: 4,
+        FieldLabel(
+          l10n.clockCode,
+          child: TextField(
+            key: const Key('clock-code'),
+            controller: _code,
+            enabled: !_isSaving,
+            autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+            onSubmitted: (_) {
+              if (maySave && !_isSaving) save();
+            },
+            decoration: InputDecoration(
+              helperText: branch == null ? l10n.clockCodeHint : l10n.clockCodeHintAt(branch.name),
+              helperMaxLines: 3,
+              errorText: refused,
+              errorMaxLines: 4,
+            ),
           ),
         ),
       ],
@@ -189,16 +194,20 @@ class ClockButton extends ConsumerWidget {
     final status = ref.watch(clockStatusProvider).value;
     if (status == null || !status.canClock) return const SizedBox.shrink();
     final l10n = context.l10n;
-    return IconButton(
-      key: const Key('clock'),
-      tooltip: switch (status.clockedIn) {
-        final time? => l10n.clockOutSince(ref.watch(dateTextProvider).time(time.inAt)),
-        null => l10n.clockIn,
-      },
-      onPressed: () => askToClock(context),
-      icon: status.isIn
-          ? const Icon(Icons.watch_later_rounded, color: CheckInResultView.letInColor)
-          : const Icon(Icons.more_time_rounded),
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 10),
+      child: RoundButton(
+        key: const Key('clock'),
+        icon: VoltIcons.clock,
+        iconSize: 21,
+        // Green while they are in.
+        color: status.isIn ? AppColors.success : null,
+        tooltip: switch (status.clockedIn) {
+          final time? => l10n.clockOutSince(ref.watch(dateTextProvider).time(time.inAt)),
+          null => l10n.clockIn,
+        },
+        onPressed: () => askToClock(context),
+      ),
     );
   }
 }

@@ -5,10 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/tokens.dart';
+import '../../../../core/design/volt_icons.dart';
+import '../../../../core/design/widgets/controls.dart';
+import '../../../../core/design/widgets/end_row.dart';
+import '../../../../core/design/widgets/feedback.dart';
+import '../../../../core/design/widgets/surfaces.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../core/cancel_with_reason.dart';
+import '../../../core/page_bar.dart';
 import '../../../core/paged_list.dart';
 import '../data/drawer_repository.dart';
 import '../domain/drawer.dart';
@@ -46,63 +52,73 @@ class CashSpentPage extends ConsumerWidget {
     final expenses = ref.watch(cashExpensesProvider);
     final notifier = ref.read(cashExpensesProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.cashSpent)),
+      appBar: PageBar(title: l10n.cashSpent),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             if (expenses.items.isEmpty && !expenses.isLoading && expenses.failure == null)
-              Text(l10n.cashSpentNone, style: textTheme.bodyMedium),
+              EmptyNote(l10n.cashSpentNone),
             for (final expense in expenses.items)
-              Column(
+              LineRow(
                 key: Key('expense-${expense.id}'),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(expense.category),
-                    subtitle: Text(
-                      [
-                        [dates.date(expense.paidOn), ?expense.branchName, ?expense.recordedBy].join(' · '),
-                        if (expense.fromDrawer) l10n.cashFromDrawer,
-                        if (expense.payee case final payee?) l10n.cashPaidTo(payee),
-                        ?expense.note,
-                        if (expense.voided) l10n.cashVoided(expense.voidReason ?? ''),
-                      ].join('\n'),
-                    ),
-                    trailing: Text(
-                      expense.amount.format(languageCode),
-                      style: textTheme.titleSmall?.copyWith(
-                        color: expense.voided ? AppColors.textSecondary : null,
-                        decoration: expense.voided ? TextDecoration.lineThrough : null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    EndRow(
+                      start: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(expense.category, style: textTheme.titleSmall),
+                          for (final line in [
+                            [dates.date(expense.paidOn), ?expense.branchName, ?expense.recordedBy].join(' · '),
+                            if (expense.fromDrawer) l10n.cashFromDrawer,
+                            if (expense.payee case final payee?) l10n.cashPaidTo(payee),
+                            ?expense.note,
+                          ])
+                            Text(line, style: textTheme.bodySmall),
+                          if (expense.voided) StatusText.attention(l10n.cashVoided(expense.voidReason ?? '')),
+                        ],
+                      ),
+                      end: Text(
+                        expense.amount.format(languageCode),
+                        textAlign: TextAlign.end,
+                        style: textTheme.titleSmall?.copyWith(
+                          color: expense.voided ? AppColors.textSecondary : null,
+                          decoration: expense.voided ? TextDecoration.lineThrough : null,
+                        ),
                       ),
                     ),
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      if (expense.receiptUrl case final receipt?)
-                        TextButton.icon(
-                          key: Key('receipt-${expense.id}'),
-                          onPressed: () =>
-                              unawaited(launchUrl(Uri.parse(receipt), mode: LaunchMode.externalApplication)),
-                          icon: const Icon(Icons.receipt_long_rounded, size: 18),
-                          label: Text(l10n.cashViewReceipt),
-                        ),
-                      if (!expense.voided && !expense.isStaffPay)
-                        TextButton.icon(
-                          key: Key('void-${expense.id}'),
-                          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                          onPressed: () => _void(context, ref, expense),
-                          icon: const Icon(Icons.block_rounded, size: 18),
-                          label: Text(l10n.cashVoid),
-                        ),
+                    if (expense.receiptUrl != null || (!expense.voided && !expense.isStaffPay)) ...[
+                      const SizedBox(height: 12),
+                      PairGrid(
+                        children: [
+                          if (expense.receiptUrl case final receipt?)
+                            PrimaryButton(
+                              key: Key('receipt-${expense.id}'),
+                              label: l10n.cashViewReceipt,
+                              icon: VoltIcons.receipt,
+                              tone: ButtonTone.quiet,
+                              compact: true,
+                              onPressed: () =>
+                                  unawaited(launchUrl(Uri.parse(receipt), mode: LaunchMode.externalApplication)),
+                            ),
+                          if (!expense.voided && !expense.isStaffPay)
+                            PrimaryButton(
+                              key: Key('void-${expense.id}'),
+                              label: l10n.cashVoid,
+                              tone: ButtonTone.quiet,
+                              compact: true,
+                              onPressed: () => _void(context, ref, expense),
+                            ),
+                        ],
+                      ),
                     ],
-                  ),
-                  const Divider(height: 16, color: AppColors.line),
-                ],
+                  ],
+                ),
               ),
             ...pagedFooter(context, expenses, notifier.loadMore, notifier.refresh),
           ],

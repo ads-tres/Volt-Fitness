@@ -22,7 +22,7 @@ String leaveDaysText(DateText dates, LocalDate startsOn, LocalDate endsOn) =>
 (String, Color) leaveStatusText(AppLocalizations l10n, LeaveStatus status) => switch (status) {
   LeaveStatus.waiting => (l10n.requestWaiting, offlineColor),
   LeaveStatus.approved => (l10n.requestApproved, CheckInResultView.letInColor),
-  LeaveStatus.refused => (l10n.requestRefused, AppColors.danger),
+  LeaveStatus.refused => (l10n.requestRefused, AppColors.attention),
   LeaveStatus.withdrawn => (l10n.requestTakenBack, AppColors.textSecondary),
   LeaveStatus.unknown => (l10n.statusUnknown, AppColors.textSecondary),
 };
@@ -51,8 +51,8 @@ List<(String, bool)> leaveMeaningLines(AppLocalizations l10n, DateText dates, Le
   SwapStatus.asked => (l10n.swapAsked, offlineColor),
   SwapStatus.accepted => (l10n.swapAccepted, offlineColor),
   SwapStatus.approved => (l10n.requestApproved, CheckInResultView.letInColor),
-  SwapStatus.declined => (l10n.swapDeclined, AppColors.danger),
-  SwapStatus.refused => (l10n.requestRefused, AppColors.danger),
+  SwapStatus.declined => (l10n.swapDeclined, AppColors.attention),
+  SwapStatus.refused => (l10n.requestRefused, AppColors.attention),
   SwapStatus.withdrawn => (l10n.requestTakenBack, AppColors.textSecondary),
   SwapStatus.lapsed => (l10n.swapLapsed, AppColors.textSecondary),
   SwapStatus.unknown => (l10n.statusUnknown, AppColors.textSecondary),

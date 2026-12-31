@@ -30,7 +30,7 @@ void main() {
     await search(tester, '0944 556 677');
     expect(find.text('No member of this gym matches.'), findsOneWidget);
 
-    await tester.tap(find.text('Not a member yet? Add them.'));
+    await tester.tap(find.byKey(const Key('add-member')));
     await tester.pumpAndSettle();
     expect(find.text('New member'), findsOneWidget);
     expect(find.text('Their home branch will be Main Branch. A plan and payment come next.'), findsOneWidget);
@@ -42,12 +42,12 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('new-member-name')), 'Selam Tesfaye');
     await tester.tap(find.text('Female'));
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Add member'));
+    await tapVisible(tester, inSheet(find.text('Add member')));
 
     expect(find.text('Selam Tesfaye is a member now.'), findsOneWidget);
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ListTile, 'Selam Tesfaye'), findsOneWidget);
+    expect(rowOf('Selam Tesfaye'), findsOneWidget);
   });
 
   testWidgets('a taken phone offers to find the member, and a contact needs both halves', (tester) async {
@@ -60,7 +60,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('new-member-phone')), '0911 234 567');
     await tester.enterText(find.byKey(const Key('new-member-contact-name')), 'Almaz');
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Add member'));
+    await tapVisible(tester, inSheet(find.text('Add member')));
     expect(find.text('The phone has already been taken.'), findsOneWidget);
     expect(
       find.text('The emergency contact phone field is required when emergency contact name is present.'),
@@ -69,7 +69,7 @@ void main() {
 
     await tapVisible(tester, find.text('Find them instead'));
     expect(find.text('New member'), findsNothing);
-    expect(find.widgetWithText(ListTile, 'Abebe Kebede'), findsOneWidget);
+    expect(rowOf('Abebe Kebede'), findsOneWidget);
   });
 
   testWidgets('an accountant can\'t add members, sell plans or renew', (tester) async {
@@ -79,7 +79,6 @@ void main() {
 
     expect(find.text('No member of this gym matches.'), findsOneWidget);
     expect(find.byKey(const Key('add-member')), findsNothing);
-    expect(find.text('Not a member yet? Add them.'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'tig');
     await tester.pump(const Duration(milliseconds: 400));
@@ -100,7 +99,7 @@ void main() {
     await tester.tap(find.byKey(const Key('add-member')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('new-member-name')), 'Selam Tesfaye');
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Add member'));
+    await tapVisible(tester, inSheet(find.text('Add member')));
 
     await tester.tap(find.text('Take a photo'));
     await tester.pumpAndSettle();
@@ -110,9 +109,9 @@ void main() {
     expect(find.text('A plan for Selam Tesfaye'), findsOneWidget);
     await tapVisible(tester, find.text('Sell plan'));
     await tapVisible(tester, find.text('Record payment'));
-    expect(find.text('Receipt 100 · 1,500.00 ETB'), findsOneWidget);
+    expect(find.text('Receipt 100 · 1,500 ETB'), findsOneWidget);
 
-    final selam = find.ancestor(of: find.text('Selam Tesfaye'), matching: find.byType(ListTile));
+    final selam = rowOf('Selam Tesfaye');
     expect(find.descendant(of: selam, matching: find.byKey(const Key('member-photo'))), findsOneWidget);
     await tester.tap(find.descendant(of: selam, matching: find.text('Check in')));
     await tester.pumpAndSettle();
@@ -128,7 +127,7 @@ void main() {
     await tester.tap(find.byKey(const Key('add-member')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('new-member-name')), 'Selam Tesfaye');
-    await tapVisible(tester, find.widgetWithText(FilledButton, 'Add member'));
+    await tapVisible(tester, inSheet(find.text('Add member')));
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
 

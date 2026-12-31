@@ -14,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'test_doubles.dart';
 
+export 'finders.dart';
+
 /// The front desk app on a 360×780 phone, signed out, talking to its fake,
 /// or to [backend] when a test needs answers the fake doesn't give.
 Future<void> startDesk(
@@ -24,6 +26,9 @@ Future<void> startDesk(
   String? language,
   double textScale = 1,
 }) async {
+  // A tap that misses would leave the rest of a test looking at the wrong
+  // screen.
+  WidgetController.hitTestWarningShouldBeFatal = true;
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -79,24 +84,5 @@ final class FakeCamera implements CodeCamera {
 Future<void> openScanner(WidgetTester tester) async {
   await signInAtDesk(tester);
   await tester.tap(find.text('Main Branch'));
-  await tester.pumpAndSettle();
-}
-
-/// Scrolls until [finder] is built and in the middle of the screen.
-Future<void> bringIntoView(WidgetTester tester, Finder finder) async {
-  if (finder.evaluate().isEmpty) {
-    // Not a row of tabs or days above the list.
-    final list = find.byWidgetPredicate(
-      (widget) => widget is Scrollable && axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
-    );
-    await tester.scrollUntilVisible(finder, 200, scrollable: list.first);
-  }
-  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
-  await tester.pumpAndSettle();
-}
-
-Future<void> tapInView(WidgetTester tester, Finder finder) async {
-  await bringIntoView(tester, finder);
-  await tester.tap(finder);
   await tester.pumpAndSettle();
 }
