@@ -20,6 +20,7 @@ Profile profileFromApi({required Map<String, dynamic> user, required List<Map<St
         id: gym.field<String>('slug'),
         name: gym.field<String>('name'),
         role: 'member',
+        features: _features(gym.optional<List<dynamic>>('features')),
         paused: gym.optional<bool>('paused') ?? false,
         closed: gym.optional<bool>('closed') ?? false,
       ),
@@ -51,7 +52,7 @@ Map<String, Object?> profileToJson(Profile profile) => {
           'accent_color': _hex(organization.branding.accentColor),
           'contact_phone': organization.branding.contactPhone,
         },
-        'features': organization.features.toList(),
+        _featuresKey: organization.features?.toList(),
         'paused': organization.paused,
         'closed': organization.closed,
       },
@@ -76,14 +77,17 @@ Organization _organization(Map<String, dynamic> json) {
       accentColor: _color(branding.optional<String>('accent_color')),
       contactPhone: branding.optional<String>('contact_phone'),
     ),
-    features: {
-      for (final feature in json.optional<List<dynamic>>('features') ?? const <dynamic>[])
-        if (feature is String) feature,
-    },
+    features: _features(json.optional<List<dynamic>>(_featuresKey)),
     paused: json.optional<bool>('paused') ?? false,
     closed: json.optional<bool>('closed') ?? false,
   );
 }
+
+/// Where the cached profile keeps a gym's features. Older versions of the app
+/// always kept an empty `features`, which would hide everything.
+const _featuresKey = 'shown_features';
+
+Set<String>? _features(List<dynamic>? names) => names?.whereType<String>().toSet();
 
 /// `#RRGGBB` to an opaque colour; anything else counts as unset.
 Color? _color(String? hex) {

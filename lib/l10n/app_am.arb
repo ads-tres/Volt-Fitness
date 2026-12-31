@@ -259,7 +259,7 @@
   "deskReasonMembershipFrozen": "አባልነቱ ዛሬ ታግዷል",
   "deskReasonBranchNotAllowed": "አባልነቱ በዚህ ቅርንጫፍ አይሰራም",
   "deskReasonVisitsUsedUp": "የጥቅሉ ጉብኝቶች በሙሉ ተጠቅመዋል ወይም ለተያዙ የቡድን ስልጠናዎች ተይዘዋል",
-  "deskReasonAlreadyCheckedIn": "ከ5 ደቂቃ በፊት ገብቷል",
+  "deskReasonAlreadyCheckedIn": "ከጥቂት ጊዜ በፊት ገብቷል",
   "deskReasonOther": "አልገባም",
   "deskTabScan": "ቃኝ",
   "deskTabDesk": "ዴስክ",
@@ -565,7 +565,7 @@
   "myDataReady": "መረጃዎ ለማስቀመጥ ወይም ለማጋራት ዝግጁ ነው።",
   "gymClosedStaff": "ይህ ጂም ከመድረኩ ወጥቷል። ባለቤቶቹ መረጃውን ከሰራተኞች ፓነል ማውረድ ይችላሉ። አሁን የሚደረጉ ስካኖች አይቀመጡም።",
   "numbersInsideNow": "አሁን ውስጥ ያሉ",
-  "numbersInsideNowHint": "ባለፉት 90 ደቂቃዎች የገቡ",
+  "numbersInsideNowHint": "ባለፉት {minutes} ደቂቃዎች የገቡ",
   "numbersAbout": "ወደ {count} ገደማ",
   "deskTopicTurnedAway": "በበሩ የተመለሱ አባላት",
   "memberData": "የአባሉ መረጃ",
@@ -1156,5 +1156,13 @@
   "deskProgressGoalHelp": "ለአንድ ልኬት ከመጨረሻው ዋጋው የሚጀምር ዒላማ፣ ከፈለጉ በአንድ ቀን። ልኬት ሲደርስበት አባሉ ይነገራቸዋል።",
   "deskProgressStopHelp": "ግቡ ከእንግዲህ አይከታተልም። በአባሉ ታሪክ ውስጥ ይቀራል።",
   "deskProgressByMember": "በአባሉ የተመዘገበ",
-  "deskProgressGoalByMember": "በአባሉ የተቀመጠ"
+  "deskProgressGoalByMember": "በአባሉ የተቀመጠ",
+  "payAtDesk": "እባክዎ በመስተንግዶ ይክፈሉ።",
+  "referShareCodeText": "በ{gym} ስፖርት እሰራለሁ። እርስዎም ይቀላቀሉ፤ ይህን የግብዣ ኮዴን በመስተንግዶ ይናገሩ፦ {code}",
+  "referShareCodeTextOff": "በ{gym} ስፖርት እሰራለሁ። እርስዎም ይቀላቀሉና በአባልነት ላይ {discount} ቅናሽ ያግኙ፤ ይህን የግብዣ ኮዴን በመስተንግዶ ይናገሩ፦ {code}",
+  "referHowCode": "ጓደኛዎ ሲመዘገብ ይህን ኮድ በመስተንግዶ እንዲናገር ያድርጉ።",
+  "referShareCode": "ኮድዎን ያጋሩ",
+  "numbersInsideNowLately": "ከጥቂት ጊዜ በፊት የገቡ",
+  "deskTimeOffAsk": "ጂሙ ፈረቃ ስለሚጠቀም እረፍት ከባለቤቱ ወይም ከስራ አስኪያጁ ይጠይቁ።",
+  "deskFewerFeaturesDemo": "ጥቂት ክፍሎች ብቻ (ሙከራ)"
 }

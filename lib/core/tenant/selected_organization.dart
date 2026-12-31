@@ -12,3 +12,8 @@ final selectedOrganizationProvider = Provider<Organization?>(
     SignedOut() => null,
   },
 );
+
+/// Whether the selected gym has something of the feature to show.
+final gymShowsProvider = Provider.family<bool, GymFeature>(
+  (ref, feature) => ref.watch(selectedOrganizationProvider)?.shows(feature) ?? true,
+);

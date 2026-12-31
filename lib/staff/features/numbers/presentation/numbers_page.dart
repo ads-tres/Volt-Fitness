@@ -11,6 +11,7 @@ import '../../../../core/money/money.dart';
 import '../../../../core/money/payment_methods.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/desk_settings.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../scan/presentation/check_in_result.dart';
 import '../data/numbers_repository.dart';
@@ -68,7 +69,8 @@ class _NumbersPageState extends ConsumerState<NumbersPage> {
               value: _allBranches,
               onChanged: (on) => setState(() => _allBranches = on),
             ),
-            if (ref.watch(deskRolesProvider).maySeeRevenueInsights)
+            if (ref.watch(deskRolesProvider).maySeeRevenueInsights &&
+                ref.watch(deskPackageProvider).shows(DeskFeature.insights))
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
@@ -80,7 +82,10 @@ class _NumbersPageState extends ConsumerState<NumbersPage> {
                 ),
               ),
             switch (numbers) {
-              AsyncData(:final value) => _Figures(numbers: value),
+              AsyncData(:final value) => _Figures(
+                numbers: value,
+                insideMinutes: _allBranches ? null : ref.watch(insideMinutesProvider).value,
+              ),
               AsyncError(:final error) => LoadFailedCard(
                 failure: error is Failure ? error : const UnexpectedFailure(),
                 onRetry: () => ref.invalidate(numbersProvider(_query)),
@@ -98,14 +103,18 @@ class _NumbersPageState extends ConsumerState<NumbersPage> {
 }
 
 class _Figures extends ConsumerWidget {
-  const _Figures({required this.numbers});
+  const _Figures({required this.numbers, this.insideMinutes});
 
   final DeskNumbers numbers;
+
+  /// After how many minutes the branch counts a member as gone.
+  final int? insideMinutes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final languageCode = ref.watch(languageCodeProvider);
+    final package = ref.watch(deskPackageProvider);
     String format(Money money) => money.format(languageCode);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,7 +123,12 @@ class _Figures extends ConsumerWidget {
           _Card(
             key: const Key('inside-now'),
             title: l10n.numbersInsideNow,
-            figures: [(l10n.numbersInsideNowHint, l10n.numbersAbout(inside.total))],
+            figures: [
+              (
+                insideMinutes == null ? l10n.numbersInsideNowLately : l10n.numbersInsideNowHint(insideMinutes!),
+                l10n.numbersAbout(inside.total),
+              ),
+            ],
             details: [
               if (inside.branches.length > 1)
                 for (final (name, count) in inside.branches) (name, '$count'),
@@ -141,7 +155,7 @@ class _Figures extends ConsumerWidget {
               if (money.takenAtTheShop case final shop?) (l10n.numbersShop, format(shop)),
               if (money.productsRunningLow > 0) (l10n.numbersLowStock, '${money.productsRunningLow}'),
             ],
-            action: money.takenAtTheShop == null
+            action: money.takenAtTheShop == null || !package.shows(DeskFeature.shop)
                 ? null
                 : TextButton(
                     key: const Key('see-shop'),
@@ -159,11 +173,13 @@ class _Figures extends ConsumerWidget {
               if (numbers.money?.lateParts case final late? when late.count > 0)
                 (l10n.numbersLateParts(late.count), format(late.amount)),
             ],
-            action: TextButton(
-              key: const Key('see-invoices'),
-              onPressed: () => context.push(StaffRoutes.invoices),
-              child: Text(l10n.numbersSeeInvoices),
-            ),
+            action: !package.shows(DeskFeature.invoices)
+                ? null
+                : TextButton(
+                    key: const Key('see-invoices'),
+                    onPressed: () => context.push(StaffRoutes.invoices),
+                    child: Text(l10n.numbersSeeInvoices),
+                  ),
           ),
         _Card(
           title: l10n.numbersMembers,
@@ -176,7 +192,7 @@ class _Figures extends ConsumerWidget {
             (l10n.numbersSoldInApp, '${numbers.soldInTheApp}'),
           ],
         ),
-        if (numbers.leads case final leads?)
+        if (numbers.leads case final leads? when package.shows(DeskFeature.leads))
           _Card(
             key: const Key('numbers-leads'),
             title: l10n.leadsTitle,

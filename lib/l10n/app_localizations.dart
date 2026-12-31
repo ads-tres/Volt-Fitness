@@ -1562,7 +1562,7 @@ abstract class AppLocalizations {
   /// No description provided for @deskReasonAlreadyCheckedIn.
   ///
   /// In en, this message translates to:
-  /// **'Let in less than 5 minutes ago'**
+  /// **'Let in a short while ago'**
   String get deskReasonAlreadyCheckedIn;
 
   /// No description provided for @deskReasonOther.
@@ -3404,8 +3404,8 @@ abstract class AppLocalizations {
   /// No description provided for @numbersInsideNowHint.
   ///
   /// In en, this message translates to:
-  /// **'let in during the last 90 minutes'**
-  String get numbersInsideNowHint;
+  /// **'let in during the last {minutes} minutes'**
+  String numbersInsideNowHint(int minutes);
 
   /// No description provided for @numbersAbout.
   ///
@@ -6957,6 +6957,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set by the member'**
   String get deskProgressGoalByMember;
+
+  /// No description provided for @payAtDesk.
+  ///
+  /// In en, this message translates to:
+  /// **'Please pay at the front desk.'**
+  String get payAtDesk;
+
+  /// No description provided for @referShareCodeText.
+  ///
+  /// In en, this message translates to:
+  /// **'I train at {gym}. Come and join me, and give my code at the front desk: {code}'**
+  String referShareCodeText(String gym, String code);
+
+  /// No description provided for @referShareCodeTextOff.
+  ///
+  /// In en, this message translates to:
+  /// **'I train at {gym}. Join too and get {discount} off a membership: give my code at the front desk: {code}'**
+  String referShareCodeTextOff(String gym, String discount, String code);
+
+  /// No description provided for @referHowCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Have your friend give this code at the front desk when they join.'**
+  String get referHowCode;
+
+  /// No description provided for @referShareCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your code'**
+  String get referShareCode;
+
+  /// No description provided for @numbersInsideNowLately.
+  ///
+  /// In en, this message translates to:
+  /// **'let in a short while ago'**
+  String get numbersInsideNowLately;
+
+  /// No description provided for @deskTimeOffAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'This gym plans shifts, so ask an owner or manager for time off.'**
+  String get deskTimeOffAsk;
+
+  /// No description provided for @deskFewerFeaturesDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer features (demo)'**
+  String get deskFewerFeaturesDemo;
 }
 
 class _AppLocalizationsDelegate

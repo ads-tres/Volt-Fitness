@@ -14,6 +14,7 @@ import '../../../../core/time/date_text.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../core/day_field.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/desk_settings.dart';
 import '../../../core/form_sheet.dart';
 import '../../../core/paged_list.dart';
 import '../../../core/quantity_stepper.dart';
@@ -249,7 +250,7 @@ class _SellProductsSheetState extends ConsumerState<_SellProductsSheet> {
         title: l10n.shopHowPaid,
         options: [
           for (final method in DeskPaymentMethod.values) (method, paymentMethodName(l10n, method.api)),
-          if (buyer != null) (null, l10n.shopPayLater),
+          if (buyer != null && ref.watch(deskPackageProvider).starts(DeskFeature.invoices)) (null, l10n.shopPayLater),
         ],
         selected: _method,
         onSelected: _selling ? null : (method) => _change(() => _method = method),

@@ -16,6 +16,7 @@ final class ProgressSource {
     required this.series,
     required this.reload,
     required this.mayDelete,
+    this.mayRecord = true,
     this.memberName,
   });
 
@@ -30,6 +31,10 @@ final class ProgressSource {
   /// is gone, when an answer comes late.
   final VoidCallback reload;
   final bool Function(Measurement measurement) mayDelete;
+
+  /// Whether staff may record and set goals; the member's own overview says
+  /// so itself.
+  final bool mayRecord;
 
   /// Whose it is, when staff look at it; null for the member's own.
   final String? memberName;

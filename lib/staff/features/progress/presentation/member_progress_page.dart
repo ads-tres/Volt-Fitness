@@ -7,6 +7,7 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/progress/progress_source.dart';
 import '../../../../core/progress/progress_view.dart';
+import '../../../core/desk_settings.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../member/data/member_profile_repository.dart';
@@ -62,6 +63,7 @@ class MemberProgressPage extends ConsumerWidget {
                   series: (measure) => memberMeasureProvider((memberId: memberId, measure: measure)),
                   reload: reload,
                   mayDelete: (measurement) => mayDeleteAny || (myId != null && measurement.recordedById == myId),
+                  mayRecord: ref.watch(deskPackageProvider).starts(DeskFeature.progress),
                   memberName: member.name,
                 ),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import '../../../core/network/package_refusals.dart';
 import '../../../core/tenant/gym_path.dart';
 import '../../../core/tenant/selected_organization.dart';
 import '../../payments/data/billing_json.dart';
@@ -111,6 +112,7 @@ final classPassesProvider = FutureProvider.autoDispose<List<ClassPass>>((ref) {
 });
 
 final classPassShopProvider = FutureProvider.autoDispose<ClassPassShop>((ref) {
+  ref.watch(packageRefusalsProvider.select((refusals) => refusals.changes));
   ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
   return ref.watch(classesRepositoryProvider).passShop(promoCode: ref.watch(promoCodeProvider));
 });

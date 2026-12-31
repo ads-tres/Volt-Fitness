@@ -9,6 +9,17 @@ const gymPausedCode = 'GYM_PAUSED';
 /// in a `403` (the API's ADR 0048).
 const gymClosedCode = 'GYM_CLOSED';
 
+/// What the gym's platform plan doesn't include, or its owners switched off,
+/// in a `403` (the API's ADR 0081 and 0082).
+const notInPackageCode = 'NOT_IN_PACKAGE';
+
+/// Adding a member, branch or staff member past what the gym's platform plan
+/// allows, in a `403` (the API's ADR 0081).
+const packageLimitCode = 'PACKAGE_LIMIT';
+
+/// Whether [failure] says the gym doesn't have what was asked for.
+bool isNotInPackage(Object failure) => failure is ForbiddenFailure && failure.code == notInPackageCode;
+
 /// Whether [failure] says the gym has left the platform for good.
 bool isGymClosed(Object failure) => failure is ForbiddenFailure && failure.code == gymClosedCode;
 
@@ -24,6 +35,8 @@ String failureMessage(AppLocalizations l10n, Failure failure) => switch (failure
   // in the request's language.
   ForbiddenFailure(code: gymPausedCode, :final message) => message ?? l10n.errorGymPaused,
   ForbiddenFailure(code: gymClosedCode, :final message) => message ?? l10n.errorGymClosed,
+  // Its own words say what, and who to ask.
+  ForbiddenFailure(code: notInPackageCode || packageLimitCode, message: final message?) => message,
   ForbiddenFailure() => l10n.errorForbidden,
   NotFoundFailure() => l10n.errorNotFound,
   ConflictFailure() => l10n.errorConflict,

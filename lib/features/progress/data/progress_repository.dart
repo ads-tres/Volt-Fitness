@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/package_refusals.dart';
 import '../../../core/progress/progress.dart';
 import '../../../core/progress/progress_repository.dart';
 import '../../../core/tenant/gym_path.dart';
@@ -29,6 +30,7 @@ final progressRepositoryProvider = Provider<ProgressRepository>(
 );
 
 final progressProvider = FutureProvider.autoDispose<ProgressOverview>((ref) {
+  ref.watch(packageRefusalsProvider.select((refusals) => refusals.changes));
   ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
   return ref.watch(progressRepositoryProvider).overview();
 });

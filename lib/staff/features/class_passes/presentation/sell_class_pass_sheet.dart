@@ -200,20 +200,21 @@ class _SellClassPassSheetState extends ConsumerState<_SellClassPassSheet> {
             ),
         ],
       ),
-      SaleSection(
-        icon: Icons.sell_rounded,
-        title: l10n.sellPrice,
-        children: [
-          SalePriceFields(
-            entry: _price,
-            enabled: !_selling,
-            // Owners and managers, who also cancel.
-            mayDiscount: ref.watch(deskRolesProvider).mayCancel,
-            errors: _fieldErrors,
-            onChanged: () => setState(_clearErrors),
-          ),
-        ],
-      ),
+      if (SalePriceFields.show(ref, mayDiscount: ref.watch(deskRolesProvider).mayCancel))
+        SaleSection(
+          icon: Icons.sell_rounded,
+          title: l10n.sellPrice,
+          children: [
+            SalePriceFields(
+              entry: _price,
+              enabled: !_selling,
+              // Owners and managers, who also cancel.
+              mayDiscount: ref.watch(deskRolesProvider).mayCancel,
+              errors: _fieldErrors,
+              onChanged: () => setState(_clearErrors),
+            ),
+          ],
+        ),
       const SizedBox(height: 16),
       Text(
         _price.hasDiscount

@@ -96,7 +96,7 @@ final class Goal {
 /// Where the member stands: the measures there are, the latest of each
 /// measured, the BMI and the open goals.
 final class ProgressOverview {
-  const ProgressOverview({required this.measures, required this.latest, this.bmi, this.goals = const []});
+  const ProgressOverview({required this.measures, required this.latest, this.bmi, this.goals = const [], this.canRecord = true});
 
   final List<Measure> measures;
 
@@ -104,6 +104,10 @@ final class ProgressOverview {
   final Map<String, LatestValue> latest;
   final double? bmi;
   final List<Goal> goals;
+
+  /// False at a gym that no longer has progress (ADR 0081): what is there is
+  /// shown, and nothing is recorded or set as a goal.
+  final bool canRecord;
 
   Measure? measure(String key) => measures.where((measure) => measure.key == key).firstOrNull;
 

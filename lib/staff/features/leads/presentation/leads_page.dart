@@ -11,6 +11,7 @@ import '../../../../core/time/clock.dart';
 import '../../../../core/time/date_text.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../app/staff_routes.dart';
+import '../../../core/desk_settings.dart';
 import '../../../core/paged_list.dart';
 import '../data/desk_leads_repository.dart';
 import '../domain/desk_lead.dart';
@@ -66,12 +67,13 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
       appBar: AppBar(
         title: Text(l10n.leadsTitle),
         actions: [
-          IconButton(
-            key: const Key('add-lead'),
-            tooltip: l10n.leadAdd,
-            onPressed: () => unawaited(addLead(context)),
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-          ),
+          if (ref.watch(deskPackageProvider).starts(DeskFeature.leads))
+            IconButton(
+              key: const Key('add-lead'),
+              tooltip: l10n.leadAdd,
+              onPressed: () => unawaited(addLead(context)),
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+            ),
         ],
       ),
       body: RefreshIndicator(

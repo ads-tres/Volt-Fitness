@@ -11,6 +11,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/push/push_service.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/desk_settings.dart';
 import '../../../fake_front_desk.dart';
 import '../../auth/data/desk_auth_repository.dart';
 import '../../desk/data/new_member_repository.dart';
@@ -23,6 +24,7 @@ class DeskMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final package = ref.watch(deskPackageProvider);
     return PopupMenuButton<String>(
       tooltip: l10n.deskMenu,
       onSelected: (choice) async {
@@ -36,6 +38,11 @@ class DeskMenu extends ConsumerWidget {
               fake.paused = !fake.paused;
               // As the next poll would find out.
               unawaited(ref.read(todayProvider.notifier).refresh());
+            }
+          case 'fewer-features':
+            if (ref.read(fakeBackendProvider) case final FakeFrontDesk fake) {
+              fake.fewerFeatures = !fake.fewerFeatures;
+              ref.invalidate(deskPackageLoadProvider);
             }
           case 'numbers':
             unawaited(context.push(StaffRoutes.numbers));
@@ -68,11 +75,13 @@ class DeskMenu extends ConsumerWidget {
       itemBuilder: (context) => [
         PopupMenuItem(value: 'branch', child: Text(l10n.deskChangeBranch)),
         PopupMenuItem(value: 'numbers', child: Text(l10n.numbersTitle)),
-        PopupMenuItem(value: 'classes', child: Text(l10n.classesTitle)),
-        PopupMenuItem(value: 'training', child: Text(l10n.trainingTitle)),
-        if (ref.read(deskRolesProvider).maySeePayments) PopupMenuItem(value: 'shop', child: Text(l10n.shopTitle)),
-        if (ref.read(deskRolesProvider).mayWorkWithLeads) PopupMenuItem(value: 'leads', child: Text(l10n.leadsTitle)),
-        if (ref.read(deskRolesProvider).maySeePayments)
+        if (package.shows(DeskFeature.classes)) PopupMenuItem(value: 'classes', child: Text(l10n.classesTitle)),
+        if (package.shows(DeskFeature.training)) PopupMenuItem(value: 'training', child: Text(l10n.trainingTitle)),
+        if (ref.read(deskRolesProvider).maySeePayments && package.shows(DeskFeature.shop))
+          PopupMenuItem(value: 'shop', child: Text(l10n.shopTitle)),
+        if (ref.read(deskRolesProvider).mayWorkWithLeads && package.shows(DeskFeature.leads))
+          PopupMenuItem(value: 'leads', child: Text(l10n.leadsTitle)),
+        if (ref.read(deskRolesProvider).maySeePayments && package.shows(DeskFeature.invoices))
           PopupMenuItem(value: 'invoices', child: Text(l10n.invoicesTitle)),
         if (ref.read(deskRolesProvider).mayCloseCash) PopupMenuItem(value: 'cash', child: Text(l10n.cashMenu)),
         // Dev builds only: try the door list without turning the Wi-Fi off.
@@ -80,6 +89,12 @@ class DeskMenu extends ConsumerWidget {
           CheckedPopupMenuItem(value: 'no-internet', checked: fake.noInternet, child: Text(l10n.deskNoInternetDemo)),
         if (ref.read(fakeBackendProvider) case final FakeFrontDesk fake when ref.read(envProvider).usesFakeBackend)
           CheckedPopupMenuItem(value: 'pause', checked: fake.paused, child: Text(l10n.deskPauseDemo)),
+        if (ref.read(fakeBackendProvider) case final FakeFrontDesk fake when ref.read(envProvider).usesFakeBackend)
+          CheckedPopupMenuItem(
+            value: 'fewer-features',
+            checked: fake.fewerFeatures,
+            child: Text(l10n.deskFewerFeaturesDemo),
+          ),
         PopupMenuItem(value: 'notifications', child: Text(l10n.deskNotificationSettings)),
         PopupMenuItem(value: 'sign-out', child: Text(l10n.signOut)),
       ],

@@ -9,6 +9,7 @@ import '../../../../core/errors/failure.dart';
 import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/localization/l10n.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
+import '../../../core/desk_settings.dart';
 import '../../../core/paged_list.dart';
 import '../../class_passes/presentation/sell_class_pass_sheet.dart';
 import '../../desk/data/member_search.dart';
@@ -183,7 +184,9 @@ class _BookMemberSheetState extends ConsumerState<_BookMemberSheet> {
         ),
         if (refused != null) ...[
           Text(refused.message, style: textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-          if (refused.aboutMember && ref.watch(deskRolesProvider).maySell)
+          if (refused.aboutMember &&
+              ref.watch(deskRolesProvider).maySell &&
+              ref.watch(deskPackageProvider).starts(DeskFeature.classes))
             TextButton.icon(
               key: Key('sell-pass-${member.id}'),
               onPressed: () => _sellPass(member, groupClass),

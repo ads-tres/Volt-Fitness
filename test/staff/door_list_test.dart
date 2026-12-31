@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_mobile/staff/core/desk_session.dart';
 import 'package:gym_mobile/staff/fake_front_desk.dart';
 import 'package:gym_mobile/staff/features/offline/data/door_list_repository.dart';
+import 'package:gym_mobile/staff/features/offline/domain/door_list.dart';
 
 import '../support/test_doubles.dart';
 
@@ -45,6 +46,26 @@ void main() {
     expect(list.isValidAt(testNow.toUtc()), isTrue);
     expect(secure.values.keys, containsAll(['desk.door_list', 'desk.door_list_key']));
     expect((await doorLists.stored())?.credentials, hasLength(3), reason: 'checked again when read');
+  });
+
+  test('how soon a member may come in again is the branch\'s, else the gym\'s, else five minutes', () {
+    Map<String, Object?> door({Object? gyms, Object? bole}) => {
+      'gym': {'slug': 'demo-gym'},
+      'generated_at': '2026-10-14T06:30:00Z',
+      'valid_until': '2026-10-15T00:00:00Z',
+      'check_in_again_minutes': ?gyms,
+      'branches': [
+        {'id': 1, 'name': 'Bole', 'hours': <String, Object?>{}, 'check_in_again_minutes': ?bole},
+      ],
+      'credentials': <Object?>[],
+    };
+    Duration at(Map<String, Object?> json, int branch) => DoorList.parse(jsonEncode(json)).againAfterAt(branch);
+
+    expect(at(door(gyms: 10, bole: 45), 1), const Duration(minutes: 45));
+    expect(at(door(gyms: 10, bole: 0), 1), Duration.zero);
+    expect(at(door(gyms: 10), 1), const Duration(minutes: 10));
+    expect(at(door(gyms: 10, bole: 45), 2), const Duration(minutes: 10));
+    expect(at(door(), 1), const Duration(minutes: 5), reason: 'a list from before gyms could change it');
   });
 
   test('a list changed on the phone, or signed with another key than the built-in one, is refused', () async {

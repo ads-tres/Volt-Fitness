@@ -66,9 +66,6 @@ final class DoorMemory {
 abstract final class DoorCheck {
   static final _form = RegExp(r'^GQ1:([0-9A-Za-z]{26}):(\d+):([0-9A-Fa-f]{16})$');
 
-  /// The 5-minute rule: a member let in moments ago isn't let in again.
-  static const alreadyInFor = Duration(minutes: 5);
-
   static DoorDecision decide({
     required DoorList list,
     required String payload,
@@ -114,9 +111,9 @@ abstract final class DoorCheck {
     final cameInToday = memory.cameIn.containsKey(visitKey);
     if (day.visitsLeft case final left? when !cameInToday && left <= 0) return deny('VISITS_USED_UP');
 
-    // 7. Not let in within the last five minutes.
+    // 7. Not let in just before, by the branch's own minutes.
     final last = memory.lastLetIn[credential.memberId];
-    if (last != null && now.toUtc().difference(last) < alreadyInFor) return deny('ALREADY_CHECKED_IN');
+    if (last != null && now.toUtc().difference(last) < list.againAfterAt(branchId)) return deny('ALREADY_CHECKED_IN');
 
     memory.cameIn[visitKey] = 1;
     memory.lastLetIn[credential.memberId] = now.toUtc();

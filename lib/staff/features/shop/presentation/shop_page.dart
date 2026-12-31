@@ -14,6 +14,7 @@ import '../../../../core/time/date_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/desk_session.dart';
+import '../../../core/desk_settings.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../data/desk_shop_repository.dart';
@@ -82,7 +83,7 @@ class _SalesState extends ConsumerState<_Sales> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          if (ref.watch(deskRolesProvider).maySell) ...[
+          if (ref.watch(deskRolesProvider).maySell && ref.watch(deskPackageProvider).starts(DeskFeature.shop)) ...[
             FilledButton.icon(
               key: const Key('sell-products'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
@@ -207,7 +208,7 @@ class _StockState extends ConsumerState<_Stock> {
         if (!_onlyLow || product.isRunningLow) product,
     ];
     return [
-      if (roles.maySell && branch != null) ...[
+      if (roles.maySell && branch != null && ref.watch(deskPackageProvider).starts(DeskFeature.shop)) ...[
         OutlinedButton.icon(
           key: const Key('receive-delivery'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),

@@ -14,6 +14,8 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
 import '../../../core/push/push_service.dart';
+import '../../../core/tenant/organization.dart';
+import '../../../core/tenant/selected_organization.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/inbox_controller.dart';
 import '../domain/app_notification.dart';
@@ -62,7 +64,7 @@ class NotificationSettingsPage extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(
                   children: [
-                    for (final (index, topic) in NotificationTopic.values.indexed) ...[
+                    for (final (index, topic) in _shownTopics(ref).indexed) ...[
                       if (index > 0) const Divider(height: 1, indent: 66, color: AppColors.line),
                       _TopicSwitch(topic: topic, enabled: value[topic]),
                     ],
@@ -86,6 +88,21 @@ class NotificationSettingsPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The topics the gym can send something about.
+List<NotificationTopic> _shownTopics(WidgetRef ref) {
+  bool shows(GymFeature feature) => ref.watch(gymShowsProvider(feature));
+  return [
+    for (final topic in NotificationTopic.values)
+      if (switch (topic) {
+        // Progress is told about with training.
+        NotificationTopic.training => shows(GymFeature.training) || shows(GymFeature.progress),
+        NotificationTopic.classes => shows(GymFeature.classes),
+        _ => true,
+      })
+        topic,
+  ];
 }
 
 class _TopicSwitch extends ConsumerWidget {

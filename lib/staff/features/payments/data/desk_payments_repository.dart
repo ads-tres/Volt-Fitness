@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/failure.dart';
+import '../../../../core/errors/failure_messages.dart';
 import '../../../../core/money/agreed_parts.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/network/api_client.dart';
@@ -173,13 +174,23 @@ final class DeskPaymentsRepository {
       return readResponse(() => (response! as Map<String, dynamic>).objects('data'));
     }
 
+    // Nothing is owed on what the gym doesn't have (ADR 0081).
+    Future<List<Map<String, dynamic>>> listIfAny(String path, {Map<String, Object?>? query}) async {
+      try {
+        return await list(path, query: query);
+      } on ForbiddenFailure catch (failure) {
+        if (isNotInPackage(failure)) return const [];
+        rethrow;
+      }
+    }
+
     final [memberships, training, passes, open, partPaid, links] = await Future.wait([
       list('/members/$memberId/memberships'),
-      list('/training-packs', query: {'member_id': memberId}),
-      list('/class-passes', query: {'member_id': memberId}),
-      list('/invoices', query: {'member_id': memberId, 'status': 'open'}),
-      list('/invoices', query: {'member_id': memberId, 'status': 'part_paid'}),
-      list('/payment-links', query: {'member_id': memberId, 'status': 'pending'}),
+      listIfAny('/training-packs', query: {'member_id': memberId}),
+      listIfAny('/class-passes', query: {'member_id': memberId}),
+      listIfAny('/invoices', query: {'member_id': memberId, 'status': 'open'}),
+      listIfAny('/invoices', query: {'member_id': memberId, 'status': 'part_paid'}),
+      listIfAny('/payment-links', query: {'member_id': memberId, 'status': 'pending'}),
     ]);
     return readResponse(() {
       final openLinks = openLinksFromJson(links);

@@ -15,6 +15,7 @@ import '../../../../core/time/date_text.dart';
 import '../../../../core/utils/ethiopian_phone.dart';
 import '../../../app/staff_routes.dart';
 import '../../../core/cancel_with_reason.dart';
+import '../../../core/desk_settings.dart';
 import '../../../core/paged_list.dart';
 import '../../desk/data/new_member_repository.dart';
 import '../../payments/data/desk_payments_repository.dart';
@@ -161,7 +162,9 @@ class MemberTrainingPage extends ConsumerWidget {
           label: Text(l10n.deskBookSession),
         ),
       // A trainer sees the progress of members whose training isn't cancelled.
-      if (roles.mayTrackProgress && (roles.mayCancel || training.status != DeskTrainingStatus.cancelled)) ...[
+      if (roles.mayTrackProgress &&
+          ref.watch(deskPackageProvider).shows(DeskFeature.progress) &&
+          (roles.mayCancel || training.status != DeskTrainingStatus.cancelled)) ...[
         const SizedBox(height: 8),
         OutlinedButton.icon(
           key: const Key('training-progress'),

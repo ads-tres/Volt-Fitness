@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import '../../../core/network/package_refusals.dart';
 import '../../../core/tenant/gym_path.dart';
 import '../../../core/tenant/selected_organization.dart';
 import '../../../core/time/local_date.dart';
@@ -120,6 +121,7 @@ final trainingProvider = FutureProvider.autoDispose.family<Training, String>(
 );
 
 final trainingShopProvider = FutureProvider.autoDispose<TrainingShop>((ref) {
+  ref.watch(packageRefusalsProvider.select((refusals) => refusals.changes));
   ref.watch(selectedOrganizationProvider.select((organization) => organization?.id));
   return ref.watch(trainingRepositoryProvider).shop(promoCode: ref.watch(promoCodeProvider));
 });

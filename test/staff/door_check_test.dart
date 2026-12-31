@@ -21,6 +21,7 @@ void main() {
     DoorDay hanaDay = const DoorDay(allowed: true, planName: '10 Visits', branchIds: [1], visitsLeft: 1),
     Map<String, DoorHours?>? hours,
     int? abebeLastUsedStep,
+    Map<int, Duration> againAfter = const {},
   }) {
     final made = madeAt ?? now;
     final utcDay = Gq1.utcDayOf(Gq1.stepAt(made));
@@ -33,6 +34,7 @@ void main() {
       days: {'2026-10-13': day, '2026-10-14': day, '2026-10-15': day},
     );
     return DoorList(
+      againAfter: againAfter,
       gymSlug: 'demo-gym',
       generatedAt: made.toUtc(),
       validUntil: made.toUtc().add(const Duration(days: 1)),
@@ -112,6 +114,23 @@ void main() {
 
     final usedUp = list(hanaDay: const DoorDay(allowed: true, branchIds: [1], visitsLeft: 0));
     expect(decide(usedUp, code(hana, now)).reasonCode, 'VISITS_USED_UP');
+  });
+
+  test('7: the branch says how soon a member may be let in again, at once when it is none', () {
+    DateTime after(int minutes) => now.add(Duration(minutes: minutes));
+    String? again(Map<int, Duration> againAfter, int minutes) {
+      final memory = DoorMemory();
+      final doorList = list(againAfter: againAfter);
+      expect(decide(doorList, code(abebe, now), memory: memory).letIn, isTrue);
+      final at = after(minutes);
+      return decide(doorList, code(abebe, at), at: at, memory: memory).reasonCode;
+    }
+
+    expect(again(const {1: Duration(minutes: 30)}, 29), 'ALREADY_CHECKED_IN');
+    expect(again(const {1: Duration(minutes: 30)}, 30), isNull);
+    expect(again(const {1: Duration.zero}, 1), isNull);
+    expect(again(const {2: Duration(minutes: 30)}, 4), 'ALREADY_CHECKED_IN', reason: 'five minutes when not said');
+    expect(again(const {2: Duration(minutes: 30)}, 5), isNull);
   });
 
   test('6 and 7: the last visit counts once a day, and nobody is let in twice in five minutes', () {

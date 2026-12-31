@@ -13,6 +13,8 @@ import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_menu.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/money/agreed_parts.dart';
+import '../../../core/tenant/organization.dart';
+import '../../../core/tenant/selected_organization.dart';
 import '../../../core/time/date_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../classes/data/classes_repository.dart';
@@ -36,8 +38,9 @@ class PaymentsPage extends ConsumerWidget {
     final outstanding = ref.watch(dashboardProvider).value?.outstanding;
     final plans = ref.watch(plansProvider);
     final invoices = ref.watch(invoicesProvider);
+    final hasInvoices = ref.watch(gymShowsProvider(GymFeature.invoices));
     // Invoices with something owed come first, before the plans.
-    final owing = ref.watch(memberInvoicesProvider).value?.any((invoice) => invoice.canPay) ?? false;
+    final owing = hasInvoices && (ref.watch(memberInvoicesProvider).value?.any((invoice) => invoice.canPay) ?? false);
 
     return SoftBackground(
       child: SafeArea(
@@ -84,7 +87,7 @@ class PaymentsPage extends ConsumerWidget {
                 _ => const _Loading(),
               },
               const SizedBox(height: 28),
-              if (!owing) const _MemberInvoices(),
+              if (hasInvoices && !owing) const _MemberInvoices(),
               SectionHeader(l10n.historyTitle),
               switch (invoices) {
                 AsyncData(value: final list) when list.isEmpty => AppCard(
@@ -339,6 +342,7 @@ class _PlanSheet extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final price = plan.pays.format(ref.watch(languageCodeProvider));
     final promoCode = plan.discountFromCode ? ref.watch(promoCodeProvider) : null;
+    final paysOnline = ref.watch(gymShowsProvider(GymFeature.onlinePayments));
     return SafeArea(
       // Scrolls on a short phone or with large text.
       child: SingleChildScrollView(
@@ -368,24 +372,27 @@ class _PlanSheet extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Text(l10n.confirmPlanBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+            if (paysOnline)
+              Text(l10n.confirmPlanBody, style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
             const SizedBox(height: 20),
             PayButton(label: l10n.payAmount(price), planId: plan.id, promoCode: promoCode, closesSheet: true),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.lock_rounded, size: 14, color: AppColors.textTertiary),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    l10n.securedByChapa,
-                    textAlign: TextAlign.center,
-                    style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
+            if (paysOnline) ...[
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.lock_rounded, size: 14, color: AppColors.textTertiary),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      l10n.securedByChapa,
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

@@ -61,7 +61,12 @@ final class DoorList {
     required this.validUntil,
     required this.credentials,
     required this.hours,
+    this.againAfter = const {},
+    this.againAfterElsewhere = usualAgainAfter,
   });
+
+  /// Where the list doesn't say, from before gyms could change it.
+  static const usualAgainAfter = Duration(minutes: 5);
 
   final String gymSlug;
   final DateTime generatedAt;
@@ -73,6 +78,13 @@ final class DoorList {
   /// Branch id to the gym's date to its hours, null when closed that date.
   final Map<int, Map<String, DoorHours?>> hours;
 
+  /// How long after letting a member in the door may let them in again, by
+  /// branch id, and at a branch that isn't listed. None is at once.
+  final Map<int, Duration> againAfter;
+  final Duration againAfterElsewhere;
+
+  Duration againAfterAt(int branchId) => againAfter[branchId] ?? againAfterElsewhere;
+
   bool isValidAt(DateTime now) => now.isBefore(validUntil);
 
   /// Reads the list's JSON text, as signed.
@@ -83,7 +95,14 @@ final class DoorList {
       return int.parse(hours) * 60 + int.parse(minutes);
     }
 
+    Duration? again(Map<String, dynamic> from) => switch (from.optional<int>('check_in_again_minutes')) {
+      final minutes? => Duration(minutes: minutes),
+      null => null,
+    };
+
     return DoorList(
+      againAfter: {for (final branch in json.objects('branches')) branch.field<int>('id'): ?again(branch)},
+      againAfterElsewhere: again(json) ?? usualAgainAfter,
       gymSlug: json.field<Map<String, dynamic>>('gym').field<String>('slug'),
       generatedAt: DateTime.parse(json.field<String>('generated_at')).toUtc(),
       validUntil: DateTime.parse(json.field<String>('valid_until')).toUtc(),

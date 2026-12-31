@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/auth/session_controller.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/errors/failure.dart';
+import '../../../core/network/package_refusals.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../notifications/presentation/push_listener.dart';
 import 'volt_navigation_bar.dart';
@@ -42,6 +43,8 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    // The gym no longer has something the app still showed.
+    ref.listen(packageRefusalsProvider, (_, _) => unawaited(_refreshProfile()));
     final shell = widget.navigationShell;
     return PushListener(
       child: Scaffold(

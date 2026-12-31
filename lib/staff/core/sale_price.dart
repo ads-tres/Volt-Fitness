@@ -5,6 +5,7 @@ import '../../core/design/tokens.dart';
 import '../../core/localization/l10n.dart';
 import '../../core/localization/locale_controller.dart';
 import '../../core/money/money.dart';
+import 'desk_settings.dart';
 
 /// How a sale's price goes to the API, the same for a plan, training and a
 /// class pass (its ADR 0058): a promo code, or a discount with its reason.
@@ -39,8 +40,9 @@ final class SalePriceEntry {
 }
 
 /// The promo code, and for owners and managers ([mayDiscount]) a discount
-/// instead, with why. [onChanged] runs as either is typed.
-class SalePriceFields extends StatelessWidget {
+/// instead, with why. [onChanged] runs as either is typed. A gym without
+/// offers has no codes; [show] tells whether anything is left to type.
+class SalePriceFields extends ConsumerWidget {
   const SalePriceFields({
     super.key,
     required this.entry,
@@ -50,6 +52,9 @@ class SalePriceFields extends StatelessWidget {
     required this.onChanged,
   });
 
+  static bool show(WidgetRef ref, {required bool mayDiscount}) =>
+      mayDiscount || ref.watch(deskPackageProvider).shows(DeskFeature.offers);
+
   final SalePriceEntry entry;
   final bool enabled;
   final bool mayDiscount;
@@ -57,28 +62,30 @@ class SalePriceFields extends StatelessWidget {
   final VoidCallback onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final hasCodes = ref.watch(deskPackageProvider).shows(DeskFeature.offers);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const Key('sell-promo-code'),
-          controller: entry.promoCode,
-          enabled: enabled && !entry.hasDiscount,
-          maxLength: 30,
-          textCapitalization: TextCapitalization.characters,
-          onChanged: (_) => onChanged(),
-          decoration: InputDecoration(
-            labelText: l10n.sellPromoCode,
-            hintText: l10n.sellPromoCodeHint,
-            counterText: '',
-            prefixIcon: const Icon(Icons.local_offer_outlined),
-            errorText: errors['promo_code']?.firstOrNull,
+        if (hasCodes)
+          TextField(
+            key: const Key('sell-promo-code'),
+            controller: entry.promoCode,
+            enabled: enabled && !entry.hasDiscount,
+            maxLength: 30,
+            textCapitalization: TextCapitalization.characters,
+            onChanged: (_) => onChanged(),
+            decoration: InputDecoration(
+              labelText: l10n.sellPromoCode,
+              hintText: l10n.sellPromoCodeHint,
+              counterText: '',
+              prefixIcon: const Icon(Icons.local_offer_outlined),
+              errorText: errors['promo_code']?.firstOrNull,
+            ),
           ),
-        ),
         if (mayDiscount) ...[
-          const SizedBox(height: 12),
+          if (hasCodes) const SizedBox(height: 12),
           TextField(
             key: const Key('sell-discount'),
             controller: entry.discount,

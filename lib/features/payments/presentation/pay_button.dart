@@ -11,11 +11,15 @@ import '../../../core/design/widgets/controls.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
+import '../../../core/tenant/organization.dart';
+import '../../../core/tenant/selected_organization.dart';
 import '../data/billing_repository.dart';
 import '../domain/billing.dart';
 
 /// Pays what a membership or an invoice owes, or buys a plan: the API starts a Chapa payment and
-/// the checkout opens. Shows why when it can't start.
+/// the checkout opens. Shows why when it can't start. At a gym that takes no
+/// payments in the app it says to pay at the front desk instead, or nothing
+/// where it is small or the second choice.
 class PayButton extends ConsumerStatefulWidget {
   const PayButton({
     super.key,
@@ -107,6 +111,15 @@ class _PayButtonState extends ConsumerState<PayButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(gymShowsProvider(GymFeature.onlinePayments))) {
+      if (widget.compact || widget.outlined) return const SizedBox.shrink();
+      return Text(
+        context.l10n.payAtDesk,
+        key: const Key('pay-at-desk'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleSmall,
+      );
+    }
     if (widget.outlined) {
       return OutlinedButton(
         onPressed: _starting ? null : _pay,

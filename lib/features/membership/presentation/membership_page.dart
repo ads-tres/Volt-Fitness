@@ -12,6 +12,8 @@ import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_messages.dart';
 import '../../../core/localization/l10n.dart';
 import '../../../core/localization/language_menu.dart';
+import '../../../core/tenant/organization.dart';
+import '../../../core/tenant/selected_organization.dart';
 import '../../../core/time/clock.dart';
 import '../../../core/time/date_text.dart';
 import '../../../l10n/app_localizations.dart';
@@ -77,9 +79,9 @@ class MembershipPage extends ConsumerWidget {
                   body: l10n.noPlanBody,
                 ),
               // Training is bought apart from a plan, so it shows either way.
-              if (dashboard != null) const TrainingSection(),
+              if (dashboard != null && ref.watch(gymShowsProvider(GymFeature.training))) const TrainingSection(),
               // So are classes: a class pass is enough to book one.
-              if (dashboard != null) const ClassesSection(),
+              if (dashboard != null && ref.watch(gymShowsProvider(GymFeature.classes))) const ClassesSection(),
             ],
           ),
         ),
