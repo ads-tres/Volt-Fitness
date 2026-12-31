@@ -664,8 +664,8 @@ The clock at the top of that page opens **Trainer hours**: the week a trainer wo
 which owners and managers set (`PUT trainers/{id}/hours`), and their time
 off ahead. Adding time off says first how many sessions it cancels. A
 trainer sees **My hours**, and adds their own time off, except where the gym
-plans shifts: there an owner or manager adds it (the gym platform's ADR
-0085).
+plans shifts: there they ask for it, and an owner or manager answers (see
+Time off and swaps below).
 
 Trainers see only their own training, without its money, and book, mark and
 answer its sessions; accountants look without changing anything. The API
@@ -718,9 +718,40 @@ member app.
 
 A message that someone changed their shifts opens My shifts from that day.
 One that somebody is late, for owners and managers, opens Staff in now, as
-the desk has no rota. **Shifts** is in the notification choices. Asking for
-time off, swapping shifts, the rota, everyone's hours and setting up the
-screens stay in the staff panel.
+the desk has no rota. **Shifts** is in the notification choices. The rota,
+everyone's hours and setting up the screens stay in the staff panel.
+
+**Time off and swaps.** At those gyms the menu also has **Time off and
+swaps** (the gym platform's ADR 0085), and My shifts says how much annual
+leave they have left (`GET leave/mine`):
+
+- **Asking for time off:** annual, sick, unpaid or other leave, for a day or
+  more (`POST leave-requests`), from My shifts, a trainer's My hours or the
+  list. The request then says what it takes: the working days, the shifts and
+  the annual days left after it. Until it is answered they can take it back.
+  Their shifts stay as they are until it is approved. When the answer to
+  asking gets lost, the list loads again, so they see whether they asked.
+- **Answering:** owners and managers open a request to see also what it does
+  to the gym: annual days beyond what there is, training sessions that are
+  cancelled, classes that need another trainer, and who else is off then.
+  They approve it, or refuse it with a note the person sees. None of it stops
+  them approving.
+- **Swapping:** **Swap** on a shift to come asks a colleague with the same
+  role to take it, exchanges it for one of theirs, or offers it to everyone,
+  and the first to agree gets it (`GET shifts/{id}/colleagues`, `POST
+  shift-swaps`). The colleague agrees or declines, and then an owner or
+  manager approves it, which changes the rota. A shift in a swap says who it
+  waits for. Trainers don't swap shifts: theirs follow their hours.
+- **Days of leave**, for owners and managers, lists what everyone they manage
+  took and has left in a leave year (`GET leave`), and sets
+  someone's days for every year, or extra days for that one (`PUT
+  staff/{id}/leave`).
+
+The API decides who may do what: the desk only leaves out what a role never
+does, and shows a refusal in the API's words. Messages about time off open
+the request, and those about swaps open the list with that swap first. At a
+gym finishing with shifts, what was asked can still be answered or taken
+back, but nothing new can be asked.
 
 **The desk shop.** **Shop** in the menu (the gym platform's ADR 0073) sells
 water, protein bars, towels and the like, for everyone but trainers.
@@ -946,6 +977,7 @@ the API's shapes, as the member app's fake does
 | Two gyms (Demo Gym, Bole Fitness) | `0911 00 00 02` | `password` |
 | Accountant at Demo Gym (can't add members) | `0911 00 00 03` | `password` |
 | Trainer at Demo Gym (Dawit, who trains Meron and teaches Spinning) | `0911 00 00 04` | `password` |
+| Evening receptionist at Demo Gym (Liya, to swap shifts with) | `0911 00 00 06` | `password` |
 | Wrong password                  | any of these    | anything else |
 
 | Scanned code                    | Answer                                  |
@@ -962,16 +994,26 @@ are sent.
 
 Each gym's inbox starts with one unread message of each kind (Dawit's also
 has a session asked for, but no online sign-up, which only those who work
-with leads get; the owner's has cash to confirm and a receptionist who is
-late, and the receptionist's a changed shift), and the choices start with
-push on and SMS off.
+with leads get; the owner's has cash to confirm, a receptionist who is late,
+time off to answer and a swap to approve, and the receptionist's a changed
+shift and an exchange to answer), and the choices start with push on and SMS
+off.
 
 Every screen of Demo Gym shows the clock-in code `4821`. The receptionist
 works 08:00 to 16:00 but Sundays and hasn't clocked in today; they were late
 yesterday, and the owner changed the day after tomorrow. Dawit's shifts
 follow their hours, and Sara is in at Bole Branch. The owner and the
 accountant have no shifts. With **Fewer features (demo)** on, the gym has
-none, and Dawit adds their own time off.
+none, and Dawit adds their own time off. Liya works 16:00 to 22:00 on
+Mondays, Wednesdays and Fridays and 08:00 to 16:00 on Sundays.
+
+Dawit has asked for 2 days off from the day after tomorrow, with 1 annual day
+left: it cancels a session and leaves two classes without a trainer, and Liya
+is off on the second of them. Everyone has 16 annual days a year, but Sara 20,
+and Dawit 2 extra this year; the accountant took one too many. Four swaps are
+there: one approved, one the owner is to approve, an exchange Liya asked the
+receptionist for, and a shift Liya offers to everyone.
+
 Numbers counts the check-ins made in the fake; the owner sees money, the
 two-gyms receptionist doesn't.
 
