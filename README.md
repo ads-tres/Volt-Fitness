@@ -42,6 +42,13 @@ is `0922 34 56 78`) and read the code there.
 Android Studio and VS Code have run configurations for all three flavors. iOS
 flavors aren't set up yet; an iOS build without a flavor uses dev.
 
+In VS Code, **Volt (dev)** and **Volt Desk (dev)** run on demo data (see **Fake
+backend**), and **Volt (dev, local backend)** and **Volt Desk (dev, local
+backend)** on the gym platform on your computer. These first run `adb reverse
+tcp:8080 tcp:8080`, so a phone on a cable reaches it at `127.0.0.1:8080`; run
+that again if the phone was unplugged meanwhile. A sign-in is only good for the
+one it was made on, so changing between them signs you out.
+
 ### Fake backend
 
 Dev builds answer every call from an in-app fake
@@ -444,7 +451,8 @@ flutter run --flavor staffDev -t lib/main_staff.dart
 ```
 
 Without `-t` the member app is built into the staff flavor, so always pass
-both. VS Code has run configurations for all six.
+both. VS Code has run configurations for all six, and one for the local
+backend.
 
 Staff sign in with their phone and password (`POST /auth/tokens`). The app
 picks the gym and branch when there is only one and asks otherwise, then

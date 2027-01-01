@@ -9,6 +9,18 @@
       "args": ["--flavor", "dev"]
     },
     {
+      "name": "Volt (dev, local backend)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": [
+        "--flavor", "dev",
+        "--dart-define=FAKE_BACKEND=false",
+        "--dart-define=API_BASE_URL=http://127.0.0.1:8080/api/v1"
+      ],
+      "preLaunchTask": "Reach the local backend from the phone"
+    },
+    {
       "name": "Volt (staging)",
       "request": "launch",
       "type": "dart",
@@ -28,6 +40,18 @@
       "type": "dart",
       "program": "lib/main_staff.dart",
       "args": ["--flavor", "staffDev"]
+    },
+    {
+      "name": "Volt Desk (dev, local backend)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main_staff.dart",
+      "args": [
+        "--flavor", "staffDev",
+        "--dart-define=FAKE_BACKEND=false",
+        "--dart-define=API_BASE_URL=http://127.0.0.1:8080/api/v1"
+      ],
+      "preLaunchTask": "Reach the local backend from the phone"
     },
     {
       "name": "Volt Desk (staging)",

@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // The phone's own 127.0.0.1:8080 then leads to this computer's, over
+      // the cable. It is forgotten when the phone is unplugged.
+      "label": "Reach the local backend from the phone",
+      "type": "process",
+      "command": "adb",
+      "args": ["reverse", "tcp:8080", "tcp:8080"],
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    }
+  ]
+}
